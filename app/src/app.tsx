@@ -54,8 +54,8 @@ const routes: [string, any][] = [
   ["/workshop/filament", L(ws, "Filament")], // old link
   ["/workshop/packing", L(ws, "PackStock")],
   ["/nexder", D(() => import("./routes/Nexder"))],
-  ["/calculator", L(calc, "Nexcal")],
-  ["/calculator/nexres", L(calc, "NexRes")],
+  ["/calculator", L(() => import("./routes/NexcalSkin"), "NexcalFdm")],
+  ["/calculator/nexres", L(() => import("./routes/NexcalSkin"), "NexcalResin")],
   ["/mauny", L(() => import("./routes/MaunyHome"), "MaunyHome")],
   ["/mauny/daybook", L(mauny, "DayBook")],
   ["/mauny/purchases", L(mauny, "Purchases")],
