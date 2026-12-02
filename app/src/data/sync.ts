@@ -275,10 +275,14 @@ async function backfillRevs() {
   } catch { /* no revisions yet: writes are sent without a base, as before, and this is tried again at the next start */ }
 }
 
+let retryStart = "";
 async function start(userId: string) {
   const c = await client();
   const { data, error } = await c.from("members").select("user_id,org,role,username,name,active").eq("user_id", userId).maybeSingle();
-  if (error || !data || !data.active) { syncState.value = "error"; await c.auth.signOut(); return; }
+  // A failed lookup (offline, server hiccup) must never sign anyone out: stay signed in on the local copy and retry when back online.
+  if (error) { syncState.value = "offline"; retryStart = userId; return; }
+  if (!data || !data.active) { syncState.value = "error"; await c.auth.signOut(); return; }
+  retryStart = "";
   org = data.org; cloudUser.value = { id: userId, username: data.username, org, role: data.role };
   sessionSig.value = { userId, at: Date.now() };
   await loadMembers();
@@ -331,7 +335,7 @@ export async function mediaDownload(driveId: string): Promise<Blob | null> {
 export async function initSync() {
   if (!cloudEnabled) return;
   const c = await client();
-  addEventListener("online", () => push());
+  addEventListener("online", () => { if (retryStart && !org) start(retryStart); else push(); });
   addEventListener("offline", () => (syncState.value = "offline"));
   document.addEventListener("visibilitychange", () => { if (document.hidden) push(); });
   c.auth.onAuthStateChange((ev, s) => {
