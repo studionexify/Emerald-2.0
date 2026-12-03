@@ -1,11 +1,12 @@
 import { sortAbc } from "../mock/types";
 import { vOrders } from "../data";
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { clientsSig } from "../data/inventory";
+import { rtShopsSig } from "../data/retail";
 import { adminUsers, cloudEnabled, cloudSignOut, deviceSyncPlan, fullSync, cloudUser, syncState, type SyncState } from "../data/sync";
 import { SETTINGS_TABS } from "../nav";
 import { booksModeSig, canSwitchMode, MODE_LABEL, type BooksMode } from "../data/mode";
-import { ask, askText, KV, Pick, Button, Card, Empty, Field, Icon, inputCls, Page, Section, Status, Table, Disclosure, Flow, Waterfall } from "../ui";
+import { ask, askText, KV, Pick, Button, Card, Empty, Field, Icon, inputCls, Page, Section, Status, Table, Disclosure, Waterfall } from "../ui";
 import { Actions, Inspect, useRecord, type FDef } from "../ui/record";
 import { itemsSig, tasksSig, binSig, restoreBin, purgeBin, canRestore, teamNames, today, uid, log, type Task, type Log, type Binned, attention, batchesSig, can, changePassword, isLastOwner, logsSig, MATRIX, me, packSig, resetAll, resetPassword, ROLE_LABEL, saveUser, shortDate, spoolsSig, usersSig, type Role, type User } from "../data";
 
@@ -143,21 +144,17 @@ export function Alerts() {
   );
 }
 
-function SettingsShell({ children, flow }: { children: preact.ComponentChildren; flow?: number }) {
-  return (
-    <Page title="Settings"  tabs={SETTINGS_TABS}>
-      {flow ? <Flow w={flow}>{children}</Flow> : <div class="flex flex-col gap-4">{children}</div>}
-    </Page>
-  );
-}
-
 const SYNC_LABEL: Record<SyncState, string> = { off: "Not configured", checking: "Connecting…", "signed-out": "Signed out", synced: "Synced", sending: "Sending…", offline: "Offline — changes queued", error: "Sync error" };
-function CloudCard() {
-  const st = syncState.value, u = cloudUser.value;
-  if (!cloudEnabled || !u) return null;
+function CloudStatus() {
+  const st = syncState.value;
   const dot = st === "synced" ? "bg-c4" : st === "sending" ? "bg-c2" : "bg-warn";
+  return <span class="t-meta inline-flex items-center gap-1.5" role="status"><span class={`w-2 h-2 rounded-full ${dot}`} />{SYNC_LABEL[st]}</span>;
+}
+function CloudCard() {
+  const u = cloudUser.value;
+  if (!cloudEnabled || !u) return null;
   return (
-    <Section title="Cloud sync" action={<span class="t-meta inline-flex items-center gap-1.5" role="status"><span class={`w-2 h-2 rounded-full ${dot}`} />{SYNC_LABEL[st]}</span>}>
+    <>
       <Card class="flex flex-wrap items-center justify-between gap-2"><span class="text-sm">Signed in as <b>{u.username}</b> · changes appear on every device instantly.</span><Button variant="outline" onClick={() => cloudSignOut()}>Sign out</Button></Card>
       <Card class="flex flex-wrap items-center justify-between gap-2">
         <span class="text-sm">Devices showing different data? Pick the device that is right and make every device match it.</span>
@@ -168,35 +165,46 @@ function CloudCard() {
           <Button variant="outline" onClick={async () => { if (await ask("Replace this device's data with the cloud copy? Anything only on this device is removed.", { ok: "Use cloud copy", danger: true })) await fullSync("cloud"); }}>Load from cloud</Button>
         </span>
       </Card>
-    </Section>
+    </>
   );
 }
 
-/** Owner-only: create logins, reset passwords, change roles, disable. Runs through the admin-users Edge Function. */
+/** Owner-only: create logins, edit name / username / email, set or reset any password (including the owner's own), change roles, disable, delete. Runs through the admin-users Edge Function. */
 function Accounts() {
-  const blank = { name: "", username: "", password: "", role: "operator" as Role };
-  const [f, setF] = useState(blank), [msg, setMsg] = useState(""), [busy, setBusy] = useState(false);
+  const blank = { name: "", username: "", email: "", password: "", role: "operator" as Role, shop_id: "" };
+  const [f, setF] = useState(blank), [editId, setEditId] = useState(""), [msg, setMsg] = useState(""), [busy, setBusy] = useState(false);
   const run = async (body: Record<string, unknown>, ok: string) => { setBusy(true); const e = await adminUsers(body); setBusy(false); setMsg(e ?? ok); return !e; };
   const set = (k: keyof typeof blank) => (e: Event) => setF({ ...f, [k]: (e.target as HTMLInputElement).value });
   const logins = usersSig.value.filter((x) => x.login && /^[0-9a-f-]{36}$/.test(x.id));
+  const roles = Object.keys(MATRIX).filter((r) => r !== "shop").map((r) => <option key={r} value={r}>{ROLE_LABEL[r as Role]}</option>);
+  const save = async () => {
+    const ok = editId ? await run({ action: "update", user_id: editId, name: f.name, username: f.username, email: f.email }, `Saved ${f.username}`) : await run({ action: "create", ...f }, `Created ${f.username}`);
+    if (ok) { setF(blank); setEditId(""); }
+  };
   return (
     <Section title="Logins" note={`${logins.filter((x) => x.active).length} active`}>
-      <Card class="grid gap-3 sm:grid-cols-2 xl:grid-cols-5 items-end">
+      <Card class="grid gap-3 sm:grid-cols-2 xl:grid-cols-6 items-end">
         <Field label="Name"><input class={inputCls} value={f.name} onInput={set("name")} /></Field>
-        <Field label="Username"><input class={inputCls} autocapitalize="none" value={f.username} onInput={set("username")} /></Field>
-        <Field label="Password (8+)"><input class={inputCls} type="password" autocomplete="new-password" value={f.password} onInput={set("password")} /></Field>
-        <Field label="Access role"><select class={inputCls} value={f.role} onChange={set("role")}>{Object.keys(MATRIX).map((r) => <option key={r} value={r}>{ROLE_LABEL[r as Role]}</option>)}</select></Field>
-        <Button disabled={busy} onClick={async () => { if (await run({ action: "create", ...f }, `Created ${f.username}`)) setF(blank); }}>Create login</Button>
+        <Field label="Username (used to log in)"><input class={inputCls} autocapitalize="none" value={f.username} onInput={set("username")} /></Field>
+        <Field label="Email id"><input class={inputCls} type="email" value={f.email} onInput={set("email")} /></Field>
+        {!editId && <Field label="Password (8+)"><input class={inputCls} type="password" autocomplete="new-password" value={f.password} onInput={set("password")} /></Field>}
+        {!editId && <Field label="Access role"><select class={inputCls} value={f.role} onChange={set("role")}>{roles}<option value="shop">{ROLE_LABEL.shop}</option></select></Field>}
+        {!editId && f.role === "shop" && <Field label="Which shop"><select class={inputCls} value={f.shop_id} onChange={set("shop_id")}><option value="">Choose…</option>{rtShopsSig.value.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>}
+        <div class="flex gap-2"><Button disabled={busy} onClick={save}>{editId ? "Save changes" : "Create login"}</Button>{editId && <Button variant="ghost" onClick={() => { setF(blank); setEditId(""); }}>Cancel</Button>}</div>
       </Card>
       {msg && <p class="text-[13px] font-medium px-1" role="status">{msg}</p>}
       <Card class="!py-1">
         <Table rows={logins} rowKey={(m) => m.id} cols={[
           { key: "n", label: "Name", render: (m) => <b>{m.name}</b> },
           { key: "u", label: "Username", render: (m) => m.email },
-          { key: "r", label: "Access", render: (m) => <select class={inputCls} value={m.role} disabled={busy || m.id === me.value?.id} onChange={(e) => run({ action: "update", user_id: m.id, role: (e.target as HTMLSelectElement).value }, `Role updated for ${m.email}`)}>{Object.keys(MATRIX).map((r) => <option key={r} value={r}>{ROLE_LABEL[r as Role]}</option>)}</select> },
-          { key: "a", label: "", render: (m) => <div class="flex gap-2 justify-end">
-            <Button variant="ghost" disabled={busy} onClick={async () => { const p = await askText(`New password for ${m.email} (8+ characters)`, { secret: true, ok: "Reset" }); if (p) run({ action: "reset_password", user_id: m.id, password: p }, `Password reset for ${m.email}`); }}>Reset password</Button>
+          { key: "e", label: "Email id", render: (m) => m.contact || "—", hideTablet: true },
+          { key: "r", label: "Access", render: (m) => m.role === "shop" ? ROLE_LABEL.shop : <select class={inputCls} value={m.role} disabled={busy || m.id === me.value?.id} onChange={(e) => run({ action: "update", user_id: m.id, role: (e.target as HTMLSelectElement).value }, `Role updated for ${m.email}`)}>{roles}</select> },
+          { key: "s", label: "Status", render: (m) => <Status tone={m.active ? "done" : "idle"}>{m.active ? "Active" : "Disabled"}</Status> },
+          { key: "a", label: "", render: (m) => <div class="flex gap-2 justify-end whitespace-nowrap">
+            <Button variant="ghost" disabled={busy} onClick={() => { setEditId(m.id); setF({ name: m.name, username: m.email, email: m.contact ?? "", password: "", role: m.role, shop_id: "" }); }}>Edit</Button>
+            <Button variant="ghost" disabled={busy} onClick={async () => { const p = await askText(`New password for ${m.email} (8+ characters)`, { secret: true, ok: "Set password" }); if (p) run({ action: "reset_password", user_id: m.id, password: p }, `Password set for ${m.email}`); }}>Reset password</Button>
             {m.id !== me.value?.id && <Button variant="ghost" disabled={busy} onClick={() => run({ action: "update", user_id: m.id, active: !m.active }, `${m.email} ${m.active ? "disabled" : "enabled"}`)}>{m.active ? "Disable" : "Enable"}</Button>}
+            {m.id !== me.value?.id && <Button variant="ghost" disabled={busy} onClick={async () => { if (await ask(`Delete the login for ${m.name} (${m.email})? They can no longer sign in. Their past work stays in Emerald.`, { ok: "Delete login", danger: true })) run({ action: "delete", user_id: m.id }, `Deleted ${m.email}`).then((ok) => ok && (usersSig.value = usersSig.value.filter((x) => x.id !== m.id))); }}>Delete</Button>}
           </div> },
         ]} />
       </Card>
@@ -210,7 +218,7 @@ function BooksModeCard() {
   const m = booksModeSig.value;
   const opts: [BooksMode, string, string][] = [["alpha", "Alpha", "Bank and UPI — everything in the books"], ["beta", "Beta", "Cash transactions"], ["both", "Alpha + Beta", "Everything together"]];
   return (
-    <Section title="Books view">
+    <>
       <Card>
         <div class="flex flex-col gap-2" role="radiogroup" aria-label="Books view">
           {opts.map(([k, l, d]) => (
@@ -222,43 +230,41 @@ function BooksModeCard() {
           ))}
         </div>
       </Card>
-    </Section>
+    </>
   );
 }
 
-export function Profile() {
+function AccountBody() {
   const [cur, setCur] = useState(""), [nx, setNx] = useState(""), [msg, setMsg] = useState("");
   const u = me.value!;
   return (
-    <SettingsShell flow={420}>
-      <BooksModeCard />
-      <Section title="Account">
-        <Card class="!py-1"><KV label="Name" value={u.name} /><KV label="Email" value={u.email} /><KV label="Access role" value={ROLE_LABEL[u.role]} /></Card>
-      </Section>
-      <Disclosure title="Password & passkey">
-        <div class="grid sm:grid-cols-2 gap-3">
-          <Field label="Current password"><input class={inputCls} type="password" value={cur} onInput={(e) => setCur((e.target as HTMLInputElement).value)} /></Field>
-          <Field label="New password (8+ characters)"><input class={inputCls} type="password" value={nx} onInput={(e) => setNx((e.target as HTMLInputElement).value)} /></Field>
-        </div>
-        <div class="flex flex-wrap gap-2">
-          <Button onClick={() => { const e = changePassword(cur, nx); setMsg(e ?? "Password changed"); if (!e) { setCur(""); setNx(""); } }}>Change password</Button>
-          <Button variant="outline" onClick={() => setMsg("Passkey quick-unlock needs the server (WebAuthn) — arrives with the backend.")}>Set up passkey</Button>
-        </div>
-        <div class="h-3" />
-        {msg && <p class="text-[13px] font-medium mt-2" role="status">{msg}</p>}
-      </Disclosure>
-      <CloudCard />
-      {can("settings", "full") && <Card class="flex flex-wrap items-center justify-between gap-2"><span class="text-sm">Prototype data is saved on this device.</span><Button variant="outline" onClick={() => ask("Erase all local data and reload the sample data?").then((ok) => ok && resetAll())}>Reset sample data</Button></Card>}
-    </SettingsShell>
+    <>
+      <Card class="!py-1"><KV label="Name" value={u.name} /><KV label="Username" value={u.email} /><KV label="Access role" value={ROLE_LABEL[u.role]} /></Card>
+      {cloudEnabled ? (
+        <Card class="text-sm">{u.role === "owner" ? <>Your password: use <b>Reset password</b> on your own row in Team &amp; logins below.</> : "Forgot or want a new password? Ask the owner to reset it. Only the owner can do this."}</Card>
+      ) : (
+        <Disclosure title="Password & passkey">
+          <div class="grid sm:grid-cols-2 gap-3">
+            <Field label="Current password"><input class={inputCls} type="password" value={cur} onInput={(e) => setCur((e.target as HTMLInputElement).value)} /></Field>
+            <Field label="New password (8+ characters)"><input class={inputCls} type="password" value={nx} onInput={(e) => setNx((e.target as HTMLInputElement).value)} /></Field>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <Button onClick={() => { const e = changePassword(cur, nx); setMsg(e ?? "Password changed"); if (!e) { setCur(""); setNx(""); } }}>Change password</Button>
+          </div>
+          <div class="h-3" />
+          {msg && <p class="text-[13px] font-medium mt-2" role="status">{msg}</p>}
+        </Disclosure>
+      )}
+    </>
   );
 }
 
-export function Users() {
+function UsersBody() {
   const [edit, setEdit] = useState<User | null>(null);
   const mods = ["work", "workshop", "mauny", "books", "gst", "settings"] as const;
   const owner = can("settings", "full");
   return (
-    <SettingsShell>
+    <>
       <Disclosure title="Role matrix" meta={`${Object.keys(MATRIX).length} roles`}>
         <div>
           <Table rows={Object.keys(MATRIX).map((r) => ({ r: r as Role }))} rowKey={(x) => x.r} cols={[
@@ -287,26 +293,26 @@ export function Users() {
             { key: "l", label: "Login", render: (m) => <Status tone={m.login ? "done" : "idle"}>{m.login ? "Yes" : "No"}</Status> },
             { key: "e", label: "Email", render: (m) => m.email || "—", hideTablet: true },
             { key: "s", label: "Status", render: (m) => <Status tone={m.active ? "done" : "idle"}>{m.active ? "Active" : "Retired"}</Status> },
-            { key: "x", label: "", align: "right", render: (m) => owner && <span class="inline-flex justify-end gap-1 whitespace-nowrap" onClick={(e) => e.stopPropagation()}><Button variant="ghost" onClick={() => setEdit(m)}>Edit</Button><Button variant="ghost" onClick={() => { resetPassword(m.id); ask("Password reset to the default; ask them to change it.", { ok: "OK" }); }}>Reset password</Button>{!isLastOwner(m) && <Button variant="ghost" onClick={() => saveUser({ ...m, active: !m.active })}>{m.active ? "Retire" : "Restore"}</Button>}</span> },
+            { key: "x", label: "", align: "right", render: (m) => owner && <span class="inline-flex justify-end gap-1 whitespace-nowrap" onClick={(e) => e.stopPropagation()}><Button variant="ghost" onClick={() => setEdit(m)}>Edit</Button>{!cloudEnabled && <Button variant="ghost" onClick={() => { resetPassword(m.id); ask("Password reset to the default; ask them to change it.", { ok: "OK" }); }}>Reset password</Button>}{!isLastOwner(m) && <Button variant="ghost" onClick={() => saveUser({ ...m, active: !m.active })}>{m.active ? "Retire" : "Restore"}</Button>}</span> },
           ]} />
         </Card>
       </Section>
-    </SettingsShell>
+    </>
   );
 }
 
-export function Business() {
+function BusinessBody() {
   const b = bizSig.value;
   const f = (k: keyof Biz, l: string, wide = false) => <div class={wide ? "sm:col-span-2" : ""}><Field label={l}><input class={inputCls} value={(b[k] as string) ?? ""} onInput={(e) => (bizSig.value = { ...bizSig.value, [k]: (e.target as HTMLInputElement).value })} /></Field></div>;
   return (
-    <SettingsShell>
+    <>
       <Card class="grid sm:grid-cols-2 gap-3">
         {f("name", "Business name")}{f("gstin", "GSTIN")}{f("pan", "PAN")}{f("udyam", "Udyam (MSME) no.")}{f("phone", "Phone")}{f("email", "Email")}
         {f("address", "Address", true)}{f("addressShort", "Short address (footer)")}{f("website", "Website")}
         {f("upi", "UPI ID")}{f("upiNumber", "UPI number")}{f("bankName", "Bank & branch")}{f("accName", "Account name")}{f("accNo", "Account no.")}{f("ifsc", "IFSC")}{f("jurisdiction", "Jurisdiction (terms)")}
         {f("bank", "Bank (one line, if fields above are blank)", true)}{f("series", "Invoice series")}{f("terms", "Terms printed on documents", true)}
       </Card>
-    </SettingsShell>
+    </>
   );
 }
 
@@ -341,7 +347,7 @@ function ImportE1() {
   );
 }
 
-export function Integrations() {
+function IntegrationsBody() {
   const rows = [
     { id: "1", n: "Google Drive", d: "Bills filed to “Emerald — Purchase Documents / FY”", s: true, a: "Reconnect" },
     { id: "2", n: "Bill reader", d: "Claude or Gemini — picks per upload, remembers the last", s: true, a: "Choose model" },
@@ -349,7 +355,7 @@ export function Integrations() {
     { id: "4", n: "Email (password reset)", d: "Reset links go to the studio mailbox only", s: false, a: "Set up" },
   ];
   return (
-    <SettingsShell flow={600}>
+    <>
       <ImportE1 />
       <Card class="!py-1">
         <Table rows={rows} rowKey={(r) => r.id} cols={[
@@ -357,7 +363,7 @@ export function Integrations() {
           { key: "s", label: "Status", render: (r) => <Status tone={r.s ? "done" : "waiting"}>{r.s ? "Connected" : "Not set"}</Status> },
           { key: "a", label: "", align: "right", render: (r) => <Button variant="outline" onClick={() => r.n === "Tally export" ? navigate("/mauny/books") : r.n === "Bill reader" ? navigate("/mauny/purchases") : alert(`${r.n} connects through the server — it is wired when the database goes live.`)}>{r.a}</Button> }]} />
       </Card>
-    </SettingsShell>
+    </>
   );
 }
 
@@ -366,7 +372,58 @@ import { mapEmerald1, readExport, summarise, type Migrated } from "../data/e1-im
 import { applyEmerald1, mergeEmerald1 } from "../data/e1-apply";
 import { navigate } from "../router";
 import { bizSig, type Biz } from "../data/biz";
-export function Rates() { return <SettingsShell><RatesEditor /></SettingsShell>; }
+
+const PANELS = [
+  { id: "account", label: "Account", icon: "user", note: "Your name, username and password" },
+  { id: "books", label: "Books view", icon: "wallet", note: "Which orders, quotes and money entries Emerald shows" },
+  { id: "cloud", label: "Cloud sync", icon: "repeat", note: "Sign-in and keeping every device the same" },
+  { id: "team", label: "Team & logins", icon: "shield", note: "Who can log in, their role and password" },
+  { id: "business", label: "Business profile", icon: "receipt", note: "Name, GSTIN, bank and terms printed on documents" },
+  { id: "rates", label: "Rates & prices", icon: "cash", note: "Material, machine and labour rates" },
+  { id: "integrations", label: "Integrations & import", icon: "link", note: "Drive, bill reader, Tally and Emerald 1 import" },
+  { id: "data", label: "Data on this device", icon: "archive", note: "Prototype data saved on this device" },
+] as const;
+const DEEP: Record<string, string> = { "/settings/users": "team", "/settings/business": "business", "/settings/rates": "rates", "/settings/integrations": "integrations" };
+
+function Panel({ id, icon, title, note, action, children }: { id: string; icon: string; title: string; note: string; action?: preact.ComponentChildren; children: preact.ComponentChildren }) {
+  return (
+    <section id={`set-${id}`} class="scroll-mt-16 flex flex-col gap-3 min-w-0">
+      <header class="flex items-center gap-3 px-1">
+        <span class="w-9 h-9 rounded-xl bg-c1 text-c4 grid place-items-center shrink-0"><Icon name={icon} size={18} /></span>
+        <div class="min-w-0 flex-1"><h2 class="text-[15px] font-bold text-c4 leading-tight">{title}</h2><p class="t-meta truncate">{note}</p></div>
+        {action}
+      </header>
+      {children}
+    </section>
+  );
+}
+
+/** Everything in Settings on one page: a bar of icon shortcuts on top, then every panel the role may see. */
+export function SettingsPage() {
+  const admin = can("settings"), owner = can("settings", "full");
+  const show = (id: string) => id === "account" || id === "cloud" ? (id === "account" || (cloudEnabled && !!cloudUser.value)) : id === "books" ? canSwitchMode() : id === "data" ? owner : admin;
+  const panels = PANELS.filter((x) => show(x.id));
+  useEffect(() => { const id = DEEP[location.pathname]; if (id) document.getElementById(`set-${id}`)?.scrollIntoView({ block: "start" }); }, []);
+  const go = (id: string) => document.getElementById(`set-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const pane = (id: string) => {
+    const x = PANELS.find((q) => q.id === id)!;
+    const body = id === "account" ? <AccountBody /> : id === "books" ? <BooksModeCard /> : id === "cloud" ? <CloudCard /> : id === "team" ? <UsersBody /> : id === "business" ? <BusinessBody /> : id === "rates" ? <RatesEditor /> : id === "integrations" ? <IntegrationsBody /> :
+      <Card class="flex flex-wrap items-center justify-between gap-2"><span class="text-sm">Prototype data is saved on this device.</span><Button variant="outline" onClick={() => ask("Erase all local data and reload the sample data?").then((ok) => ok && resetAll())}>Reset sample data</Button></Card>;
+    return <Panel key={id} id={id} icon={x.icon} title={x.label} note={x.note} action={id === "cloud" ? <CloudStatus /> : undefined}>{body}</Panel>;
+  };
+  const small = panels.filter((x) => ["account", "books", "cloud"].includes(x.id)), big = panels.filter((x) => !["account", "books", "cloud"].includes(x.id));
+  return (
+    <Page title="Settings">
+      <nav aria-label="Settings sections" class="flex gap-2 overflow-x-auto pb-2 -mx-1 px-1">
+        {panels.map((x) => <button key={x.id} type="button" onClick={() => go(x.id)} class="inline-flex items-center gap-2 h-9 px-3 rounded-full bg-c1 text-c4 text-[13px] font-semibold whitespace-nowrap cursor-pointer hover:bg-c2/30"><Icon name={x.icon} size={16} />{x.label}</button>)}
+      </nav>
+      <div class="flex flex-col gap-8 mt-2 pb-8">
+        <div class="grid gap-6 lg:grid-cols-2 xl:grid-cols-3 items-start">{small.map((x) => pane(x.id))}</div>
+        {big.map((x) => pane(x.id))}
+      </div>
+    </Page>
+  );
+}
 
 import { searchQ } from "../data/search";
 import { invoicesSig, quotesSig, expensesSig, billsSig } from "../data";

@@ -7,14 +7,15 @@
  */
 import { signal } from "@preact/signals";
 import type { SupabaseClient, RealtimeChannel } from "@supabase/supabase-js";
-import { sessionSig, usersSig, type Role } from "./auth";
+import { cloudConfigured, sessionSig, usersSig, type Role } from "./auth";
 import { storeMedia, uploadPending } from "./media";
 import { billsSig, photosSig } from "./ledger";
 import { allRecords, applyRemote, flush, storageFailed, isSample, fingerprint, localGet, localSet, setSyncSink, syncedKinds, type Change } from "./store";
 
 const URL_ = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
-export const cloudEnabled = !!(URL_ && KEY);
+// One owner login for every device: cloud login and sync are on whenever the Supabase URL and key are set. Without them NexOp falls back to logins stored on this computer.
+export const cloudEnabled = cloudConfigured;
 export type SyncState = "off" | "checking" | "signed-out" | "synced" | "sending" | "offline" | "error";
 export const syncState = signal<SyncState>(cloudEnabled ? "checking" : "off");
 export const cloudUser = signal<{ id: string; username: string; org: string; role: Role } | null>(null);
@@ -24,7 +25,7 @@ export const rejectedWrites = signal<string[]>([]);
 export const staleTaken = signal<string[]>([]);
 export const DOMAIN = "emerald.app";
 export const toEmail = (username: string) => (username.includes("@") ? username : `${username.trim().toLowerCase()}@${DOMAIN}`);
-type Member = { user_id: string; org: string; role: Role; username: string; name: string; active: boolean };
+type Member = { user_id: string; org: string; role: Role; username: string; name: string; active: boolean; email?: string | null };
 
 let sb: SupabaseClient | null = null;
 let channel: RealtimeChannel | null = null;
@@ -180,13 +181,15 @@ function mirrorMembers(ms: Member[]) {
   const byId = new Map(usersSig.value.map((u) => [u.id, u]));
   for (const m of ms) {
     const prev = byId.get(m.user_id);
-    byId.set(m.user_id, { ...(prev ?? { job: "", pass: "" }), id: m.user_id, name: m.name || m.username, email: m.username, role: m.role, active: m.active, login: true } as any);
+    byId.set(m.user_id, { ...(prev ?? { job: "", pass: "" }), id: m.user_id, name: m.name || m.username, email: m.username, contact: m.email ?? "", cloud: true, role: m.role, active: m.active, login: true } as any);
   }
-  usersSig.value = [...byId.values()];
+  // A login deleted by the owner (here or on another device) disappears from the roster.
+  const ids = new Set(ms.map((m) => m.user_id));
+  usersSig.value = [...byId.values()].filter((u) => !(u.cloud && ids.size && !ids.has(u.id)));
 }
 let memberChannel: RealtimeChannel | null = null;
 export async function loadMembers() {
-  const { data } = await (await client()).from("members").select("user_id,org,role,username,name,active").eq("org", org);
+  const { data } = await (await client()).from("members").select("*").eq("org", org);
   mirrorMembers((data ?? []) as Member[]);
 }
 
@@ -285,6 +288,8 @@ async function start(userId: string) {
   retryStart = "";
   org = data.org; cloudUser.value = { id: userId, username: data.username, org, role: data.role };
   sessionSig.value = { userId, at: Date.now() };
+  // A shop login syncs nothing: it reads its own shop through shop_portal() only.
+  if (data.role === "shop") { syncState.value = "synced"; return; }
   await loadMembers();
   if (localGet("sync:known", null) === null) await fullSync("auto").catch(() => {});
   else { if (!revsReady) await backfillRevs(); reconcile(); await catchUp().catch(() => false); }
@@ -345,8 +350,11 @@ export async function initSync() {
   });
 }
 export async function cloudSignIn(username: string, password: string) {
+  if (/\s/.test(username.trim()) && !username.includes("@")) return "Usernames have no spaces (for example ankit.panchal). Use your login name, not your full name.";
   const { error } = await (await client()).auth.signInWithPassword({ email: toEmail(username), password });
-  return error ? (error.message.includes("Invalid") ? "Username or password is wrong" : error.message) : null;
+  if (!error) return null;
+  if (/api key/i.test(error.message)) return "This build has the wrong cloud key (VITE_SUPABASE_ANON_KEY in the Cloudflare build settings).";
+  return error.message.includes("Invalid") ? "Username or password is wrong" : error.message;
 }
 /** Signing out also clears this device's copy, so a shared iPad never shows the previous person's data. */
 export async function cloudSignOut() {
@@ -354,6 +362,12 @@ export async function cloudSignOut() {
   await (await client()).auth.signOut();
   try { Object.keys(localStorage).filter((k) => k.startsWith("emerald:")).forEach((k) => localStorage.removeItem(k)); } catch {}
   location.reload();
+}
+/** Shop portal: the signed-in shop's own data, and its activity log. */
+export async function shopRpc<T>(fn: "shop_portal" | "shop_log", args?: Record<string, unknown>): Promise<T> {
+  const { data, error } = await (await client()).rpc(fn, args);
+  if (error) throw new Error(error.message);
+  return data as T;
 }
 /** Owner-only account actions, executed by the admin-users Edge Function. */
 export async function adminUsers(body: Record<string, unknown>): Promise<string | null> {
