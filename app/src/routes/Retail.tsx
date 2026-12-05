@@ -5,16 +5,22 @@ import { bizSig } from "../data/biz";
 import { can, inr, me, shortDate, shrinkImage, today, uid } from "../data";
 import {
   gstinOk, newShop, rtLogSig, ourShare, OUR_STATE, priceIn, putShop, rtProduct, rtProductsSig, rtShopsSig, saveVisit, shelfPieces, shelfValue, soldOf, soldValue, addValue, toCollect, totals,
-  type RtReg, type RtRow, type RtShop, type RtVisit,
+  type RtProduct, type RtReg, type RtRow, type RtShop, type RtVisit,
 } from "../data/retail";
 import { ask, Button, Empty, Field, inputCls, KV, Page, Section, Sheet, SubTabs } from "../ui";
+import { Lightbox } from "../ui/media";
+import { Editor } from "./RetailProducts";
 
 const ST = ["Shop to check", "Shop said OK", "Slip signed"];
 const byName = (a: string, b: string) => (rtProduct(a)?.name ?? "").localeCompare(rtProduct(b)?.name ?? "");
 const num = (v: string) => Math.max(0, Math.floor(Number(v) || 0));
 
-function Thumb({ src, name, size = 40 }: { src?: string; name: string; size?: number }) {
-  return src ? <img src={src} alt="" width={size} height={size} class="rounded-lg object-cover shrink-0" style={{ width: size, height: size }} />
+/** Photo tap → full screen. `zoom={false}` inside a row that is itself a button. */
+function Thumb({ src, name, size = 40, zoom = true }: { src?: string; name: string; size?: number; zoom?: boolean }) {
+  const [big, setBig] = useState(false);
+  const img = <img src={src} alt="" width={size} height={size} class="rounded-lg object-cover shrink-0" style={{ width: size, height: size }} />;
+  return src ? (zoom ? <><button type="button" aria-label={`View ${name}`} class="shrink-0 cursor-zoom-in !min-h-0 p-0" onClick={(e) => { e.preventDefault(); e.stopPropagation(); setBig(true); }}>{img}</button>
+    {big && <Lightbox v={src} alt={name} onClose={() => setBig(false)} />}</> : img)
     : <span aria-hidden="true" class="rounded-lg bg-c1 grid place-items-center text-c3 font-semibold shrink-0" style={{ width: size, height: size }}>{name.slice(0, 1).toUpperCase()}</span>;
 }
 
@@ -37,7 +43,7 @@ export default function Retail() {
           <div class="listbox flex flex-col">
             {shops.map((s) => { const due = toCollect(s); return (
               <button key={s.id} class="flex items-center gap-3 p-3 text-left border-t border-line first:border-0 cursor-pointer" onClick={() => setOpenId(s.id)}>
-                <Thumb src={s.logo} name={s.name} />
+                <Thumb src={s.logo} name={s.name} zoom={false} />
                 <span class="min-w-0 flex-1"><b class="block truncate">{s.name}</b><span class="t-meta">{s.area} · {shelfPieces(s)} pieces · {inr(shelfValue(s))}</span></span>
                 {due > 0.5 && <span class="text-[12px] font-semibold num">{inr(due)}</span>}
               </button>); })}
@@ -62,51 +68,54 @@ function Where() {
 
 function ShopPage({ s, back, onEdit, write, editing, closeEdit }: { s: RtShop; back: () => void; onEdit: () => void; write: boolean; editing: RtShop | null; closeEdit: () => void }) {
   const [tab, setTab] = useState<"shelf" | "visits" | "money" | "log">("shelf");
-  const [visit, setVisit] = useState(false);
-  const [pay, setPay] = useState(false);
-  const t = totals(s), ids = Object.keys(s.shelf).sort(byName);
+  const [visit, setVisit] = useState<RtVisit | "new" | null>(null);
+  const [pay, setPay] = useState(false), [q, setQ] = useState("");
+  const t = totals(s), ids = Object.keys(s.shelf).filter((id) => (rtProduct(id)?.name ?? "").toLowerCase().includes(q.toLowerCase())).sort(byName);
   return (
     <Page narrow title={s.name} sub={`${s.area} · shop keeps ${s.margin}%`}
-      actions={<><Button variant="ghost" onClick={back}>All shops</Button>{write && <><Button variant="outline" onClick={onEdit}>Profile</Button><Button onClick={() => setVisit(true)}>New visit</Button></>}</>}>
+      actions={<><Button variant="ghost" onClick={back}>All shops</Button>{write && <><Button variant="outline" onClick={onEdit}>Profile</Button><Button onClick={() => setVisit("new")}>New visit</Button></>}</>}>
       <div class="grid grid-cols-2 gap-2">
         <KV label="On shelf" value={`${shelfPieces(s)} pcs`} /><KV label="Shelf value" value={inr(shelfValue(s))} strong />
         <KV label="Sold" value={`${t.sold} pcs`} /><KV label="Damaged" value={`${t.dmg} pcs`} />
       </div>
       <SubTabs value={tab} onChange={setTab} items={[["shelf", "On shelf"], ["visits", "Visits"], ["money", "Money"], ["log", "Shop activity"]]} />
+      {tab === "shelf" && shelfPieces(s) > 0 && <input type="search" class={inputCls + " h-11"} placeholder="Search design" value={q} onInput={(e) => setQ(e.currentTarget.value)} />}
       {tab === "shelf" && (ids.length ? <div class="listbox flex flex-col">{ids.map((id) => { const p = rtProduct(id); return (
         <div key={id} class="flex items-center gap-3 p-3 border-t border-line first:border-0"><Thumb src={p?.photo} name={p?.name ?? "?"} />
           <span class="flex-1 min-w-0"><b class="block truncate">{p?.name ?? "Removed design"}</b><span class="t-meta">{inr(priceIn(s, id))} each</span></span>
           <span class="num text-right"><b>{s.shelf[id]}</b><span class="t-meta block">{inr(s.shelf[id] * priceIn(s, id))}</span></span></div>); })}</div>
-        : <Empty title="Nothing on the shelf yet" action={write && <Button onClick={() => setVisit(true)}>First visit</Button>} />)}
-      {tab === "visits" && (s.visits.length ? s.visits.map((v) => <VisitCard key={v.id} s={s} v={v} write={write} />) : <Empty title="No visits yet" />)}
+        : <Empty title={q ? "No design matches" : "Nothing on the shelf yet"} action={write && !q && <Button onClick={() => setVisit("new")}>First visit</Button>} />)}
+      {tab === "visits" && (s.visits.length ? s.visits.map((v, i) => <VisitCard key={v.id} s={s} v={v} write={write} latest={i === 0} onEdit={() => setVisit(v)} />) : <Empty title="No visits yet" />)}
       {tab === "money" && <Money s={s} write={write} onPay={() => setPay(true)} />}
       {tab === "log" && <ShopLog s={s} />}
-      {visit && <VisitSheet s={s} close={() => setVisit(false)} />}
+      {visit && <VisitSheet s={s} edit={visit === "new" ? undefined : visit} close={(saved) => { setVisit(null); if (saved) setTab("visits"); }} />}
       {pay && <PaySheet s={s} close={() => setPay(false)} />}
       {editing && <ProfileSheet s={editing} close={closeEdit} />}
     </Page>
   );
 }
 
-function VisitCard({ s, v, write }: { s: RtShop; v: RtVisit; write: boolean }) {
+function VisitCard({ s, v, write, latest, onEdit }: { s: RtShop; v: RtVisit; write: boolean; latest: boolean; onEdit: () => void }) {
   const set = (p: Partial<RtVisit>) => putShop({ ...s, visits: s.visits.map((x) => (x.id === v.id ? { ...x, ...p } : x)) });
   // the shop's own answer from its login; a later OK after a problem counts
   const said = rtLogSig.value.filter((l) => l.shop === s.id && l.visit === v.id && l.ev !== "opened").sort((a, b) => b.at.localeCompare(a.at))[0];
   const st = v.st === 0 && said?.ev === "ok" ? 1 : v.st;
   return (
-    <details class="listbox p-3">
+    <details class="listbox p-3" open={latest}>
       <summary class="flex items-center gap-2 cursor-pointer"><b class="flex-1">{shortDate(v.d)}</b><span class="t-meta">{ST[st]}</span><span class="num font-semibold">{inr(soldValue(v))}</span></summary>
       <div class="mt-2 flex flex-col">
         {[...v.rows].sort((a, b) => byName(a.p, b.p)).map((r) => (
           <div key={r.p} class="py-2 border-t border-line text-[13px]">
-            <b>{rtProduct(r.p)?.name ?? "Removed design"}</b> <span class="t-meta">{inr(r.mrp)}</span>
-            <div class="t-meta num">Was {r.was} · left {r.left} · sold {soldOf(r)}{r.dmg ? ` · damaged ${r.dmg}` : ""}{r.back ? ` · taken back ${r.back}` : ""}{r.add ? ` · new ${r.add}` : ""}</div>
+            <div class="flex items-center gap-2"><Thumb src={rtProduct(r.p)?.photo} name={rtProduct(r.p)?.name ?? "?"} size={32} /><span class="min-w-0"><b>{rtProduct(r.p)?.name ?? "Removed design"}</b> <span class="t-meta">{inr(r.mrp)}</span>
+            <span class="t-meta num block">Was {r.was} · counted {r.left + r.dmg + r.back} · sold {soldOf(r)}{r.dmg ? ` · damaged ${r.dmg}` : ""}{r.back ? ` · taken back ${r.back}` : ""}{r.add ? ` · new ${r.add}` : ""} · now {r.left + r.add}</span></span></div>
           </div>))}
         <KV label="Sold value" value={inr(soldValue(v))} /><KV label="New stock value" value={inr(addValue(v))} />
         {v.note && <p class="t-meta">Shop's note: {v.note}</p>}
         {said && <p class="t-meta">{said.at} · shop login: {said.ev === "ok" ? "count is OK" : `problem — ${said.note ?? ""}`}</p>}
         <div class="flex flex-wrap gap-2 mt-2">
+          <Button variant="outline" onClick={() => stockPdf(s, v)}>Stock statement PDF</Button>
           {addValue(v) > 0 && <Button variant="outline" onClick={() => challan(s, v)}>Delivery slip PDF</Button>}
+          {write && latest && <Button variant="outline" onClick={onEdit}>Correct numbers</Button>}
           {write && st === 0 && <Button variant="outline" onClick={async () => { if (await ask("Has the shop checked the count and agreed?", { ok: "Shop said OK" })) set({ st: 1 }); }}>Shop said OK</Button>}
           {write && st === 1 && <Button onClick={() => { const who = prompt("Who signed for the shop?"); if (who) set({ st: 2, signedBy: who }); }}>Slip signed</Button>}
           {write && st < 2 && <Button variant="ghost" onClick={() => { const n = prompt("What does the shop say is wrong?", v.note ?? ""); if (n !== null) set({ note: n, st: 0 }); }}>Shop flagged a problem</Button>}
@@ -133,7 +142,7 @@ function Money({ s, write, onPay }: { s: RtShop; write: boolean; onPay: () => vo
       <KV label="Our amount" value={inr(ours)} /><KV label="Received" value={inr(paid)} />
       <KV label="To collect" value={inr(ours - paid)} strong />
     </div>
-    {write && <Button onClick={onPay}>Payment received</Button>}
+    <div class="flex flex-wrap gap-2">{write && <Button onClick={onPay}>Payment received</Button>}<Button variant="outline" onClick={() => settlePdf(s)}>Account statement PDF</Button></div>
     <Section title="Payments" note={String(s.pays.length)}>
       {s.pays.length ? <div class="listbox p-3">{s.pays.map((p) => <KV key={p.id} label={`${shortDate(p.d)} · ${p.m}`} value={inr(p.a)} />)}</div> : <p class="t-meta px-1">None yet</p>}
     </Section>
@@ -153,39 +162,51 @@ function PaySheet({ s, close }: { s: RtShop; close: () => void }) {
   </Sheet>;
 }
 
-type Row = Omit<RtRow, "mrp">;
-/** Three steps: count what is left → add pieces → check and save. */
-function VisitSheet({ s, close }: { s: RtShop; close: () => void }) {
-  const [step, setStep] = useState(0), [q, setQ] = useState("");
-  const [rows, setRows] = useState<Row[]>(() => Object.keys(s.shelf).sort(byName).map((p) => ({ p, was: s.shelf[p], left: s.shelf[p], dmg: 0, back: 0, add: 0 })));
-  const set = (p: string, k: keyof Row, v: number) => setRows((rs) => rs.some((r) => r.p === p) ? rs.map((r) => (r.p === p ? { ...r, [k]: v } : r)) : [...rs, { p, was: 0, left: 0, dmg: 0, back: 0, add: 0, [k]: v }]);
-  const bad = rows.find((r) => r.left + r.dmg + r.back > r.was);
+/** `c` = pieces counted on the shelf (damaged and taken-back pieces included); what stays = c − damaged − taken back. */
+type Row = Omit<RtRow, "mrp" | "left"> & { c: number; mrp?: number };
+const stays = (r: Row) => r.c - r.dmg - r.back;
+/** Count → add pieces → check and save. With `edit`, corrects the latest visit. */
+function VisitSheet({ s, edit, close }: { s: RtShop; edit?: RtVisit; close: (saved?: boolean) => void }) {
+  const [step, setStep] = useState(0), [q, setQ] = useState(""), [np, setNp] = useState<RtProduct | null>(null);
+  const [rows, setRows] = useState<Row[]>(() => edit ? edit.rows.map(({ left, ...r }) => ({ ...r, c: left + r.dmg + r.back }))
+    : Object.keys(s.shelf).sort(byName).map((p) => ({ p, was: s.shelf[p], c: s.shelf[p], dmg: 0, back: 0, add: 0 })));
+  const set = (p: string, k: keyof Row, v: number) => setRows((rs) => rs.some((r) => r.p === p) ? rs.map((r) => (r.p === p ? { ...r, [k]: v } : r)) : [...rs, { p, was: 0, c: 0, dmg: 0, back: 0, add: 0, [k]: v }]);
+  const err = (r: Row) => r.c > r.was ? `Only ${r.was} were there` : r.dmg + r.back > r.c ? `Damaged + taking back is more than the ${r.c} counted` : "";
+  const bad = rows.find((r) => err(r));
   const match = (id: string) => (rtProduct(id)?.name ?? "").toLowerCase().includes(q.toLowerCase());
-  const cell = (r: Row, k: keyof Row, label: string) => <Field label={label}><input class={inputCls + " h-10 text-center"} inputMode="numeric" value={r[k] as number} onFocus={(e) => e.currentTarget.select()} onInput={(e) => set(r.p, k, num(e.currentTarget.value))} /></Field>;
-  const priced = rows.map((r) => ({ ...r, mrp: priceIn(s, r.p) }));
+  const cell = (r: Row, k: keyof Row, label: string) => <Field label={label}><input class={inputCls + " h-12 text-center text-[17px]"} inputMode="numeric" value={r[k] as number} onFocus={(e) => e.currentTarget.select()} onInput={(e) => set(r.p, k, num(e.currentTarget.value))} /></Field>;
+  const out = rows.map(({ c, ...r }) => ({ ...r, left: c - r.dmg - r.back }));
+  const priced = out.map((r) => ({ ...r, mrp: r.mrp ?? priceIn(s, r.p) }));
   const sum = { id: "", d: today(), st: 0 as const, rows: priced };
+  const after = priced.reduce((t, r) => t + r.left + r.add, 0), afterVal = priced.reduce((t, r) => t + (r.left + r.add) * r.mrp, 0);
+  const shelfFirst = (id: string) => (rows.find((r) => r.p === id)?.was ? 0 : 1);
   const foot = <div class="flex gap-2 w-full">{step > 0 && <Button variant="outline" onClick={() => setStep(step - 1)}>Back</Button>}<span class="flex-1" />
-    {step < 2 ? <Button disabled={!!bad} onClick={() => { setQ(""); setStep(step + 1); }}>Next</Button> : <Button onClick={() => { saveVisit(s, rows); close(); }}>Save visit</Button>}</div>;
+    {step < 2 ? <Button disabled={!!bad} onClick={() => { setQ(""); setStep(step + 1); }}>Next</Button> : <Button onClick={() => { saveVisit(s, out, today(), edit?.id); close(true); }}>{edit ? "Save correction" : "Save visit"}</Button>}</div>;
   return (
-    <Sheet full onClose={close} title={["1. Count what is left", "2. Add pieces", "3. Check and save"][step]} footer={foot}>
-      {step < 2 && <input class={inputCls + " h-10 mb-3"} placeholder="Search design" value={q} onInput={(e) => setQ(e.currentTarget.value)} />}
+    <Sheet full onClose={() => close()} title={(edit ? "Correct visit · " : "") + ["1. Count the shelf", "2. Add pieces", "3. Check and save"][step]} footer={foot}>
+      {step < 2 && <div class="sticky top-0 z-10 bg-c0 pb-2 flex gap-2">
+        <input type="search" class={inputCls + " h-11 flex-1"} placeholder="Search design" value={q} onInput={(e) => setQ(e.currentTarget.value)} />
+        {step === 1 && can("nexder", "full") && <Button variant="outline" onClick={() => setNp({ id: uid(), name: q.trim(), mrp: 0, gst: 18 })}>+ New product</Button>}
+      </div>}
       {step === 0 && (rows.filter((r) => r.was).length ? rows.filter((r) => r.was && match(r.p)).map((r) => (
         <div key={r.p} class="py-3 border-t border-line">
-          <div class="flex items-center gap-2"><Thumb src={rtProduct(r.p)?.photo} name={rtProduct(r.p)?.name ?? "?"} size={32} /><b class="flex-1 truncate">{rtProduct(r.p)?.name}</b><span class="t-meta">was {r.was}</span></div>
-          <div class="grid grid-cols-3 gap-2 mt-2">{cell(r, "left", "Left on shelf")}{cell(r, "dmg", "Damaged")}{cell(r, "back", "Taking back")}</div>
-          {r.left + r.dmg + r.back > r.was ? <p class="text-red text-[12px] mt-1">More than was there ({r.was})</p> : <p class="t-meta mt-1">Sold {soldOf({ ...r, mrp: 0 })}</p>}
-        </div>)) : <p class="t-meta">New shop: nothing to count. Go to the next step to add pieces.</p>)}
-      {step === 1 && rtProductsSig.value.filter((p) => !p.off && match(p.id)).sort((a, b) => a.name.localeCompare(b.name)).map((p) => { const r = rows.find((x) => x.p === p.id); return (
-        <div key={p.id} class="flex items-center gap-3 py-2 border-t border-line"><Thumb src={p.photo} name={p.name} size={32} />
-          <span class="flex-1 min-w-0"><b class="block truncate">{p.name}</b><span class="t-meta">{inr(priceIn(s, p.id))}{r?.was ? ` · ${r.left} left` : ""}</span></span>
-          <input aria-label={`New pieces of ${p.name}`} class={inputCls + " h-10 w-20 text-center"} inputMode="numeric" placeholder="0" value={r?.add || ""} onInput={(e) => set(p.id, "add", num(e.currentTarget.value))} /></div>); })}
+          <div class="flex items-center gap-2"><Thumb src={rtProduct(r.p)?.photo} name={rtProduct(r.p)?.name ?? "?"} size={44} /><b class="flex-1 min-w-0 break-words">{rtProduct(r.p)?.name ?? "Removed design"}</b><span class="t-meta shrink-0">was {r.was}</span></div>
+          <div class="grid grid-cols-3 gap-2 mt-2">{cell(r, "c", "Counted on shelf")}{cell(r, "dmg", "Damaged")}{cell(r, "back", "Taking back")}</div>
+          {err(r) ? <p class="text-red text-[12px] mt-1">{err(r)}</p> : <p class="t-meta mt-1 num">Sold {r.was - r.c} · stays on shelf <b>{stays(r)}</b></p>}
+        </div>)) : <p class="t-meta">Nothing on the shelf: go to the next step to add pieces.</p>)}
+      {step === 1 && rtProductsSig.value.filter((p) => !p.off && match(p.id)).sort((a, b) => shelfFirst(a.id) - shelfFirst(b.id) || a.name.localeCompare(b.name)).map((p) => { const r = rows.find((x) => x.p === p.id); return (
+        <div key={p.id} class="flex items-center gap-3 py-2 border-t border-line"><Thumb src={p.photo} name={p.name} size={44} />
+          <span class="flex-1 min-w-0"><b class="block break-words">{p.name}</b><span class="t-meta">{inr(priceIn(s, p.id))}{r?.was ? ` · ${stays(r)} on shelf` : ""}</span></span>
+          <div class="w-24 shrink-0"><input aria-label={`New pieces of ${p.name}`} class={inputCls + " h-12 text-center text-[17px]"} inputMode="numeric" placeholder="0" value={r?.add || ""} onFocus={(e) => e.currentTarget.select()} onInput={(e) => set(p.id, "add", num(e.currentTarget.value))} /></div></div>); })}
+      {step === 1 && !rtProductsSig.value.some((p) => !p.off && match(p.id)) && <p class="t-meta py-3">No design called “{q}”.{can("nexder", "full") ? " Tap + New product to add it." : " Ask the owner to add it in Products."}</p>}
       {step === 2 && <div class="flex flex-col">
         <KV label="Sold" value={`${priced.reduce((t, r) => t + soldOf(r), 0)} pcs`} /><KV label="Sold value" value={inr(soldValue(sum))} strong />
         <KV label="Damaged (back to office)" value={`${rows.reduce((t, r) => t + r.dmg, 0)} pcs`} /><KV label="Taken back" value={`${rows.reduce((t, r) => t + r.back, 0)} pcs`} />
         <KV label="New pieces" value={`${rows.reduce((t, r) => t + r.add, 0)} pcs`} /><KV label="New stock value" value={inr(addValue(sum))} />
-        <KV label="On shelf after" value={`${rows.reduce((t, r) => t + r.left + r.add, 0)} pcs`} />
-        <p class="t-meta mt-2">Then ask the shop to check the count. The slip can be signed once they say OK.</p>
+        <KV label="On shelf after" value={`${after} pcs`} /><KV label="Shelf value after" value={inr(afterVal)} strong />
+        <p class="t-meta mt-2">{edit ? "The shop has to check the corrected count again." : "Then ask the shop to check the count. The slip can be signed once they say OK."} Numbers can be corrected later from the visit.</p>
       </div>}
+      {np && <Editor p={np} close={() => setNp(null)} onSave={(p) => setQ(p.name)} />}
     </Sheet>
   );
 }
@@ -229,4 +250,73 @@ export async function challan(s: RtShop, v: RtVisit, prod: (id: string) => { nam
   pdf.line(14, y - 2, 196, y - 2); y += 3; pdf.setFont("helvetica", "bold"); T(`${lines.reduce((t, r) => t + r.add, 0)} pieces`, 145, "right"); T(rs(addValue(v)), 196, "right");
   y += 30; pdf.setFont("helvetica", "normal"); pdf.line(14, y, 80, y); pdf.line(130, y, 196, y); y += 5; T(`For ${b.name}`, 14); T("Received by (shop sign & stamp)", 130);
   pdf.save(`Challan ${s.name} ${v.d}.pdf`);
+}
+
+/** Product photo → small square JPEG for the PDF (jsPDF takes JPEG/PNG only; stored photos can be WebP). */
+const jpeg = (src?: string) => new Promise<string | null>((done) => {
+  if (!src) return done(null);
+  const i = new Image(); i.onerror = () => done(null);
+  i.onload = () => { const c = document.createElement("canvas"); c.width = c.height = 160; const g = c.getContext("2d")!, k = Math.max(160 / i.width, 160 / i.height);
+    g.fillStyle = "white"; g.fillRect(0, 0, 160, 160); g.drawImage(i, (160 - i.width * k) / 2, (160 - i.height * k) / 2, i.width * k, i.height * k); done(c.toDataURL("image/jpeg", 0.8)); };
+  i.src = src;
+});
+const rs = (n: number) => "Rs. " + Math.round(n).toLocaleString("en-IN");
+
+/** A4 page with our name, the shop and the title; returns the pdf and a cursor. */
+async function doc(title: string, s: RtShop, d: string) {
+  const { jsPDF } = await import("jspdf");
+  const pdf = new jsPDF({ unit: "mm", format: "a4" }), b = bizSig.value;
+  const c = { y: 16, T: (t: string, x: number, al: "left" | "right" = "left") => pdf.text(t, x, c.y, { align: al }) };
+  pdf.setFont("helvetica", "bold"); pdf.setFontSize(15); c.T(title, 14); pdf.setFontSize(9); c.T(`Date ${d}`, 196, "right");
+  c.y += 6; pdf.setFont("helvetica", "normal"); c.T(`${b.name}${b.gstin ? " · GSTIN " + b.gstin : ""}`, 14); c.y += 5; if (b.address) { c.T(b.address, 14); c.y += 5; }
+  c.y += 2; pdf.setFont("helvetica", "bold"); c.T(`Shop: ${s.legal || s.name}`, 14); pdf.setFont("helvetica", "normal"); c.y += 5;
+  if (s.addr) { c.T(s.addr, 14); c.y += 5; }
+  c.y += 3; return { pdf, c };
+}
+const signs = (pdf: import("jspdf").jsPDF, c: { y: number; T: (t: string, x: number, al?: "left" | "right") => unknown }, s: RtShop) => {
+  if (c.y > 255) { pdf.addPage(); c.y = 20; }
+  c.y += 22; pdf.line(14, c.y, 80, c.y); pdf.line(130, c.y, 196, c.y); c.y += 5; c.T(`For ${bizSig.value.name}`, 14); c.T(`For ${s.name} (sign & stamp)`, 130);
+};
+
+/** Handed to the shop at every visit: per design what was there, sold, damaged, taken back, delivered, and what they hold now, with photos and value. */
+export async function stockPdf(s: RtShop, v: RtVisit) {
+  const { pdf, c } = await doc("STOCK STATEMENT", s, v.d);
+  const lines = [...v.rows].sort((a, b) => byName(a.p, b.p)), pics = await Promise.all(lines.map((r) => jpeg(rtProduct(r.p)?.photo)));
+  const head = () => { pdf.setFont("helvetica", "bold"); pdf.setFontSize(8);
+    ([["Design", 30, "left"], ["Price", 104], ["Was", 116], ["Sold", 127], ["Dmg", 138], ["Back", 149], ["New", 160], ["Now", 172], ["Value", 196]] as [string, number, ("left" | "right")?][]).forEach(([t, x, al]) => c.T(t, x, al ?? "right"));
+    pdf.line(14, c.y + 2, 196, c.y + 2); c.y += 4; pdf.setFont("helvetica", "normal"); };
+  head();
+  lines.forEach((r, i) => {
+    if (c.y > 268) { pdf.addPage(); c.y = 16; head(); }
+    const now = r.left + r.add, top = c.y; c.y += 8;
+    if (pics[i]) pdf.addImage(pics[i]!, "JPEG", 14, top + 1, 12, 12);
+    pdf.text(pdf.splitTextToSize(rtProduct(r.p)?.name ?? "Removed design", 66).slice(0, 2), 30, c.y);
+    c.T(rs(r.mrp), 104, "right"); [r.was, soldOf(r), r.dmg, r.back, r.add].forEach((n, k) => c.T(n ? String(n) : "-", [116, 127, 138, 149, 160][k], "right"));
+    pdf.setFont("helvetica", "bold"); c.T(String(now), 172, "right"); c.T(rs(now * r.mrp), 196, "right"); pdf.setFont("helvetica", "normal");
+    c.y = top + 14; pdf.setDrawColor(220); pdf.line(14, c.y, 196, c.y); pdf.setDrawColor(0);
+  });
+  const t = (f: (r: RtRow) => number) => lines.reduce((a, r) => a + f(r), 0);
+  c.y += 7; pdf.setFontSize(9);
+  for (const [k, val] of [["Sold since last visit", `${t(soldOf)} pcs · ${rs(soldValue(v))}`], ["Damaged, back to us", `${t((r) => r.dmg)} pcs`], ["Taken back by us", `${t((r) => r.back)} pcs`], ["Delivered today", `${t((r) => r.add)} pcs · ${rs(addValue(v))}`]] as const) { c.T(k, 14); c.T(val, 196, "right"); c.y += 5; }
+  pdf.setFont("helvetica", "bold"); pdf.setFontSize(11); c.y += 1; c.T("Stock with the shop now", 14); c.T(`${t((r) => r.left + r.add)} pcs · ${rs(t((r) => (r.left + r.add) * r.mrp))}`, 196, "right");
+  pdf.setFont("helvetica", "normal"); pdf.setFontSize(8); c.y += 6; c.T("Goods on sale or return. Was = on shelf after our last visit; Now = on shelf after this visit. Prices are the shop selling price.", 14);
+  signs(pdf, c, s); pdf.save(`Stock ${s.name} ${v.d}.pdf`);
+}
+
+/** What the shop owes: every visit's sales, the shop's margin, payments, balance. */
+export async function settlePdf(s: RtShop) {
+  const { pdf, c } = await doc("ACCOUNT STATEMENT", s, today());
+  const row = (cells: [string, number, ("left" | "right")?][], bold = false) => { if (c.y > 275) { pdf.addPage(); c.y = 16; } pdf.setFont("helvetica", bold ? "bold" : "normal"); cells.forEach(([t, x, al]) => c.T(t, x, al ?? "right")); c.y += 5; };
+  pdf.setFontSize(9); row([["Visit", 14, "left"], ["Design", 36, "left"], ["Sold", 140], ["Price", 166], ["Value", 196]], true); pdf.line(14, c.y - 3, 196, c.y - 3);
+  for (const v of [...s.visits].reverse()) {
+    const sold = v.rows.filter((r) => soldOf(r) > 0).sort((a, b) => byName(a.p, b.p)); if (!sold.length) continue;
+    sold.forEach((r, i) => row([[i ? "" : v.d, 14, "left"], [(rtProduct(r.p)?.name ?? "Removed design").slice(0, 55), 36, "left"], [String(soldOf(r)), 140], [rs(r.mrp), 166], [rs(soldOf(r) * r.mrp), 196]]));
+    row([["", 14, "left"], [`Our amount for this visit (after ${s.margin}% shop margin)`, 36, "left"], [rs(ourShare(s, v)), 196]], true); c.y += 1;
+  }
+  const sold = s.visits.reduce((t, v) => t + soldValue(v), 0), ours = s.visits.reduce((t, v) => t + ourShare(s, v), 0), paid = s.pays.reduce((t, p) => t + p.a, 0);
+  c.y += 3; pdf.line(14, c.y - 3, 196, c.y - 3);
+  row([["Total sold", 14, "left"], [rs(sold), 196]]); row([[`Shop margin ${s.margin}%`, 14, "left"], ["- " + rs(sold - ours), 196]]); row([["Our amount", 14, "left"], [rs(ours), 196]], true);
+  if (s.pays.length) { c.y += 2; row([["Payments received", 14, "left"]], true); s.pays.forEach((p) => row([[`${p.d} · ${p.m}`, 20, "left"], ["- " + rs(p.a), 196]])); }
+  c.y += 2; pdf.setFontSize(12); row([[ours - paid >= 0 ? "Balance to pay" : "Paid in advance", 14, "left"], [rs(Math.abs(ours - paid)), 196]], true);
+  pdf.setFontSize(9); signs(pdf, c, s); pdf.save(`Account ${s.name} ${today()}.pdf`);
 }

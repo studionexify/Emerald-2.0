@@ -69,12 +69,13 @@ function HsnPick({ v, on }: { v?: string; on: (v: string) => void }) {
     {codes.map((h) => <option key={h.id} value={h.code}>{h.code} · {h.desc.slice(0, 40)}</option>)}</select>;
 }
 
-function Editor({ p, close }: { p: RtProduct; close: () => void }) {
+/** Also used in a shop visit to add a design on the spot (`onSave`). */
+export function Editor({ p, close, onSave }: { p: RtProduct; close: () => void; onSave?: (p: RtProduct) => void }) {
   const [f, setF] = useState<RtProduct>({ ...p, gst: p.gst ?? 18, hsn: p.hsn || hsnSig.value[0]?.code });
   const up = (x: Partial<RtProduct>) => setF({ ...f, ...x });
   const photo = async (file?: File) => { if (file?.type.startsWith("image/")) up({ photo: await shrinkImage(file, 256, 0.8) }); };
   const err = !f.name.trim() ? "Enter a name" : !(f.mrp > 0) ? "Enter the price" : "";
-  return <Sheet wide onClose={close} title={p.name ? "Edit product" : "Add product"} footer={<div class="flex gap-2 items-center w-full"><span class="text-red text-[12px] flex-1">{err}</span><Button disabled={!!err} onClick={() => { addCat(f.cat); putProduct({ ...f, name: f.name.trim() }); close(); }}>Save</Button></div>}>
+  return <Sheet wide onClose={close} title={rtProductsSig.value.some((x) => x.id === p.id) ? "Edit product" : "Add product"} footer={<div class="flex gap-2 items-center w-full"><span class="text-red text-[12px] flex-1">{err}</span><Button disabled={!!err} onClick={() => { addCat(f.cat); const x = { ...f, name: f.name.trim() }; putProduct(x); onSave?.(x); close(); }}>Save</Button></div>}>
     <div class="grid md:grid-cols-[160px_1fr] gap-4">
       <label tabIndex={0} title="Click to choose, or paste a picture (Ctrl/⌘+V)" class="flex md:flex-col items-center gap-2 cursor-pointer text-[13px] rounded-lg self-start"
         onPaste={(e) => { const file = [...(e.clipboardData?.files ?? [])].find((x) => x.type.startsWith("image/")); if (file) { e.preventDefault(); e.stopPropagation(); photo(file); } }}>

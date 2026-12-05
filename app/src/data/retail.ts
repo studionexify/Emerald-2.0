@@ -47,12 +47,14 @@ export const putShop = (s: RtShop) => (rtShopsSig.value = rtShopsSig.value.some(
 export const putProduct = (p: RtProduct) => (rtProductsSig.value = rtProductsSig.value.some((x) => x.id === p.id) ? rtProductsSig.value.map((x) => (x.id === p.id ? p : x)) : [p, ...rtProductsSig.value]);
 export const newShop = (): RtShop => ({ id: uid(), name: "", area: "", margin: 30, reg: "Regular", stc: OUR_STATE, since: today(), shelf: {}, visits: [], pays: [] });
 
-/** Save a visit: the shelf becomes left + added. A new shop just gets its first pieces (was = 0). */
-export function saveVisit(s: RtShop, rows: Omit<RtRow, "mrp">[], d = today()): RtShop {
-  const priced = rows.filter((r) => r.was || r.add).map((r) => ({ ...r, mrp: priceIn(s, r.p) }));
+/** Save a visit: the shelf becomes left + added. A new shop just gets its first pieces (was = 0).
+ * `id` = correct the latest visit in place (its date and note stay; the shop has to check it again). */
+export function saveVisit(s: RtShop, rows: (Omit<RtRow, "mrp"> & { mrp?: number })[], d = today(), id?: string): RtShop {
+  const priced = rows.filter((r) => r.was || r.add).map((r) => ({ ...r, mrp: r.mrp ?? priceIn(s, r.p) }));
   const shelf: Record<string, number> = {};
   for (const r of priced) { const q = r.left + r.add; if (q > 0) shelf[r.p] = q; }
-  const n = { ...s, shelf, visits: [{ id: uid(), d, st: 0 as const, rows: priced }, ...s.visits] };
+  const visits = id ? s.visits.map((x) => (x.id === id ? { ...x, rows: priced, st: 0 as const, signedBy: undefined } : x)) : [{ id: uid(), d, st: 0 as const, rows: priced }, ...s.visits];
+  const n = { ...s, shelf, visits };
   putShop(n); return n;
 }
 
