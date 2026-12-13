@@ -423,7 +423,17 @@ export function ActionDock({ children }: { children: ComponentChildren }) {
 }
 
 /** Section divider: label, count, a rule that runs to the edge, optional action. */
-export function Section({ title, note, action, children }: { title: string; note?: string; action?: ComponentChildren; children: ComponentChildren }) {
+export function Section({ title, note, action, fold, children }: { title: string; note?: string; action?: ComponentChildren; /** Phone: start folded to one row with this summary; tap opens. */ fold?: string; children: ComponentChildren }) {
+  const [open, setOpen] = useState(false);
+  if (fold !== undefined && isPhone.value) return (
+    <section class="min-w-0 rounded-[var(--radius-card)] bg-c0 border border-line">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} class="w-full min-h-[56px] px-4 py-2 flex items-center gap-3 text-left cursor-pointer">
+        <span class="min-w-0 flex-1"><span class="block text-[16px] font-semibold text-c4">{title}</span><span class="block t-meta num">{fold}</span></span>
+        <span class={`text-c2 inline-flex transition-transform ${open ? "rotate-90" : ""}`}><Icon name="right" size={14} /></span>
+      </button>
+      <Collapse open={open}><div class="px-3 pb-3 flex flex-col gap-2">{action && <div class="flex justify-end px-1">{action}</div>}{children}</div></Collapse>
+    </section>
+  );
   return (
     <section class="flex flex-col gap-2 min-w-0">
       <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1 px-1">
