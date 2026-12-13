@@ -1,19 +1,21 @@
-/* Shop Retail: shops that hold our products on sale-or-return. Count what is left, the rest is worked out. Plain words for shop staff. */
+/* Shop Retail: shops that hold our products on sale-or-return. One screen: pick the shop, its products are lines;
+   type what is on the shelf, broken, taken back and new. Sold and money are worked out. Built for phone and tablet. */
 import { useState } from "preact/hooks";
-import { navigate } from "../router";
 import { bizSig } from "../data/biz";
-import { can, inr, me, shortDate, shrinkImage, today, uid } from "../data";
+import { can, inr, shortDate, shrinkImage, today, uid } from "../data";
 import {
-  gstinOk, newShop, rtLogSig, ourShare, OUR_STATE, priceIn, putShop, rtProduct, rtProductsSig, rtShopsSig, saveVisit, shelfPieces, shelfValue, soldOf, soldValue, addValue, toCollect, totals,
-  type RtProduct, type RtReg, type RtRow, type RtShop, type RtVisit,
+  gstinOk, newShop, rtLogSig, ourShare, OUR_STATE, priceIn, putProduct, putShop, rtProduct, rtShopsSig, saveVisit, shelfPieces, shelfValue, shopProducts, soldOf, soldValue, addValue, toCollect, totals, withPrice,
+  type RtReg, type RtRow, type RtShop, type RtVisit,
 } from "../data/retail";
 import { ask, Button, Empty, Field, inputCls, KV, Page, Section, Sheet, SubTabs } from "../ui";
 import { Lightbox } from "../ui/media";
-import { Editor } from "./RetailProducts";
 
 const ST = ["Shop to check", "Shop said OK", "Slip signed"];
 const byName = (a: string, b: string) => (rtProduct(a)?.name ?? "").localeCompare(rtProduct(b)?.name ?? "");
 const num = (v: string) => Math.max(0, Math.floor(Number(v) || 0));
+const LAST = "emerald:retailShop";
+/** Unsaved stock lines on screen: switching shop asks first. */
+let dirty = false;
 
 /** Photo tap → full screen. `zoom={false}` inside a row that is itself a button. */
 function Thumb({ src, name, size = 40, zoom = true }: { src?: string; name: string; size?: number; zoom?: boolean }) {
@@ -21,78 +23,172 @@ function Thumb({ src, name, size = 40, zoom = true }: { src?: string; name: stri
   const img = <img src={src} alt="" width={size} height={size} class="rounded-lg object-cover shrink-0" style={{ width: size, height: size }} />;
   return src ? (zoom ? <><button type="button" aria-label={`View ${name}`} class="shrink-0 cursor-zoom-in !min-h-0 p-0" onClick={(e) => { e.preventDefault(); e.stopPropagation(); setBig(true); }}>{img}</button>
     {big && <Lightbox v={src} alt={name} onClose={() => setBig(false)} />}</> : img)
-    : <span aria-hidden="true" class="rounded-lg bg-c1 grid place-items-center text-c3 font-semibold shrink-0" style={{ width: size, height: size }}>{name.slice(0, 1).toUpperCase()}</span>;
+    : <span aria-hidden="true" class="rounded-lg bg-c1 grid place-items-center text-c3 font-semibold shrink-0" style={{ width: size, height: size }}>{(name || "?").slice(0, 1).toUpperCase()}</span>;
 }
 
 export default function Retail() {
-  const [tab, setTab] = useState<"shops" | "designs">("shops");
-  const [openId, setOpenId] = useState<string | null>(null);
+  const shops = [...rtShopsSig.value].sort((a, b) => a.name.localeCompare(b.name));
+  const [id, setId] = useState(() => { try { return localStorage.getItem(LAST) ?? ""; } catch { return ""; } });
   const [edit, setEdit] = useState<RtShop | null>(null);
-  const [q, setQ] = useState("");
   const write = can("retail", "full");
-  const shops = rtShopsSig.value.filter((s) => (s.name + " " + s.area).toLowerCase().includes(q.toLowerCase())).sort((a, b) => a.name.localeCompare(b.name));
-  const open = rtShopsSig.value.find((s) => s.id === openId);
-  if (open) return <ShopPage s={open} back={() => setOpenId(null)} onEdit={() => setEdit(open)} write={write} editing={edit} closeEdit={() => setEdit(null)} />;
+  const s = shops.find((x) => x.id === id) ?? shops[0];
+  const go = (v: string) => { dirty = false; setId(v); try { localStorage.setItem(LAST, v); } catch { /* private mode: not remembered */ } };
+  const pick = async (v: string) => { if (v !== s?.id && (!dirty || (await ask("Leave without saving the stock you typed?", { ok: "Leave" })))) go(v); };
   return (
-    <Page narrow title="Shop Retail" sub="Our products kept in shops. At each visit, count what is left; sold and money are worked out."
-      actions={write && <>{me.value?.role === "owner" && <Button variant="outline" onClick={() => navigate("/nexder/shops")}>Products</Button>}<Button onClick={() => setEdit(newShop())}>Add shop</Button></>}>
-      <SubTabs value={tab} onChange={setTab} items={[["shops", "Shops"], ["designs", "Where designs are"]]} />
-      {tab === "shops" ? <>
-        <input class={inputCls + " h-10"} placeholder="Search shops" value={q} onInput={(e) => setQ(e.currentTarget.value)} />
-        {!shops.length ? <Empty title="No shops yet" action={write && <Button onClick={() => setEdit(newShop())}>Add shop</Button>} /> :
-          <div class="listbox flex flex-col">
-            {shops.map((s) => { const due = toCollect(s); return (
-              <button key={s.id} class="flex items-center gap-3 p-3 text-left border-t border-line first:border-0 cursor-pointer" onClick={() => setOpenId(s.id)}>
-                <Thumb src={s.logo} name={s.name} zoom={false} />
-                <span class="min-w-0 flex-1"><b class="block truncate">{s.name}</b><span class="t-meta">{s.area} · {shelfPieces(s)} pieces · {inr(shelfValue(s))}</span></span>
-                {due > 0.5 && <span class="text-[12px] font-semibold num">{inr(due)}</span>}
-              </button>); })}
-          </div>}
-      </> : <Where />}
-      {edit && <ProfileSheet s={edit} close={() => setEdit(null)} />}
-    </Page>
-  );
-}
-
-/** Owner view: which shop holds which design, to plan rotation. */
-function Where() {
-  const shops = rtShopsSig.value;
-  const ids = [...new Set(shops.flatMap((s) => Object.keys(s.shelf)))].sort(byName);
-  if (!ids.length) return <Empty title="No pieces in any shop yet" />;
-  return <div class="listbox flex flex-col">{ids.map((id) => { const p = rtProduct(id); const at = shops.filter((s) => s.shelf[id]); return (
-    <details key={id} class="border-t border-line first:border-0">
-      <summary class="flex items-center gap-3 p-3 cursor-pointer"><Thumb src={p?.photo} name={p?.name ?? "?"} size={32} /><span class="flex-1 min-w-0 truncate">{p?.name ?? "Removed design"}</span><span class="t-meta num">{at.reduce((t, s) => t + s.shelf[id], 0)} in {at.length} shop{at.length > 1 ? "s" : ""}</span></summary>
-      <div class="px-3 pb-3">{at.map((s) => <KV key={s.id} label={s.name} value={`${s.shelf[id]} pcs`} />)}</div>
-    </details>); })}</div>;
-}
-
-function ShopPage({ s, back, onEdit, write, editing, closeEdit }: { s: RtShop; back: () => void; onEdit: () => void; write: boolean; editing: RtShop | null; closeEdit: () => void }) {
-  const [tab, setTab] = useState<"shelf" | "visits" | "money" | "log">("shelf");
-  const [visit, setVisit] = useState<RtVisit | "new" | null>(null);
-  const [pay, setPay] = useState(false), [q, setQ] = useState("");
-  const t = totals(s), ids = Object.keys(s.shelf).filter((id) => (rtProduct(id)?.name ?? "").toLowerCase().includes(q.toLowerCase())).sort(byName);
-  return (
-    <Page narrow title={s.name} sub={`${s.area} · shop keeps ${s.margin}%`}
-      actions={<><Button variant="ghost" onClick={back}>All shops</Button>{write && <><Button variant="outline" onClick={onEdit}>Profile</Button><Button onClick={() => setVisit("new")}>New visit</Button></>}</>}>
-      <div class="grid grid-cols-2 gap-2">
-        <KV label="On shelf" value={`${shelfPieces(s)} pcs`} /><KV label="Shelf value" value={inr(shelfValue(s))} strong />
-        <KV label="Sold" value={`${t.sold} pcs`} /><KV label="Damaged" value={`${t.dmg} pcs`} />
+    <Page title="Shop Retail" sub="Pick a shop, type the stock, save. Sold and money are worked out.">
+      <div class="flex gap-2 overflow-x-auto hide-scroll -mx-1 px-1 py-0.5">
+        {shops.map((x) => <button key={x.id} type="button" onClick={() => pick(x.id)} aria-pressed={x.id === s?.id}
+          class={`shrink-0 flex items-center gap-2 h-12 pl-1.5 pr-4 rounded-full border cursor-pointer text-[14px] ${x.id === s?.id ? "bg-acc text-on-acc border-transparent font-semibold" : "border-line bg-c0 text-c4"}`}>
+          <Thumb src={x.logo} name={x.name} size={36} zoom={false} /><span class="whitespace-nowrap">{x.name}</span></button>)}
+        {write && <button type="button" onClick={() => setEdit(newShop())} class="shrink-0 h-12 px-4 rounded-full border border-dashed border-line text-c3 font-medium cursor-pointer whitespace-nowrap">+ Add shop</button>}
       </div>
-      <SubTabs value={tab} onChange={setTab} items={[["shelf", "On shelf"], ["visits", "Visits"], ["money", "Money"], ["log", "Shop activity"]]} />
-      {tab === "shelf" && shelfPieces(s) > 0 && <input type="search" class={inputCls + " h-11"} placeholder="Search design" value={q} onInput={(e) => setQ(e.currentTarget.value)} />}
-      {tab === "shelf" && (ids.length ? <div class="listbox flex flex-col">{ids.map((id) => { const p = rtProduct(id); return (
-        <div key={id} class="flex items-center gap-3 p-3 border-t border-line first:border-0"><Thumb src={p?.photo} name={p?.name ?? "?"} />
-          <span class="flex-1 min-w-0"><b class="block truncate">{p?.name ?? "Removed design"}</b><span class="t-meta">{inr(priceIn(s, id))} each</span></span>
-          <span class="num text-right"><b>{s.shelf[id]}</b><span class="t-meta block">{inr(s.shelf[id] * priceIn(s, id))}</span></span></div>); })}</div>
-        : <Empty title={q ? "No design matches" : "Nothing on the shelf yet"} action={write && !q && <Button onClick={() => setVisit("new")}>First visit</Button>} />)}
-      {tab === "visits" && (s.visits.length ? s.visits.map((v, i) => <VisitCard key={v.id} s={s} v={v} write={write} latest={i === 0} onEdit={() => setVisit(v)} />) : <Empty title="No visits yet" />)}
-      {tab === "money" && <Money s={s} write={write} onPay={() => setPay(true)} />}
-      {tab === "log" && <ShopLog s={s} />}
-      {visit && <VisitSheet s={s} edit={visit === "new" ? undefined : visit} close={(saved) => { setVisit(null); if (saved) setTab("visits"); }} />}
-      {pay && <PaySheet s={s} close={() => setPay(false)} />}
-      {editing && <ProfileSheet s={editing} close={closeEdit} />}
+      {s ? <ShopView key={s.id} s={s} write={write} onEdit={() => setEdit(s)} />
+        : <Empty title="No shops yet" action={write && <Button onClick={() => setEdit(newShop())}>Add shop</Button>} />}
+      {edit && <ProfileSheet s={edit} close={(saved) => { setEdit(null); if (saved) go(saved.id); }} />}
     </Page>
   );
+}
+
+function ShopView({ s, write, onEdit }: { s: RtShop; write: boolean; onEdit: () => void }) {
+  const [tab, setTab] = useState<"stock" | "visits" | "money" | "log">("stock");
+  const [fix, setFix] = useState<RtVisit | null>(null), [pay, setPay] = useState(false);
+  const t = totals(s), due = toCollect(s);
+  return <>
+    <div class="flex items-start gap-3">
+      <div class="flex-1 min-w-0"><b class="text-[17px] block truncate">{s.name}</b><span class="t-meta">{[s.area, `shop keeps ${s.margin}%`, s.phone].filter(Boolean).join(" · ")}</span></div>
+      {write && <Button variant="outline" onClick={onEdit}>Edit shop</Button>}
+    </div>
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+      <Tile label="On shelf" value={`${shelfPieces(s)} pcs`} sub={inr(shelfValue(s))} />
+      <Tile label="Sold so far" value={`${t.sold} pcs`} />
+      <Tile label="Broken · taken back" value={`${t.dmg} · ${t.back}`} />
+      <Tile label="To collect" value={inr(Math.max(0, due))} />
+    </div>
+    <SubTabs value={tab} onChange={setTab} items={[["stock", "Stock"], ["visits", "Visits"], ["money", "Money"], ["log", "Shop activity"]]} />
+    {tab === "stock" && (write ? <StockLines s={s} /> : <ReadStock s={s} />)}
+    {tab === "visits" && (s.visits.length ? s.visits.map((v, i) => <VisitCard key={v.id} s={s} v={v} write={write} latest={i === 0} onEdit={() => setFix(v)} />) : <Empty title="No visits yet" />)}
+    {tab === "money" && <Money s={s} write={write} onPay={() => setPay(true)} />}
+    {tab === "log" && <ShopLog s={s} />}
+    {fix && <Sheet full onClose={() => setFix(null)} title={`Correct visit · ${shortDate(fix.d)}`}><StockLines s={s} edit={fix} done={() => { setFix(null); setTab("visits"); }} /></Sheet>}
+    {pay && <PaySheet s={s} close={() => setPay(false)} />}
+  </>;
+}
+
+const Tile = ({ label, value, sub }: { label: string; value: string; sub?: string }) =>
+  <div class="rounded-xl border border-line px-3 py-2 min-w-0"><span class="t-meta block truncate">{label}</span><b class="num text-[16px] block truncate">{value}</b>{sub && <span class="t-meta num">{sub}</span>}</div>;
+
+/** View-only staff: what is on the shelf. */
+function ReadStock({ s }: { s: RtShop }) {
+  const ids = Object.keys(s.shelf).sort(byName);
+  return ids.length ? <div class="listbox flex flex-col">{ids.map((id) => { const p = rtProduct(id); return (
+    <div key={id} class="flex items-center gap-3 p-3 border-t border-line first:border-0"><Thumb src={p?.photo} name={p?.name ?? "?"} size={48} />
+      <span class="flex-1 min-w-0"><b class="block truncate">{p?.name ?? "Removed design"}</b><span class="t-meta">{inr(priceIn(s, id))} each</span></span>
+      <b class="num text-[17px]">{s.shelf[id]}</b></div>); })}</div> : <Empty title="Nothing on the shelf yet" />;
+}
+
+/** One product line. `was` = on the shelf after the last visit; `left` = good pieces staying; sold = was − left − broken − taken back. */
+type Line = Omit<RtRow, "mrp"> & { mrp: number; name: string; photo?: string; fresh?: boolean };
+const lineOf = (s: RtShop, r: Omit<RtRow, "mrp"> & { mrp?: number }): Line => { const p = rtProduct(r.p); return { ...r, mrp: r.mrp ?? priceIn(s, r.p), name: p?.name ?? "", photo: p?.photo }; };
+const counted = (l: Line) => l.left !== l.was || l.dmg > 0 || l.back > 0 || l.add > 0;
+const lineErr = (l: Line) => l.left + l.dmg + l.back > l.was ? `Only ${l.was} were on the shelf` : !l.name.trim() ? "Type the product name" : !(l.mrp > 0) ? "Type the MRP" : "";
+
+/** The single stock screen: every product of this shop as a line; new products are added as lines too.
+    With `edit`, corrects that visit (the shop has to check it again). */
+function StockLines({ s, edit, done }: { s: RtShop; edit?: RtVisit; done?: () => void }) {
+  const init = (x: RtShop): Line[] => edit ? edit.rows.map((r) => lineOf(x, r)).sort((a, b) => a.name.localeCompare(b.name))
+    : shopProducts(x).filter((p) => !p.off || x.shelf[p.id]).map((p) => lineOf(x, { p: p.id, was: x.shelf[p.id] ?? 0, left: x.shelf[p.id] ?? 0, dmg: 0, back: 0, add: 0 }))
+      .sort((a, b) => (b.was ? 1 : 0) - (a.was ? 1 : 0) || a.name.localeCompare(b.name));
+  const [lines, setLines] = useState<Line[]>(() => init(s));
+  const [q, setQ] = useState(""), [tried, setTried] = useState(false), [msg, setMsg] = useState("");
+  const set = (p: string, x: Partial<Line>) => { setMsg(""); setLines((ls) => ls.map((l) => (l.p === p ? { ...l, ...x } : l))); };
+  const prodChanged = (l: Line) => { const p = rtProduct(l.p); return !p || p.name !== l.name.trim() || p.photo !== l.photo || priceIn(s, l.p) !== l.mrp; };
+  // a new line left blank is ignored
+  const live = lines.filter((l) => !(l.fresh && !l.name.trim() && !l.photo && !counted(l)));
+  const changed = live.filter((l) => counted(l) || prodChanged(l));
+  const bad = changed.filter((l) => lineErr(l));
+  if (!edit) dirty = changed.length > 0;
+  const sum = (f: (l: Line) => number) => live.reduce((t, l) => t + f(l), 0);
+  const sold = sum((l) => soldOf(l)), soldRs = sum((l) => soldOf(l) * l.mrp), broken = sum((l) => l.dmg), back = sum((l) => l.back), added = sum((l) => l.add);
+  const addLine = () => { setQ(""); setMsg(""); setLines((ls) => [{ p: uid(), name: "", mrp: 0, was: 0, left: 0, dmg: 0, back: 0, add: 0, fresh: true }, ...ls]); };
+  const save = () => {
+    setTried(true);
+    if (bad.length) return;
+    for (const l of changed) {
+      if (!prodChanged(l)) continue;
+      const p = rtProduct(l.p);
+      // shortcut: renaming an older shared design (no `shop`) renames it in every shop that holds it; designs added here belong to this shop only
+      putProduct(p ? { ...withPrice(p, s, l.mrp), name: l.name.trim(), photo: l.photo } : { id: l.p, shop: s.id, name: l.name.trim(), mrp: l.mrp, gst: 18, photo: l.photo });
+    }
+    const visit = !!edit || live.some(counted);
+    const n = visit ? saveVisit(rtShopsSig.value.find((x) => x.id === s.id) ?? s, live.map(({ p, was, left, dmg, back, add, mrp }) => ({ p, was, left, dmg, back, add, mrp })), today(), edit?.id) : s;
+    dirty = false; setTried(false);
+    if (done) return done();
+    setLines(init(n)); setMsg(visit ? "Saved. Today's visit is in Visits: ask the shop to check the count." : "Saved.");
+  };
+  const shown = lines.filter((l) => !q || l.fresh || l.name.toLowerCase().includes(q.toLowerCase()));
+  return <div class="flex flex-col gap-2">
+    <div class="flex gap-2">
+      {lines.length > 6 && <input type="search" class={inputCls + " !h-12 flex-1 !text-[15px]"} placeholder="Search product" value={q} onInput={(e) => setQ(e.currentTarget.value)} />}
+      <Button class="!h-12 shrink-0 ml-auto" onClick={addLine}>+ Add product</Button>
+    </div>
+    {!lines.length && <Empty title="No products in this shop yet" action={<Button onClick={addLine}>+ Add first product</Button>} />}
+    {shown.length > 0 && <div class="listbox flex flex-col">{shown.map((l) => <LineRow key={l.p} l={l} set={(x) => set(l.p, x)}
+      err={changed.includes(l) && (tried || lineErr(l).startsWith("Only")) ? lineErr(l) : ""} drop={l.fresh ? () => setLines((ls) => ls.filter((x) => x.p !== l.p)) : undefined} />)}</div>}
+    {lines.length > 0 && <button type="button" onClick={addLine} class="h-14 rounded-xl border-2 border-dashed border-line text-c3 font-medium cursor-pointer">+ Add another product</button>}
+    {msg && <p class="text-[13px] font-medium px-1" role="status">{msg}</p>}
+    {(changed.length > 0 || edit) && <div class="sticky bottom-0 z-10 px-3 py-2 rounded-xl border border-line bg-c0/95 backdrop-blur flex flex-wrap items-center gap-x-4 gap-y-1">
+      <span class="t-meta num flex-1 min-w-0">Sold <b>{sold}</b> · {inr(soldRs)} · Broken <b>{broken}</b> · Back <b>{back}</b> · New <b>{added}</b>
+        {tried && bad.length > 0 && <span class="block text-red">{bad.length} line{bad.length > 1 ? "s need" : " needs"} fixing</span>}</span>
+      <Button class="!h-12 !px-6" onClick={save}>{edit ? "Save correction" : "Save stock"}</Button>
+    </div>}
+  </div>;
+}
+
+function LineRow({ l, set, err, drop }: { l: Line; set: (x: Partial<Line>) => void; err: string; drop?: () => void }) {
+  const sold = soldOf(l);
+  const n = (label: string, k: "left" | "dmg" | "back" | "add", zero = false) => <label class="flex flex-col gap-1 min-w-0">
+    <span class="text-[11px] font-medium text-c3 truncate">{label}</span>
+    <input class={inputCls + " !h-12 !px-1 text-center !text-[18px] num"} inputMode="numeric" placeholder="0" aria-label={`${label}: ${l.name || "new product"}`}
+      value={zero || l[k] ? l[k] : ""} onFocus={(e) => e.currentTarget.select()} onInput={(e) => set({ [k]: num(e.currentTarget.value) })} /></label>;
+  return <div class="flex flex-col md:flex-row md:flex-wrap md:items-end gap-3 p-3 border-t border-line first:border-0">
+    <div class="flex items-start gap-3 md:w-[44%] min-w-0">
+      <PhotoSlot src={l.photo} name={l.name} on={(photo) => set({ photo })} />
+      <div class="flex-1 min-w-0 flex flex-col gap-1.5">
+        <input class={inputCls + " !h-11 !text-[15px] font-semibold"} placeholder="Product name" value={l.name} autoFocus={l.fresh && !l.name} onInput={(e) => set({ name: e.currentTarget.value })} />
+        <div class="flex items-center gap-2 min-w-0">
+          <label class="flex items-center gap-1 text-c3 text-[13px] shrink-0">MRP ₹<input class={inputCls + " !h-10 !w-24 num !text-[15px]"} inputMode="decimal" placeholder="0" value={l.mrp || ""} onFocus={(e) => e.currentTarget.select()} onInput={(e) => set({ mrp: Math.max(0, Number(e.currentTarget.value) || 0) })} /></label>
+          <span class="t-meta num truncate">{l.was ? `was ${l.was}${sold ? ` · sold ${sold}` : ""}` : "new here"}</span>
+          {drop && <button type="button" class="ml-auto shrink-0 text-c3 text-[13px] underline cursor-pointer" onClick={drop}>Remove</button>}
+        </div>
+      </div>
+    </div>
+    {l.was ? <div class="grid grid-cols-4 gap-2 flex-1">{n("On shelf", "left", true)}{n("Broken", "dmg")}{n("Taken back", "back")}{n("+ New", "add")}</div>
+      : <div class="grid grid-cols-4 gap-2 flex-1">{n("Put on shelf", "add")}<span class="col-span-3 self-center t-meta">Pieces you leave in the shop now.</span></div>}
+    {err && <p class="text-red text-[12px] md:basis-full">{err}</p>}
+  </div>;
+}
+
+/** Image box: tap to choose (or take a photo), drop a file on it, or paste (Ctrl/⌘+V, or the Paste button on phones). */
+function PhotoSlot({ src, name, on }: { src?: string; name: string; on: (data: string) => void }) {
+  const [over, setOver] = useState(false), [note, setNote] = useState("");
+  const take = async (f?: File | null) => { if (f?.type.startsWith("image/")) { setNote(""); on(await shrinkImage(f, 256, 0.8)); } };
+  const fromClip = async () => {
+    try {
+      for (const it of await navigator.clipboard.read()) { const t = it.types.find((x) => x.startsWith("image/")); if (t) return take(new File([await it.getType(t)], "paste", { type: t })); }
+      setNote("No picture copied");
+    } catch { setNote("Paste not allowed here"); }
+  };
+  return <div class="flex flex-col items-center gap-1 shrink-0 w-20">
+    <label tabIndex={0} title="Tap to choose, drop or paste a photo" aria-label={`Photo of ${name || "new product"}`}
+      class={`w-20 h-20 rounded-xl overflow-hidden grid place-items-center cursor-pointer border-2 ${over ? "border-acc" : src ? "border-transparent" : "border-dashed border-line"} bg-c1 focus:border-c4 outline-none`}
+      onPaste={(e) => { const f = [...(e.clipboardData?.files ?? [])].find((x) => x.type.startsWith("image/")); if (f) { e.preventDefault(); take(f); } }}
+      onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); take(e.dataTransfer?.files?.[0]); }}>
+      {src ? <img src={src} alt="" class="w-full h-full object-cover" /> : <span class="text-[11px] text-c3 text-center leading-tight px-1">Tap, drop or paste photo</span>}
+      <input type="file" accept="image/*" class="hidden" onChange={(e) => take(e.currentTarget.files?.[0])} />
+    </label>
+    <button type="button" class="text-[12px] text-c3 underline cursor-pointer" onClick={fromClip}>Paste</button>
+    {note && <span class="text-[10px] text-red text-center leading-tight">{note}</span>}
+  </div>;
 }
 
 function VisitCard({ s, v, write, latest, onEdit }: { s: RtShop; v: RtVisit; write: boolean; latest: boolean; onEdit: () => void }) {
@@ -162,63 +258,14 @@ function PaySheet({ s, close }: { s: RtShop; close: () => void }) {
   </Sheet>;
 }
 
-/** `c` = pieces counted on the shelf (damaged and taken-back pieces included); what stays = c − damaged − taken back. */
-type Row = Omit<RtRow, "mrp" | "left"> & { c: number; mrp?: number };
-const stays = (r: Row) => r.c - r.dmg - r.back;
-/** Count → add pieces → check and save. With `edit`, corrects the latest visit. */
-function VisitSheet({ s, edit, close }: { s: RtShop; edit?: RtVisit; close: (saved?: boolean) => void }) {
-  const [step, setStep] = useState(0), [q, setQ] = useState(""), [np, setNp] = useState<RtProduct | null>(null);
-  const [rows, setRows] = useState<Row[]>(() => edit ? edit.rows.map(({ left, ...r }) => ({ ...r, c: left + r.dmg + r.back }))
-    : Object.keys(s.shelf).sort(byName).map((p) => ({ p, was: s.shelf[p], c: s.shelf[p], dmg: 0, back: 0, add: 0 })));
-  const set = (p: string, k: keyof Row, v: number) => setRows((rs) => rs.some((r) => r.p === p) ? rs.map((r) => (r.p === p ? { ...r, [k]: v } : r)) : [...rs, { p, was: 0, c: 0, dmg: 0, back: 0, add: 0, [k]: v }]);
-  const err = (r: Row) => r.c > r.was ? `Only ${r.was} were there` : r.dmg + r.back > r.c ? `Damaged + taking back is more than the ${r.c} counted` : "";
-  const bad = rows.find((r) => err(r));
-  const match = (id: string) => (rtProduct(id)?.name ?? "").toLowerCase().includes(q.toLowerCase());
-  const cell = (r: Row, k: keyof Row, label: string) => <Field label={label}><input class={inputCls + " h-12 text-center text-[17px]"} inputMode="numeric" value={r[k] as number} onFocus={(e) => e.currentTarget.select()} onInput={(e) => set(r.p, k, num(e.currentTarget.value))} /></Field>;
-  const out = rows.map(({ c, ...r }) => ({ ...r, left: c - r.dmg - r.back }));
-  const priced = out.map((r) => ({ ...r, mrp: r.mrp ?? priceIn(s, r.p) }));
-  const sum = { id: "", d: today(), st: 0 as const, rows: priced };
-  const after = priced.reduce((t, r) => t + r.left + r.add, 0), afterVal = priced.reduce((t, r) => t + (r.left + r.add) * r.mrp, 0);
-  const shelfFirst = (id: string) => (rows.find((r) => r.p === id)?.was ? 0 : 1);
-  const foot = <div class="flex gap-2 w-full">{step > 0 && <Button variant="outline" onClick={() => setStep(step - 1)}>Back</Button>}<span class="flex-1" />
-    {step < 2 ? <Button disabled={!!bad} onClick={() => { setQ(""); setStep(step + 1); }}>Next</Button> : <Button onClick={() => { saveVisit(s, out, today(), edit?.id); close(true); }}>{edit ? "Save correction" : "Save visit"}</Button>}</div>;
-  return (
-    <Sheet full onClose={() => close()} title={(edit ? "Correct visit · " : "") + ["1. Count the shelf", "2. Add pieces", "3. Check and save"][step]} footer={foot}>
-      {step < 2 && <div class="sticky top-0 z-10 bg-c0 pb-2 flex gap-2">
-        <input type="search" class={inputCls + " h-11 flex-1"} placeholder="Search design" value={q} onInput={(e) => setQ(e.currentTarget.value)} />
-        {step === 1 && can("nexder", "full") && <Button variant="outline" onClick={() => setNp({ id: uid(), name: q.trim(), mrp: 0, gst: 18 })}>+ New product</Button>}
-      </div>}
-      {step === 0 && (rows.filter((r) => r.was).length ? rows.filter((r) => r.was && match(r.p)).map((r) => (
-        <div key={r.p} class="py-3 border-t border-line">
-          <div class="flex items-center gap-2"><Thumb src={rtProduct(r.p)?.photo} name={rtProduct(r.p)?.name ?? "?"} size={44} /><b class="flex-1 min-w-0 break-words">{rtProduct(r.p)?.name ?? "Removed design"}</b><span class="t-meta shrink-0">was {r.was}</span></div>
-          <div class="grid grid-cols-3 gap-2 mt-2">{cell(r, "c", "Counted on shelf")}{cell(r, "dmg", "Damaged")}{cell(r, "back", "Taking back")}</div>
-          {err(r) ? <p class="text-red text-[12px] mt-1">{err(r)}</p> : <p class="t-meta mt-1 num">Sold {r.was - r.c} · stays on shelf <b>{stays(r)}</b></p>}
-        </div>)) : <p class="t-meta">Nothing on the shelf: go to the next step to add pieces.</p>)}
-      {step === 1 && rtProductsSig.value.filter((p) => !p.off && match(p.id)).sort((a, b) => shelfFirst(a.id) - shelfFirst(b.id) || a.name.localeCompare(b.name)).map((p) => { const r = rows.find((x) => x.p === p.id); return (
-        <div key={p.id} class="flex items-center gap-3 py-2 border-t border-line"><Thumb src={p.photo} name={p.name} size={44} />
-          <span class="flex-1 min-w-0"><b class="block break-words">{p.name}</b><span class="t-meta">{inr(priceIn(s, p.id))}{r?.was ? ` · ${stays(r)} on shelf` : ""}</span></span>
-          <div class="w-24 shrink-0"><input aria-label={`New pieces of ${p.name}`} class={inputCls + " h-12 text-center text-[17px]"} inputMode="numeric" placeholder="0" value={r?.add || ""} onFocus={(e) => e.currentTarget.select()} onInput={(e) => set(p.id, "add", num(e.currentTarget.value))} /></div></div>); })}
-      {step === 1 && !rtProductsSig.value.some((p) => !p.off && match(p.id)) && <p class="t-meta py-3">No design called “{q}”.{can("nexder", "full") ? " Tap + New product to add it." : " Ask the owner to add it in Products."}</p>}
-      {step === 2 && <div class="flex flex-col">
-        <KV label="Sold" value={`${priced.reduce((t, r) => t + soldOf(r), 0)} pcs`} /><KV label="Sold value" value={inr(soldValue(sum))} strong />
-        <KV label="Damaged (back to office)" value={`${rows.reduce((t, r) => t + r.dmg, 0)} pcs`} /><KV label="Taken back" value={`${rows.reduce((t, r) => t + r.back, 0)} pcs`} />
-        <KV label="New pieces" value={`${rows.reduce((t, r) => t + r.add, 0)} pcs`} /><KV label="New stock value" value={inr(addValue(sum))} />
-        <KV label="On shelf after" value={`${after} pcs`} /><KV label="Shelf value after" value={inr(afterVal)} strong />
-        <p class="t-meta mt-2">{edit ? "The shop has to check the corrected count again." : "Then ask the shop to check the count. The slip can be signed once they say OK."} Numbers can be corrected later from the visit.</p>
-      </div>}
-      {np && <Editor p={np} close={() => setNp(null)} onSave={(p) => setQ(p.name)} />}
-    </Sheet>
-  );
-}
-
 const STATES: [string, string][] = [["24", "Gujarat"], ["27", "Maharashtra"], ["08", "Rajasthan"], ["23", "Madhya Pradesh"], ["07", "Delhi"], ["29", "Karnataka"], ["33", "Tamil Nadu"], ["36", "Telangana"], ["09", "Uttar Pradesh"], ["19", "West Bengal"], ["30", "Goa"], ["06", "Haryana"], ["03", "Punjab"], ["32", "Kerala"]];
-function ProfileSheet({ s, close }: { s: RtShop; close: () => void }) {
+function ProfileSheet({ s, close }: { s: RtShop; close: (saved?: RtShop) => void }) {
   const [f, setF] = useState(s);
   const up = (p: Partial<RtShop>) => setF({ ...f, ...p });
   const g = (f.gst ?? "").toUpperCase();
   const err = !f.name.trim() ? "Enter the shop name" : f.margin < 0 || f.margin >= 100 ? "Margin must be 0–99%" : f.reg !== "Unregistered" && g && !gstinOk(g) ? "This GSTIN is not valid" : f.reg !== "Unregistered" && g && g.slice(0, 2) !== f.stc ? "GSTIN state does not match the state chosen" : "";
   const inp = (k: keyof RtShop, label: string, extra = {}) => <Field label={label}><input class={inputCls + " h-10"} value={(f[k] as string) ?? ""} onInput={(e) => up({ [k]: e.currentTarget.value })} {...extra} /></Field>;
-  return <Sheet full onClose={close} title={s.name ? "Shop profile" : "Add shop"} footer={<div class="flex gap-2 items-center w-full"><span class="text-red text-[12px] flex-1">{err}</span><Button disabled={!!err} onClick={() => { putShop({ ...f, name: f.name.trim(), gst: f.reg === "Unregistered" ? "" : g }); close(); }}>Save</Button></div>}>
+  return <Sheet full onClose={() => close()} title={s.name ? "Shop profile" : "Add shop"} footer={<div class="flex gap-2 items-center w-full"><span class="text-red text-[12px] flex-1">{err}</span><Button disabled={!!err} onClick={() => { const x = { ...f, name: f.name.trim(), gst: f.reg === "Unregistered" ? "" : g }; putShop(x); close(x); }}>Save</Button></div>}>
     <div class="flex flex-col gap-3">
       <div class="flex items-center gap-3"><Thumb src={f.logo} name={f.name || "?"} size={56} />
         <label class="underline cursor-pointer text-[13px]">Change logo<input type="file" accept="image/*" class="hidden" onChange={async (e) => { const file = e.currentTarget.files?.[0]; if (file) up({ logo: await shrinkImage(file, 256, 0.8) }); }} /></label></div>

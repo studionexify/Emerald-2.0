@@ -1,7 +1,8 @@
 /** Shop Retail: our products kept in shops on sale-or-return. Each month we count what is left; the rest is worked out. */
 import { persisted, today, uid } from "./store";
 
-export type RtProduct = { id: string; name: string; cat?: string; mrp: number; /** price in a given shop (shop id → ₹); absent = mrp */ px?: Record<string, number>; cost?: number; hsn?: string; gst?: number; photo?: string; off?: boolean; note?: string };
+/** `shop`: the shop this design belongs to (stock is per shop). Older designs have none and show in every shop that holds them. */
+export type RtProduct = { id: string; shop?: string; name: string; cat?: string; mrp: number; /** price in a given shop (shop id → ₹); absent = mrp */ px?: Record<string, number>; cost?: number; hsn?: string; gst?: number; photo?: string; off?: boolean; note?: string };
 /** One design at one visit. `mrp` is the shop's price on that day, so past visits keep their numbers. */
 export type RtRow = { p: string; was: number; left: number; dmg: number; back: number; add: number; mrp: number };
 /** st: 0 shop to check · 1 shop said OK · 2 slip signed */
@@ -42,6 +43,14 @@ export function gstinOk(g: string) {
   let t = 0; for (let i = 0; i < 14; i++) { const p = GC.indexOf(g[i]) * (i % 2 ? 2 : 1); t += Math.floor(p / 36) + (p % 36); }
   return GC[(36 - (t % 36)) % 36] === g[14];
 }
+
+/** This shop's designs: its own, plus older shared ones it holds or held. */
+export const shopProducts = (s: RtShop) => {
+  const held = new Set([...Object.keys(s.shelf), ...s.visits.flatMap((v) => v.rows.map((r) => r.p))]);
+  return rtProductsSig.value.filter((p) => p.shop === s.id || (!p.shop && held.has(p.id)));
+};
+/** Price change for one shop: an older shared design keeps its MRP elsewhere. */
+export const withPrice = (p: RtProduct, s: RtShop, v: number): RtProduct => p.shop === s.id ? { ...p, mrp: v } : { ...p, px: { ...p.px, [s.id]: v } };
 
 export const putShop = (s: RtShop) => (rtShopsSig.value = rtShopsSig.value.some((x) => x.id === s.id) ? rtShopsSig.value.map((x) => (x.id === s.id ? s : x)) : [s, ...rtShopsSig.value]);
 export const putProduct = (p: RtProduct) => (rtProductsSig.value = rtProductsSig.value.some((x) => x.id === p.id) ? rtProductsSig.value.map((x) => (x.id === p.id ? p : x)) : [p, ...rtProductsSig.value]);
