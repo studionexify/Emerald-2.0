@@ -1,6 +1,6 @@
 /* Shop Retail: shops that hold our products on sale-or-return. One screen: pick the shop, its products are lines;
    type what is on the shelf, broken, taken back and new. Sold and money are worked out. Built for phone and tablet. */
-import type { ComponentChildren } from "preact";
+import { Fragment, type ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { bizSig } from "../data/biz";
 import { can, inr, shortDate, shrinkImage, today, uid } from "../data";
@@ -8,22 +8,22 @@ import {
   gstinOk, newShop, rtLogSig, ourShare, OUR_STATE, priceIn, putShop, rtProduct, rtShopsSig, saveVisit, shelfPieces, shelfValue, shopProducts, soldOf, soldValue, addValue, toCollect, totals, editInShop,
   type RtReg, type RtRow, type RtShop, type RtVisit,
 } from "../data/retail";
-import { ask, Button, Empty, Field, inputCls, KV, Page, Section, Sheet } from "../ui";
+import { ask, askText, Button, Empty, Field, inputCls, KV, Page, Section, Sheet } from "../ui";
 import { Lightbox } from "../ui/media";
 
 const ST = ["Shop to check", "Shop said OK", "Slip signed"];
 const byName = (a: string, b: string) => (rtProduct(a)?.name ?? "").localeCompare(rtProduct(b)?.name ?? "");
 const num = (v: string) => Math.max(0, Math.floor(Number(v) || 0));
 /** Unsaved stock lines on screen: going back to the shop list asks first. */
-let dirty = false;
+const dirty = { lib: false, visit: false };
 
 /** Photo tap → full screen. `zoom={false}` inside a row that is itself a button. */
 function Thumb({ src, name, size = 40, zoom = true }: { src?: string; name: string; size?: number; zoom?: boolean }) {
   const [big, setBig] = useState(false);
-  const img = <img src={src} alt="" width={size} height={size} class="rounded-lg object-cover shrink-0" style={{ width: size, height: size }} />;
+  const img = <img src={src} alt="" width={size} height={size} class="rounded-lg object-cover shrink-0" style={{ width: `${size}px`, height: `${size}px` }} />;
   return src ? (zoom ? <><button type="button" aria-label={`View ${name}`} class="shrink-0 cursor-zoom-in !min-h-0 p-0" onClick={(e) => { e.preventDefault(); e.stopPropagation(); setBig(true); }}>{img}</button>
     {big && <Lightbox v={src} alt={name} onClose={() => setBig(false)} />}</> : img)
-    : <span aria-hidden="true" class="rounded-lg bg-c1 grid place-items-center text-c3 font-semibold shrink-0" style={{ width: size, height: size }}>{(name || "?").slice(0, 1).toUpperCase()}</span>;
+    : <span aria-hidden="true" class="rounded-lg bg-c1 grid place-items-center text-c3 font-semibold shrink-0" style={{ width: `${size}px`, height: `${size}px` }}>{(name || "?").slice(0, 1).toUpperCase()}</span>;
 }
 
 export default function Retail() {
@@ -31,9 +31,9 @@ export default function Retail() {
   const [edit, setEdit] = useState<RtShop | null>(null);
   const write = can("retail", "full");
   const s = rtShopsSig.value.find((x) => x.id === id);
-  const back = async () => { if (!dirty || (await ask("Leave without saving the stock you typed?", { ok: "Leave" }))) { dirty = false; setId(""); } };
+  const back = async () => { if (!(dirty.lib || dirty.visit) || (await ask("Leave without saving what you typed?", { ok: "Leave" }))) { dirty.lib = dirty.visit = false; setId(""); } };
   const shops = rtShopsSig.value.filter((x) => (x.name + " " + x.area).toLowerCase().includes(q.toLowerCase())).sort((a, b) => a.name.localeCompare(b.name));
-  const sheet = edit && <ProfileSheet s={edit} close={(saved) => { setEdit(null); if (saved) { dirty = false; setId(saved.id); } }} />;
+  const sheet = edit && <ProfileSheet s={edit} close={(saved) => { setEdit(null); if (saved) { dirty.lib = dirty.visit = false; setId(saved.id); } }} />;
   if (s) return <Page title={s.name} sub={[s.area, `shop keeps ${s.margin}%`, s.phone].filter(Boolean).join(" · ")}
     actions={write && <Button variant="outline" onClick={() => setEdit(s)}>Edit shop</Button>}>
     <button type="button" onClick={back} class="self-start -ml-2 -my-1 flex items-center gap-1 h-10 pl-2 pr-4 rounded-full text-[15px] font-medium cursor-pointer hover:bg-c1 active:bg-c1"><span aria-hidden="true" class="text-[22px] leading-none">←</span>All shops</button>
@@ -59,8 +59,9 @@ function ShopView({ s, write }: { s: RtShop; write: boolean }) {
   const [tab, setTab] = useState<"stock" | "visits" | "money" | "log">("stock");
   const [fix, setFix] = useState<RtVisit | null>(null), [pay, setPay] = useState(false);
   const [visit, setVisit] = useState(false), [msg, setMsg] = useState("");
-  const closeVisit = async () => { if (!dirty || (await ask("Close without saving this visit?", { ok: "Close" }))) { dirty = false; setVisit(false); setFix(null); } };
-  const saved = (text: string) => { setVisit(false); setFix(null); setTab("visits"); setMsg(text); };
+  const closeVisit = async () => { if (!dirty.visit || (await ask("Close without saving this visit?", { ok: "Close" }))) { dirty.visit = false; setVisit(false); setFix(null); } };
+  const [report, setReport] = useState<RtVisit | null>(null);
+  const saved = (n: RtShop) => { const v = (fix && n.visits.find((x) => x.id === fix.id)) || n.visits[0]; setVisit(false); setFix(null); setTab("visits"); setReport(v ?? null); };
   const t = totals(s), due = toCollect(s);
   return <>
     <div class="listbox grid grid-cols-4 !gap-0 [&>*+*]:!border-t-0 [&>*+*]:border-l [&>*+*]:border-line">
@@ -69,14 +70,20 @@ function ShopView({ s, write }: { s: RtShop; write: boolean }) {
       <Tile label="Broken / back" value={`${t.dmg} / ${t.back}`} />
       <Tile label="To collect" value={inr(Math.max(0, due))} />
     </div>
-    {write && (tab === "stock" || tab === "visits") && <Button class="!h-12 w-full !text-[16px]" onClick={() => setVisit(true)}>+ Make a visit</Button>}
-    <Segmented value={tab} on={setTab} items={[["stock", "Products"], ["visits", "Visits"], ["money", "Money"], ["log", "Activity"]]} />
+    {write && (tab === "stock" || tab === "visits") && <Button class="!h-12 w-full md:w-auto md:self-start md:!px-8 !text-[16px]" onClick={() => setVisit(true)}>+ Make a visit</Button>}
+    <Segmented value={tab} on={setTab} items={[["stock", "Library"], ["visits", "Visits"], ["money", "Money"], ["log", "Activity"]]} />
     {tab === "stock" && (write ? <StockLines s={s} /> : <ReadStock s={s} />)}
     {tab === "visits" && (s.visits.length ? s.visits.map((v, i) => <VisitCard key={v.id} s={s} v={v} write={write} latest={i === 0} onEdit={() => setFix(v)} />) : <Empty title="No visits yet" />)}
     {tab === "money" && <Money s={s} write={write} onPay={() => setPay(true)} />}
     {tab === "log" && <ShopLog s={s} />}
     {(visit || fix) && <Sheet full onClose={closeVisit} title={fix ? `Correct visit · ${shortDate(fix.d)}` : `Visit · ${s.name}`}>
-      <StockLines s={s} edit={fix ?? undefined} flow done={() => saved(fix ? "Correction saved: ask the shop to check it again." : "Visit saved: ask the shop to check the count.")} /></Sheet>}
+      <StockLines s={s} edit={fix ?? undefined} flow done={saved} /></Sheet>}
+    {report && <Sheet onClose={() => setReport(null)} title="Visit saved">
+      <div class="flex flex-col gap-3 pb-2">
+        <p class="text-[15px]">Sold <b class="num">{report.rows.reduce((t, r) => t + soldOf(r), 0)}</b> pcs · <b class="num">{inr(soldValue(report))}</b>. Download the visit report and give the shop a copy, so you both have the same record.</p>
+        <Button class="!h-12 !text-[16px]" onClick={() => stockPdf(rtShopsSig.value.find((x) => x.id === s.id) ?? s, report)}>Download visit report (PDF)</Button>
+        <Button variant="outline" class="!h-11" onClick={() => setReport(null)}>Done</Button>
+      </div></Sheet>}
     {msg && <Snackbar text={msg} close={() => setMsg("")} />}
     {pay && <PaySheet s={s} close={() => setPay(false)} />}
   </>;
@@ -111,26 +118,26 @@ function ReadStock({ s }: { s: RtShop }) {
 
 /** One product line. `was` = on the shelf after the last visit; `left` = good pieces staying; sold = was − left − broken − taken back. */
 /** `typed`: the shelf count was typed; until then it follows was − broken − taken back (they are removed before counting). */
-type Line = Omit<RtRow, "mrp"> & { mrp: number; name: string; photo?: string; fresh?: boolean; typed?: boolean };
-const lineOf = (s: RtShop, r: Omit<RtRow, "mrp"> & { mrp?: number }): Line => { const p = rtProduct(r.p); return { ...r, mrp: r.mrp ?? priceIn(s, r.p), name: p?.name ?? "", photo: p?.photo }; };
+type Line = Omit<RtRow, "mrp"> & { mrp: number; name: string; photo?: string; /** library: pieces to give */ plan?: number; fresh?: boolean; typed?: boolean };
+const lineOf = (s: RtShop, r: Omit<RtRow, "mrp"> & { mrp?: number }): Line => { const p = rtProduct(r.p); return { ...r, mrp: r.mrp ?? priceIn(s, r.p), name: p?.name ?? "", photo: p?.photo, plan: p?.qty }; };
 const counted = (l: Line) => l.left !== l.was || l.dmg > 0 || l.back > 0 || l.add > 0;
 const lineErr = (l: Line) => l.left + l.dmg + l.back > l.was ? `Only ${l.was} were on the shelf` : !l.name.trim() ? "Type the product name" : !(l.mrp > 0) ? "Type the MRP" : "";
 
 /** The single stock screen: every product of this shop as a line; new products are added as lines too.
     With `edit`, corrects that visit (the shop has to check it again). */
-function StockLines({ s, edit, done, flow }: { s: RtShop; edit?: RtVisit; done?: () => void; /** Step by step, in the order a visit is done. */ flow?: boolean }) {
+function StockLines({ s, edit, done, flow }: { s: RtShop; edit?: RtVisit; done?: (n: RtShop) => void; /** Step by step, in the order a visit is done. */ flow?: boolean }) {
   const init = (x: RtShop): Line[] => edit ? edit.rows.map((r) => ({ ...lineOf(x, r), typed: true })).sort((a, b) => a.name.localeCompare(b.name))
     : shopProducts(x).filter((p) => !p.off || x.shelf[p.id]).map((p) => lineOf(x, { p: p.id, was: x.shelf[p.id] ?? 0, left: x.shelf[p.id] ?? 0, dmg: 0, back: 0, add: 0 }))
       .sort((a, b) => (b.was ? 1 : 0) - (a.was ? 1 : 0) || a.name.localeCompare(b.name));
   const [lines, setLines] = useState<Line[]>(() => init(s));
   const [q, setQ] = useState(""), [tried, setTried] = useState(false), [msg, setMsg] = useState("");
   const set = (p: string, x: Partial<Line>) => { setMsg(""); setLines((ls) => ls.map((l) => { if (l.p !== p) return l; const n = { ...l, ...x }; if ("left" in x) n.typed = true; else if (!n.typed && ("dmg" in x || "back" in x)) n.left = Math.max(0, n.was - n.dmg - n.back); return n; })); };
-  const prodChanged = (l: Line) => { const p = rtProduct(l.p); return !p || p.name !== l.name.trim() || p.photo !== l.photo || priceIn(s, l.p) !== l.mrp; };
+  const prodChanged = (l: Line) => { const p = rtProduct(l.p); return !p || p.name !== l.name.trim() || p.photo !== l.photo || priceIn(s, l.p) !== l.mrp || (p.qty ?? 0) !== (l.plan ?? 0); };
   // a new line left blank is ignored
   const live = lines.filter((l) => !(l.fresh && !l.name.trim() && !l.photo && !counted(l)));
   const changed = live.filter((l) => counted(l) || prodChanged(l));
   const bad = changed.filter((l) => lineErr(l));
-  if (!edit || flow) dirty = changed.length > 0;
+  if (flow) dirty.visit = changed.length > 0; else if (!edit) dirty.lib = changed.length > 0;
   const sum = (f: (l: Line) => number) => live.reduce((t, l) => t + f(l), 0);
   const sold = sum((l) => soldOf(l)), soldRs = sum((l) => soldOf(l) * l.mrp), broken = sum((l) => l.dmg), back = sum((l) => l.back), added = sum((l) => l.add);
   const addLine = () => { setQ(""); setMsg(""); setLines((ls) => [{ p: uid(), name: "", mrp: 0, was: 0, left: 0, dmg: 0, back: 0, add: 0, fresh: true }, ...ls]); };
@@ -139,12 +146,12 @@ function StockLines({ s, edit, done, flow }: { s: RtShop; edit?: RtVisit; done?:
     if (bad.length) return;
     // every edit stays in this shop: a shared design is copied first and the line moves to the copy
     const ids: Record<string, string> = {};
-    for (const l of changed) if (prodChanged(l)) ids[l.p] = editInShop(s, l.p, { name: l.name.trim(), mrp: l.mrp, photo: l.photo });
+    for (const l of changed) if (prodChanged(l)) ids[l.p] = editInShop(s, l.p, { name: l.name.trim(), mrp: l.mrp, photo: l.photo, qty: l.plan || undefined });
     const visit = !!edit || live.some(counted);
     const cur = () => rtShopsSig.value.find((x) => x.id === s.id) ?? s;
     const n = visit ? saveVisit(cur(), live.map(({ p, was, left, dmg, back, add, mrp }) => ({ p: ids[p] ?? p, was, left, dmg, back, add, mrp })), today(), edit?.id) : cur();
-    dirty = false; setTried(false);
-    if (done) return done();
+    if (flow) dirty.visit = false; else dirty.lib = false; setTried(false);
+    if (done) return done(n);
     setLines(init(n)); setMsg(visit ? "Saved. Today's visit is in Visits: ask the shop to check the count." : "Saved.");
   };
   const shown = lines.filter((l) => !q || l.fresh || l.name.toLowerCase().includes(q.toLowerCase()));
@@ -153,18 +160,18 @@ function StockLines({ s, edit, done, flow }: { s: RtShop; edit?: RtVisit; done?:
   if (flow) return <VisitSteps {...{ lines, shown, live, changed, bad, q, setQ, set, addLine, save, tried, setTried, totalsBar, edit: !!edit, sold, soldRs, broken, back, added }}
     drop={(p) => setLines((ls) => ls.filter((x) => x.p !== p))} />;
   return <div class="flex flex-col gap-2">
-    <div class="flex gap-2">
-      {lines.length > 6 && <input type="search" class={inputCls + " !h-10 flex-1 !text-[15px]"} placeholder="Search product" value={q} onInput={(e) => setQ(e.currentTarget.value)} />}
-      <Button class="!h-10 shrink-0 ml-auto" onClick={addLine}>+ Add product</Button>
+    <div class="flex items-center gap-3">
+      <p class="t-meta px-1 flex-1 min-w-0">This shop's own design library: every design you give them, with its price and how many to give. Fill it in before a visit; pieces go on the shelf during the visit.</p>
+      <Button class="!h-10 shrink-0" onClick={addLine}>+ Add design</Button>
     </div>
-    <p class="t-meta px-1">Name, price and photo of each design in this shop. Pieces change only through a visit.</p>
-    {!lines.length && <Empty title="No products in this shop yet" action={<Button onClick={addLine}>+ Add first product</Button>} />}
-    {shown.length > 0 && <div class="flex flex-col gap-2">{shown.map((l) => <LineRow key={l.p} l={l} set={(x) => set(l.p, x)}
+    {lines.length > 6 && <input type="search" class={inputCls + " !h-10 !text-[15px]"} placeholder="Search design" value={q} onInput={(e) => setQ(e.currentTarget.value)} />}
+    {!lines.length && <Empty title="The library is empty" action={<Button onClick={addLine}>+ Add first design</Button>} />}
+    {shown.length > 0 && <div class="grid lg:grid-cols-2 gap-2">{shown.map((l) => <LineRow key={l.p} l={l} set={(x) => set(l.p, x)}
       details err={changed.includes(l) && tried ? lineErr(l) : ""} drop={l.fresh ? () => setLines((ls) => ls.filter((x) => x.p !== l.p)) : undefined} />)}</div>}
-    {lines.length > 0 && <button type="button" onClick={addLine} class="h-11 rounded-xl border-2 border-dashed border-line text-c3 font-medium cursor-pointer">+ Add another product</button>}
+    {lines.length > 0 && <button type="button" onClick={addLine} class="h-11 rounded-xl border-2 border-dashed border-line text-c3 font-medium cursor-pointer">+ Add another design</button>}
     {msg && <Snackbar text={msg} close={() => setMsg("")} />}
     {changed.length > 0 && <div class="sticky bottom-0 z-10 px-3 py-2 rounded-xl border border-line bg-c0/95 backdrop-blur flex flex-wrap items-center gap-x-4 gap-y-1">
-      <span class="t-meta num flex-1 min-w-0"><b>{changed.length}</b> product{changed.length === 1 ? "" : "s"} changed{tried && bad.length > 0 && <span class="block text-red">{bad.length} need{bad.length > 1 ? "" : "s"} a name and price</span>}</span>
+      <span class="t-meta num flex-1 min-w-0"><b>{changed.length}</b> design{changed.length === 1 ? "" : "s"} changed{tried && bad.length > 0 && <span class="block text-red">{bad.length} need{bad.length > 1 ? "" : "s"} a name and price</span>}</span>
       <Button class="!h-10 !px-5" onClick={save}>Save changes</Button>
     </div>}
   </div>;
@@ -174,13 +181,14 @@ function LineRow({ l, set, err, drop, details }: { l: Line; set: (x: Partial<Lin
   const sold = soldOf(l);
   const n = (label: string, k: NumKey, zero = false) => <NumIn l={l} k={k} label={label} set={set} zero={zero} />;
   return <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-end gap-2 p-2.5 rounded-2xl bg-c0 shadow-sm">
-    <div class="flex items-start gap-3 sm:w-[44%] min-w-0">
+    <div class={`flex items-start gap-3 min-w-0 ${details ? "w-full" : "sm:w-[44%]"}`}>
       <PhotoSlot src={l.photo} name={l.name} on={(photo) => set({ photo })} />
       <div class="flex-1 min-w-0 flex flex-col gap-1.5">
         <input class={inputCls + " !h-10 !text-[15px] font-semibold"} placeholder="Product name" value={l.name} autoFocus={l.fresh && !l.name} onInput={(e) => set({ name: e.currentTarget.value })} />
         <div class="flex items-center gap-2 min-w-0">
           <label class="flex items-center gap-1 text-c3 text-[13px] shrink-0">MRP ₹<input class={inputCls + " !h-10 !w-24 num !text-[15px]"} inputMode="decimal" placeholder="0" value={l.mrp || ""} onFocus={(e) => e.currentTarget.select()} onInput={(e) => set({ mrp: Math.max(0, Number(e.currentTarget.value) || 0) })} /></label>
-          <span class="t-meta num truncate">{details ? `${l.was} on the shelf` : l.was ? `was ${l.was}${sold ? ` · sold ${sold}` : ""}` : "new here"}</span>
+          {details && <label class="flex items-center gap-1 text-c3 text-[13px] shrink-0">Qty<input class={inputCls + " !h-10 !w-16 num !text-[15px] text-center"} inputMode="numeric" placeholder="0" aria-label={`Pieces to give: ${l.name || "new design"}`} value={l.plan || ""} onFocus={(e) => e.currentTarget.select()} onInput={(e) => set({ plan: num(e.currentTarget.value) })} /></label>}
+          <span class="t-meta num truncate">{details ? `${l.was} on shelf` : l.was ? `was ${l.was}${sold ? ` · sold ${sold}` : ""}` : "new here"}</span>
           {drop && <button type="button" class="ml-auto shrink-0 text-c3 text-[13px] underline cursor-pointer" onClick={drop}>Remove</button>}
         </div>
       </div>
@@ -241,8 +249,12 @@ function VisitSteps({ lines, shown, live, changed, bad, q, setQ, set, addLine, s
     {step === 2 && <>
       <button type="button" onClick={addLine} class="h-12 rounded-xl border-2 border-dashed border-line text-c4 font-semibold cursor-pointer">+ Add a new design</button>
       {shown.filter((l) => l.fresh).map((l) => <LineRow key={l.p} l={l} set={(x) => set(l.p, x)} err={tried ? lineErr(l) : ""} drop={() => drop(l.p)} />)}
-      {shown.filter((l) => !l.fresh).map((l) => <Row key={l.p} l={l} set={(x) => set(l.p, x)} meta={`${l.left} on the shelf · ${inr(l.mrp)}`}>
-        <NumIn w l={l} k="add" label="+ New" set={(x) => set(l.p, x)} /></Row>)}
+      {([["On the shelf", shown.filter((l) => !l.fresh && l.was > 0)], ["From this shop's library", shown.filter((l) => !l.fresh && !l.was)]] as const).map(([h, ls]) => ls.length > 0 && <Fragment key={h}>
+        <h3 class="t-section px-1 mt-1">{h}</h3>
+        {ls.map((l) => <Row key={l.p} l={l} set={(x) => set(l.p, x)} meta={`${l.was ? `${l.left} on the shelf` : "not in the shop yet"} · ${inr(l.mrp)}`}>
+          {l.plan && !l.add ? <button type="button" onClick={() => set(l.p, { add: l.plan })} class="self-end h-10 px-3 rounded-lg bg-c1 text-[14px] font-semibold cursor-pointer whitespace-nowrap">Give {l.plan}</button> : null}
+          <NumIn w l={l} k="add" label={l.was ? "+ New" : "Put on shelf"} set={(x) => set(l.p, x)} /></Row>)}
+      </Fragment>)}
     </>}
     {step === 3 && <>
       <div class="listbox grid grid-cols-3 !gap-0 [&>*+*]:!border-t-0 [&>*+*]:border-l [&>*+*]:border-line">
@@ -274,7 +286,7 @@ function Row({ l, meta, err, set, children }: { l: Line; meta: string; err?: str
       <Thumb src={l.photo} name={l.name} size={44} />
       <span class="flex-1 min-w-0"><b class={`block truncate text-[15px] ${noName ? "text-red" : ""}`}>{l.name || "No name yet"}</b>
         <span class="t-meta num block">{meta}{noPrice && <b class="text-red"> · no price</b>}{!l.photo && " · no photo"}</span>
-        <button type="button" aria-expanded={ed} onClick={() => setEd(!ed)} class="!min-h-0 h-8 -my-1 text-[13px] font-medium text-c3 underline cursor-pointer">{ed ? "Done editing" : "Edit name, price, photo"}</button>
+        <button type="button" aria-expanded={ed} onClick={() => setEd(!ed)} class="!min-h-0 h-8 -my-1 block text-left whitespace-nowrap text-[13px] font-medium text-c3 underline cursor-pointer">{ed ? "Done editing" : "Edit details"}</button>
         {err && <span class="block text-red text-[12px]">{err}</span>}</span>
       <div class="flex gap-2 shrink-0">{children}</div>
     </div>
@@ -323,18 +335,18 @@ function VisitCard({ s, v, write, latest, onEdit }: { s: RtShop; v: RtVisit; wri
         {[...v.rows].sort((a, b) => byName(a.p, b.p)).map((r) => (
           <div key={r.p} class="py-2 border-t border-line text-[13px]">
             <div class="flex items-center gap-2"><Thumb src={rtProduct(r.p)?.photo} name={rtProduct(r.p)?.name ?? "?"} size={32} /><span class="min-w-0"><b>{rtProduct(r.p)?.name ?? "Removed design"}</b> <span class="t-meta">{inr(r.mrp)}</span>
-            <span class="t-meta num block">Was {r.was} · counted {r.left + r.dmg + r.back} · sold {soldOf(r)}{r.dmg ? ` · damaged ${r.dmg}` : ""}{r.back ? ` · taken back ${r.back}` : ""}{r.add ? ` · new ${r.add}` : ""} · now {r.left + r.add}</span></span></div>
+            <span class="t-meta num block">{[r.was ? `was ${r.was}` : "new here", soldOf(r) > 0 && `sold ${soldOf(r)}`, r.dmg > 0 && `broken ${r.dmg}`, r.back > 0 && `taken back ${r.back}`, r.add > 0 && `new ${r.add}`].filter(Boolean).join(" · ")} · <b>now {r.left + r.add}</b></span></span></div>
           </div>))}
         <KV label="Sold value" value={inr(soldValue(v))} /><KV label="New stock value" value={inr(addValue(v))} />
         {v.note && <p class="t-meta">Shop's note: {v.note}</p>}
         {said && <p class="t-meta">{said.at} · shop login: {said.ev === "ok" ? "count is OK" : `problem — ${said.note ?? ""}`}</p>}
         <div class="flex flex-wrap gap-2 mt-2">
-          <Button variant="outline" onClick={() => stockPdf(s, v)}>Stock statement PDF</Button>
+          <Button variant="outline" onClick={() => stockPdf(s, v)}>Visit report PDF</Button>
           {addValue(v) > 0 && <Button variant="outline" onClick={() => challan(s, v)}>Delivery slip PDF</Button>}
           {write && latest && <Button variant="outline" onClick={onEdit}>Correct numbers</Button>}
           {write && st === 0 && <Button variant="outline" onClick={async () => { if (await ask("Has the shop checked the count and agreed?", { ok: "Shop said OK" })) set({ st: 1 }); }}>Shop said OK</Button>}
-          {write && st === 1 && <Button onClick={() => { const who = prompt("Who signed for the shop?"); if (who) set({ st: 2, signedBy: who }); }}>Slip signed</Button>}
-          {write && st < 2 && <Button variant="ghost" onClick={() => { const n = prompt("What does the shop say is wrong?", v.note ?? ""); if (n !== null) set({ note: n, st: 0 }); }}>Shop flagged a problem</Button>}
+          {write && st === 1 && <Button onClick={async () => { const who = await askText("Who signed for the shop?", { ok: "Slip signed" }); if (who?.trim()) set({ st: 2, signedBy: who.trim() }); }}>Slip signed</Button>}
+          {write && st < 2 && <Button variant="ghost" onClick={async () => { const n = await askText("What does the shop say is wrong?", { ok: "Save", value: v.note ?? "" }); if (n !== null) set({ note: n, st: 0 }); }}>Shop flagged a problem</Button>}
         </div>
         {v.signedBy && <p class="t-meta mt-1">Signed by {v.signedBy}</p>}
       </div>
@@ -445,29 +457,63 @@ const signs = (pdf: import("jspdf").jsPDF, c: { y: number; T: (t: string, x: num
   c.y += 22; pdf.line(14, c.y, 80, c.y); pdf.line(130, c.y, 196, c.y); c.y += 5; c.T(`For ${bizSig.value.name}`, 14); c.T(`For ${s.name} (sign & stamp)`, 130);
 };
 
-/** Handed to the shop at every visit: per design what was there, sold, damaged, taken back, delivered, and what they hold now, with photos and value. */
+/** Visit report, handed to the shop after every visit so both sides keep the same record: A4 landscape, one table row
+    per design (photo, name, price, what was there, broken, taken back, sold, counted, new, quantity as of this date, value). */
 export async function stockPdf(s: RtShop, v: RtVisit) {
-  const { pdf, c } = await doc("STOCK STATEMENT", s, v.d);
-  const lines = [...v.rows].sort((a, b) => byName(a.p, b.p)), pics = await Promise.all(lines.map((r) => jpeg(rtProduct(r.p)?.photo)));
-  const head = () => { pdf.setFont("helvetica", "bold"); pdf.setFontSize(8);
-    ([["Design", 30, "left"], ["Price", 104], ["Was", 116], ["Sold", 127], ["Dmg", 138], ["Back", 149], ["New", 160], ["Now", 172], ["Value", 196]] as [string, number, ("left" | "right")?][]).forEach(([t, x, al]) => c.T(t, x, al ?? "right"));
-    pdf.line(14, c.y + 2, 196, c.y + 2); c.y += 4; pdf.setFont("helvetica", "normal"); };
-  head();
-  lines.forEach((r, i) => {
-    if (c.y > 268) { pdf.addPage(); c.y = 16; head(); }
-    const now = r.left + r.add, top = c.y; c.y += 8;
-    if (pics[i]) pdf.addImage(pics[i]!, "JPEG", 14, top + 1, 12, 12);
-    pdf.text(pdf.splitTextToSize(rtProduct(r.p)?.name ?? "Removed design", 66).slice(0, 2), 30, c.y);
-    c.T(rs(r.mrp), 104, "right"); [r.was, soldOf(r), r.dmg, r.back, r.add].forEach((n, k) => c.T(n ? String(n) : "-", [116, 127, 138, 149, 160][k], "right"));
-    pdf.setFont("helvetica", "bold"); c.T(String(now), 172, "right"); c.T(rs(now * r.mrp), 196, "right"); pdf.setFont("helvetica", "normal");
-    c.y = top + 14; pdf.setDrawColor(220); pdf.line(14, c.y, 196, c.y); pdf.setDrawColor(0);
+  const { jsPDF } = await import("jspdf");
+  const pdf = new jsPDF({ unit: "mm", format: "a4", orientation: "landscape" }), b = bizSig.value;
+  const W = 297, L = 14, R = W - 14, date = new Date(v.d).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
+  const rows = [...v.rows].sort((x, y) => byName(x.p, y.p)), pics = await Promise.all(rows.map((r) => jpeg(rtProduct(r.p)?.photo)));
+  const cols: [string, number, "l" | "c" | "r"][] = [["#", 8, "c"], ["Image", 20, "c"], ["Design", 67, "l"], ["Price", 22, "r"], ["Was\n(last visit)", 20, "r"], ["Broken", 17, "r"],
+    ["Taken\nback", 17, "r"], ["Sold", 16, "r"], ["Counted\non shelf", 19, "r"], ["New\ngiven", 17, "r"], ["Qty as of\nthis date", 21, "r"], ["Value", 25, "r"]];
+  const xs = cols.reduce<number[]>((a, [, w]) => [...a, a[a.length - 1] + w], [L]);
+  const cell = (t: string, i: number, y: number) => { const [, w, al] = cols[i]; pdf.text(t, al === "l" ? xs[i] + 2 : al === "c" ? xs[i] + w / 2 : xs[i] + w - 2, y, { align: al === "l" ? "left" : al === "c" ? "center" : "right" }); };
+  let y = 14;
+  const top = () => {
+    pdf.setFont("helvetica", "bold"); pdf.setFontSize(17); pdf.text(s.legal || s.name, L, y + 4); pdf.text(b.name || "Studio Nexify", R, y + 4, { align: "right" });
+    pdf.setFont("helvetica", "normal"); pdf.setFontSize(9); pdf.setTextColor(90);
+    pdf.text([s.addr || s.area, s.phone, s.gst && `GSTIN ${s.gst}`].filter(Boolean).join(" · ") || " ", L, y + 10);
+    pdf.text([b.address, b.phone, b.gstin && `GSTIN ${b.gstin}`].filter(Boolean).join(" · "), R, y + 10, { align: "right" }); pdf.setTextColor(0);
+    pdf.setFillColor(30, 30, 30); pdf.rect(L, y + 14, R - L, 10, "F"); pdf.setTextColor(255); pdf.setFont("helvetica", "bold"); pdf.setFontSize(11);
+    pdf.text("VISIT REPORT · STOCK WITH THE SHOP", L + 3, y + 20.5); pdf.text(`Date of visit: ${date}`, R - 3, y + 20.5, { align: "right" }); pdf.setTextColor(0);
+    y += 28;
+  };
+  const head = () => {
+    pdf.setFillColor(232, 232, 228); pdf.rect(L, y, R - L, 11, "F"); pdf.setFont("helvetica", "bold"); pdf.setFontSize(8.5);
+    cols.forEach(([t], i) => { const ls = t.split("\n"); ls.forEach((l, k) => cell(l, i, y + (ls.length > 1 ? 4.3 + k * 3.6 : 6.6))); });
+    y += 11; pdf.setFont("helvetica", "normal");
+  };
+  top(); head();
+  const H = 18, t = { was: 0, dmg: 0, back: 0, sold: 0, left: 0, add: 0, now: 0, val: 0 };
+  rows.forEach((r, i) => {
+    if (y + H > 186) { pdf.addPage(); y = 14; top(); head(); }
+    const now = r.left + r.add, name = rtProduct(r.p)?.name ?? "Removed design", mid = y + H / 2 + 1.3;
+    Object.assign(t, { was: t.was + r.was, dmg: t.dmg + r.dmg, back: t.back + r.back, sold: t.sold + soldOf(r), left: t.left + r.left, add: t.add + r.add, now: t.now + now, val: t.val + now * r.mrp });
+    if (i % 2) { pdf.setFillColor(247, 247, 245); pdf.rect(L, y, R - L, H, "F"); }
+    pdf.setFontSize(9.5); cell(String(i + 1), 0, mid);
+    if (pics[i]) pdf.addImage(pics[i]!, "JPEG", xs[1] + 2.5, y + 1.5, 15, 15);
+    else { pdf.setFillColor(225, 225, 220); pdf.roundedRect(xs[1] + 2.5, y + 1.5, 15, 15, 2, 2, "F"); pdf.setFont("helvetica", "bold"); pdf.setTextColor(120); cell(name.slice(0, 1).toUpperCase(), 1, mid); pdf.setTextColor(0); pdf.setFont("helvetica", "normal"); }
+    pdf.setFont("helvetica", "bold"); const nl = pdf.splitTextToSize(name, cols[2][1] - 4).slice(0, 2) as string[]; pdf.text(nl, xs[2] + 2, nl.length > 1 ? mid - 2 : mid); pdf.setFont("helvetica", "normal");
+    cell(rs(r.mrp), 3, mid);
+    [r.was, r.dmg, r.back, soldOf(r), r.left, r.add].forEach((n, k) => cell(n ? String(n) : "–", 4 + k, mid));
+    pdf.setFont("helvetica", "bold"); pdf.setFontSize(11); cell(String(now), 10, mid); pdf.setFontSize(9.5); cell(rs(now * r.mrp), 11, mid); pdf.setFont("helvetica", "normal");
+    pdf.setDrawColor(215); pdf.line(L, y + H, R, y + H); pdf.setDrawColor(0); y += H;
   });
-  const t = (f: (r: RtRow) => number) => lines.reduce((a, r) => a + f(r), 0);
-  c.y += 7; pdf.setFontSize(9);
-  for (const [k, val] of [["Sold since last visit", `${t(soldOf)} pcs · ${rs(soldValue(v))}`], ["Damaged, back to us", `${t((r) => r.dmg)} pcs`], ["Taken back by us", `${t((r) => r.back)} pcs`], ["Delivered today", `${t((r) => r.add)} pcs · ${rs(addValue(v))}`]] as const) { c.T(k, 14); c.T(val, 196, "right"); c.y += 5; }
-  pdf.setFont("helvetica", "bold"); pdf.setFontSize(11); c.y += 1; c.T("Stock with the shop now", 14); c.T(`${t((r) => r.left + r.add)} pcs · ${rs(t((r) => (r.left + r.add) * r.mrp))}`, 196, "right");
-  pdf.setFont("helvetica", "normal"); pdf.setFontSize(8); c.y += 6; c.T("Goods on sale or return. Was = on shelf after our last visit; Now = on shelf after this visit. Prices are the shop selling price.", 14);
-  signs(pdf, c, s); pdf.save(`Stock ${s.name} ${v.d}.pdf`);
+  if (y + 10 > 190) { pdf.addPage(); y = 14; top(); }
+  pdf.setFillColor(232, 232, 228); pdf.rect(L, y, R - L, 10, "F"); pdf.setFont("helvetica", "bold"); pdf.setFontSize(10);
+  cell("Total", 2, y + 6.5); [t.was, t.dmg, t.back, t.sold, t.left, t.add, t.now].forEach((n, k) => cell(String(n), 4 + k, y + 6.5)); cell(rs(t.val), 11, y + 6.5);
+  pdf.setLineWidth(0.4); pdf.line(L, y, R, y); pdf.setLineWidth(0.2); y += 17;
+  if (y > 168) { pdf.addPage(); y = 20; }
+  pdf.setFontSize(10);
+  const facts: [string, string][] = [["Sold since last visit", `${t.sold} pcs · ${rs(soldValue(v))}`], ["Broken (back to us)", `${t.dmg} pcs`], ["Taken back by us", `${t.back} pcs`], ["New pieces given", `${t.add} pcs · ${rs(addValue(v))}`], ["With the shop as of this date", `${t.now} pcs · ${rs(t.val)}`]];
+  facts.forEach(([k, val], i) => { pdf.setFont("helvetica", i === facts.length - 1 ? "bold" : "normal"); pdf.text(k, L, y); pdf.text(val, L + 110, y, { align: "right" }); y += 6; });
+  const sy = y + 4; pdf.line(170, sy, 228, sy); pdf.line(238, sy, R, sy); pdf.setFont("helvetica", "normal"); pdf.setFontSize(9);
+  pdf.text(`For ${b.name || "Studio Nexify"}`, 170, sy + 5); pdf.text(`For ${s.name} (sign & stamp)`, 238, sy + 5);
+  const n = pdf.getNumberOfPages();
+  for (let i = 1; i <= n; i++) { pdf.setPage(i); pdf.setFontSize(8); pdf.setTextColor(110);
+    pdf.text("Goods on sale or return. Was = on the shelf after our last visit. Qty as of this date = counted good pieces + new pieces given. Prices are the shop's selling price.", L, 203);
+    pdf.text(`Page ${i} of ${n}`, R, 203, { align: "right" }); pdf.setTextColor(0); }
+  pdf.save(`Visit ${s.name} ${v.d}.pdf`);
 }
 
 /** What the shop owes: every visit's sales, the shop's margin, payments, balance. */

@@ -2,7 +2,7 @@
 import { persisted, today, uid } from "./store";
 
 /** `shop`: the shop this design belongs to (stock is per shop). Older designs have none and show in every shop that holds them. */
-export type RtProduct = { id: string; shop?: string; name: string; cat?: string; mrp: number; /** price in a given shop (shop id → ₹); absent = mrp */ px?: Record<string, number>; cost?: number; hsn?: string; gst?: number; photo?: string; off?: boolean; note?: string; /** copied from this shared design when first edited in its shop */ from?: string };
+export type RtProduct = { id: string; shop?: string; name: string; cat?: string; mrp: number; /** price in a given shop (shop id → ₹); absent = mrp */ px?: Record<string, number>; cost?: number; hsn?: string; gst?: number; photo?: string; off?: boolean; note?: string; /** library: pieces to give this shop at a visit */ qty?: number; /** copied from this shared design when first edited in its shop */ from?: string };
 /** One design at one visit. `mrp` is the shop's price on that day, so past visits keep their numbers. */
 export type RtRow = { p: string; was: number; left: number; dmg: number; back: number; add: number; mrp: number };
 /** st: 0 shop to check · 1 shop said OK · 2 slip signed */
@@ -52,7 +52,7 @@ export const shopProducts = (s: RtShop) => {
 };
 /** Edit a design's name, price or photo in one shop only. An older design shared between shops is first copied into
     this shop (its shelf count moves to the copy), so no other shop and no past visit changes. Returns the id to use. */
-export function editInShop(s: RtShop, id: string, x: { name: string; mrp: number; photo?: string }): string {
+export function editInShop(s: RtShop, id: string, x: { name: string; mrp: number; photo?: string; qty?: number }): string {
   const p = rtProduct(id);
   if (!p) { putProduct({ id, shop: s.id, gst: 18, ...x }); return id; }
   if (p.shop === s.id) { putProduct({ ...p, ...x }); return id; }
