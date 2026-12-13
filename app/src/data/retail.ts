@@ -52,7 +52,7 @@ export const shopProducts = (s: RtShop) => {
 };
 /** Edit a design's name, price or photo in one shop only. An older design shared between shops is first copied into
     this shop (its shelf count moves to the copy), so no other shop and no past visit changes. Returns the id to use. */
-export function editInShop(s: RtShop, id: string, x: { name: string; mrp: number; photo?: string; qty?: number }): string {
+export function editInShop(s: RtShop, id: string, x: { name: string; mrp: number; photo?: string; qty?: number; off?: boolean }): string {
   const p = rtProduct(id);
   if (!p) { putProduct({ id, shop: s.id, gst: 18, ...x }); return id; }
   if (p.shop === s.id) { putProduct({ ...p, ...x }); return id; }

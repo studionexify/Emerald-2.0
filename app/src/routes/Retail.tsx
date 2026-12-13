@@ -5,11 +5,12 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { bizSig } from "../data/biz";
 import { can, inr, shortDate, shrinkImage, today, uid } from "../data";
 import {
-  gstinOk, newShop, rtLogSig, ourShare, OUR_STATE, priceIn, putShop, rtProduct, rtShopsSig, saveVisit, shelfPieces, shelfValue, shopProducts, soldOf, soldValue, addValue, toCollect, totals, editInShop,
+  gstinOk, newShop, rtLogSig, ourShare, OUR_STATE, priceIn, putProduct, putShop, rtProduct, rtShopsSig, saveVisit, shelfPieces, shelfValue, shopProducts, soldOf, soldValue, addValue, toCollect, totals, editInShop,
   type RtReg, type RtRow, type RtShop, type RtVisit,
 } from "../data/retail";
 import { ask, askText, Button, Empty, Field, inputCls, KV, Page, Section, Sheet } from "../ui";
 import { Lightbox } from "../ui/media";
+import { saveBlob } from "./quotation/pdf-lazy";
 
 const ST = ["Shop to check", "Shop said OK", "Slip signed"];
 const byName = (a: string, b: string) => (rtProduct(a)?.name ?? "").localeCompare(rtProduct(b)?.name ?? "");
@@ -60,8 +61,8 @@ function ShopView({ s, write }: { s: RtShop; write: boolean }) {
   const [fix, setFix] = useState<RtVisit | null>(null), [pay, setPay] = useState(false);
   const [visit, setVisit] = useState(false), [msg, setMsg] = useState("");
   const closeVisit = async () => { if (!dirty.visit || (await ask("Close without saving this visit?", { ok: "Close" }))) { dirty.visit = false; setVisit(false); setFix(null); } };
-  const [report, setReport] = useState<RtVisit | null>(null);
-  const saved = (n: RtShop) => { const v = (fix && n.visits.find((x) => x.id === fix.id)) || n.visits[0]; setVisit(false); setFix(null); setTab("visits"); setReport(v ?? null); };
+  const [report, setReport] = useState<{ v: RtVisit; saved?: boolean } | null>(null);
+  const saved = (n: RtShop) => { const v = (fix && n.visits.find((x) => x.id === fix.id)) || n.visits[0]; setVisit(false); setFix(null); setTab("visits"); setReport(v ? { v, saved: true } : null); };
   const t = totals(s), due = toCollect(s);
   return <>
     <div class="listbox grid grid-cols-4 !gap-0 [&>*+*]:!border-t-0 [&>*+*]:border-l [&>*+*]:border-line">
@@ -73,20 +74,42 @@ function ShopView({ s, write }: { s: RtShop; write: boolean }) {
     {write && (tab === "stock" || tab === "visits") && <Button class="!h-12 w-full md:w-auto md:self-start md:!px-8 !text-[16px]" onClick={() => setVisit(true)}>+ Make a visit</Button>}
     <Segmented value={tab} on={setTab} items={[["stock", "Library"], ["visits", "Visits"], ["money", "Money"], ["log", "Activity"]]} />
     {tab === "stock" && (write ? <StockLines s={s} /> : <ReadStock s={s} />)}
-    {tab === "visits" && (s.visits.length ? s.visits.map((v, i) => <VisitCard key={v.id} s={s} v={v} write={write} latest={i === 0} onEdit={() => setFix(v)} />) : <Empty title="No visits yet" />)}
+    {tab === "visits" && (s.visits.length ? s.visits.map((v, i) => <VisitCard key={v.id} s={s} v={v} write={write} latest={i === 0} onEdit={() => setFix(v)} onReport={() => setReport({ v })} />) : <Empty title="No visits yet" />)}
     {tab === "money" && <Money s={s} write={write} onPay={() => setPay(true)} />}
     {tab === "log" && <ShopLog s={s} />}
     {(visit || fix) && <Sheet full onClose={closeVisit} title={fix ? `Correct visit · ${shortDate(fix.d)}` : `Visit · ${s.name}`}>
       <StockLines s={s} edit={fix ?? undefined} flow done={saved} /></Sheet>}
-    {report && <Sheet onClose={() => setReport(null)} title="Visit saved">
-      <div class="flex flex-col gap-3 pb-2">
-        <p class="text-[15px]">Sold <b class="num">{report.rows.reduce((t, r) => t + soldOf(r), 0)}</b> pcs · <b class="num">{inr(soldValue(report))}</b>. Download the visit report and give the shop a copy, so you both have the same record.</p>
-        <Button class="!h-12 !text-[16px]" onClick={() => stockPdf(rtShopsSig.value.find((x) => x.id === s.id) ?? s, report)}>Download visit report (PDF)</Button>
-        <Button variant="outline" class="!h-11" onClick={() => setReport(null)}>Done</Button>
-      </div></Sheet>}
+    {report && <ReportView s={s} v={report.v} saved={report.saved} close={() => setReport(null)} />}
     {msg && <Snackbar text={msg} close={() => setMsg("")} />}
     {pay && <PaySheet s={s} close={() => setPay(false)} />}
   </>;
+}
+
+/** The visit report on screen first (page pictures, tap to zoom); then save the A4 PDF or share it. */
+function ReportView({ s, v, saved, close }: { s: RtShop; v: RtVisit; saved?: boolean; close: () => void }) {
+  const [r, setR] = useState<Awaited<ReturnType<typeof visitReport>> | null>(null), [note, setNote] = useState(""), [big, setBig] = useState("");
+  useEffect(() => { visitReport(s, v).then(setR, (e: Error) => setNote(`Could not make the report: ${e.message}`)); }, [v.id]);
+  const canShare = typeof navigator !== "undefined" && "canShare" in navigator && (() => { try { return navigator.canShare({ files: [new File([""], "x.pdf", { type: "application/pdf" })] }); } catch { return false; } })();
+  const download = () => { saveBlob(r!.blob, r!.name); setNote("PDF saved to your downloads."); };
+  const share = async () => {
+    try { await navigator.share({ files: [new File([r!.blob], r!.name, { type: "application/pdf" })], title: r!.name, text: `Visit report · ${s.name} · ${shortDate(v.d)}` }); }
+    catch (e) { if ((e as Error).name !== "AbortError") { saveBlob(r!.blob, r!.name); setNote("Sharing is not allowed here, so the PDF was saved to your downloads. Send it from there."); } }
+  };
+  return <Sheet full onClose={close} title={saved ? "Visit saved" : `Visit report · ${shortDate(v.d)}`}
+    footer={<div class="flex gap-2 w-full">
+      <Button class="flex-1 !h-12 !text-[16px]" disabled={!r} onClick={download}>Download PDF</Button>
+      {canShare && <Button variant="outline" class="flex-1 !h-12 !text-[16px]" disabled={!r} onClick={share}>Share PDF</Button>}
+    </div>}>
+    <div class="flex flex-col gap-3">
+      {saved && <p class="text-[15px]">Sold <b class="num">{v.rows.reduce((t, x) => t + soldOf(x), 0)}</b> pcs · <b class="num">{inr(soldValue(v))}</b>. Check the report, then download it or share it with the shop so you both keep the same record.</p>}
+      {!r && !note && <p class="t-meta py-8 text-center">Making the report…</p>}
+      {r?.pages.map((src, i) => <button key={i} type="button" onClick={() => setBig(src)} class="!min-h-0 p-0 cursor-zoom-in block w-full">
+        <img src={src} alt={`Visit report, page ${i + 1}`} class="w-full h-auto rounded-lg border border-line shadow-sm bg-white" /></button>)}
+      {r && <p class="t-meta text-center">A4 landscape · {r.pages.length} page{r.pages.length > 1 ? "s" : ""} · tap a page to zoom</p>}
+      {note && <p role="status" class="text-[14px] font-medium">{note}</p>}
+    </div>
+    {big && <Lightbox v={big} alt="Visit report" onClose={() => setBig("")} />}
+  </Sheet>;
 }
 
 /** Material 3 segmented buttons: every view visible, one tap, 48px high. */
@@ -127,7 +150,7 @@ const lineErr = (l: Line) => l.left + l.dmg + l.back > l.was ? `Only ${l.was} we
     With `edit`, corrects that visit (the shop has to check it again). */
 function StockLines({ s, edit, done, flow }: { s: RtShop; edit?: RtVisit; done?: (n: RtShop) => void; /** Step by step, in the order a visit is done. */ flow?: boolean }) {
   const init = (x: RtShop): Line[] => edit ? edit.rows.map((r) => ({ ...lineOf(x, r), typed: true })).sort((a, b) => a.name.localeCompare(b.name))
-    : shopProducts(x).filter((p) => !p.off || x.shelf[p.id]).map((p) => lineOf(x, { p: p.id, was: x.shelf[p.id] ?? 0, left: x.shelf[p.id] ?? 0, dmg: 0, back: 0, add: 0 }))
+    : shopProducts(x).filter((p) => !p.off || (flow && x.shelf[p.id])).map((p) => lineOf(x, { p: p.id, was: x.shelf[p.id] ?? 0, left: x.shelf[p.id] ?? 0, dmg: 0, back: 0, add: 0 }))
       .sort((a, b) => (b.was ? 1 : 0) - (a.was ? 1 : 0) || a.name.localeCompare(b.name));
   const [lines, setLines] = useState<Line[]>(() => init(s));
   const [q, setQ] = useState(""), [tried, setTried] = useState(false), [msg, setMsg] = useState("");
@@ -155,6 +178,15 @@ function StockLines({ s, edit, done, flow }: { s: RtShop; edit?: RtVisit; done?:
     setLines(init(n)); setMsg(visit ? "Saved. Today's visit is in Visits: ask the shop to check the count." : "Saved.");
   };
   const shown = lines.filter((l) => !q || l.fresh || l.name.toLowerCase().includes(q.toLowerCase()));
+  // hiding keeps the design (past visits show it) and can be undone below; a shared design is copied into this shop first
+  const hide = async (l: Line) => {
+    const p = rtProduct(l.p); if (!p) return;
+    if (!(await ask(`Hide “${p.name}” from ${s.name}'s library? Past visits keep it${l.was ? `, its ${l.was} pieces stay counted at visits` : ""}, and you can show it again any time.`, { ok: "Hide" }))) return;
+    editInShop(s, l.p, { name: p.name, mrp: priceIn(s, l.p), photo: p.photo, qty: p.qty, off: true });
+    setLines((ls) => ls.filter((x) => x.p !== l.p));
+  };
+  const hidden = flow || edit ? [] : shopProducts(s).filter((p) => p.off);
+  const unhide = (id: string) => { const p = rtProduct(id); if (!p) return; putProduct({ ...p, off: false }); setLines((ls) => [...ls, lineOf(s, { p: id, was: s.shelf[id] ?? 0, left: s.shelf[id] ?? 0, dmg: 0, back: 0, add: 0 })]); };
   const totalsBar = <span class="t-meta num flex-1 min-w-0">Sold <b>{sold}</b> · {inr(soldRs)} · Broken <b>{broken}</b> · Back <b>{back}</b> · New <b>{added}</b>
     {tried && bad.length > 0 && <span class="block text-red">{bad.length} line{bad.length > 1 ? "s need" : " needs"} fixing</span>}</span>;
   if (flow) return <VisitSteps {...{ lines, shown, live, changed, bad, q, setQ, set, addLine, save, tried, setTried, totalsBar, edit: !!edit, sold, soldRs, broken, back, added }}
@@ -167,8 +199,14 @@ function StockLines({ s, edit, done, flow }: { s: RtShop; edit?: RtVisit; done?:
     {lines.length > 6 && <input type="search" class={inputCls + " !h-10 !text-[15px]"} placeholder="Search design" value={q} onInput={(e) => setQ(e.currentTarget.value)} />}
     {!lines.length && <Empty title="The library is empty" action={<Button onClick={addLine}>+ Add first design</Button>} />}
     {shown.length > 0 && <div class="grid lg:grid-cols-2 gap-2">{shown.map((l) => <LineRow key={l.p} l={l} set={(x) => set(l.p, x)}
-      details err={changed.includes(l) && tried ? lineErr(l) : ""} drop={l.fresh ? () => setLines((ls) => ls.filter((x) => x.p !== l.p)) : undefined} />)}</div>}
+      details err={changed.includes(l) && tried ? lineErr(l) : ""} drop={l.fresh ? () => setLines((ls) => ls.filter((x) => x.p !== l.p)) : undefined} hide={l.fresh ? undefined : () => hide(l)} />)}</div>}
     {lines.length > 0 && <button type="button" onClick={addLine} class="h-11 rounded-xl border-2 border-dashed border-line text-c3 font-medium cursor-pointer">+ Add another design</button>}
+    {hidden.length > 0 && <details class="listbox px-3 py-1">
+      <summary class="cursor-pointer font-medium text-c3">Hidden designs ({hidden.length})</summary>
+      {hidden.map((p) => <div key={p.id} class="flex items-center gap-3 py-2 border-t border-line"><Thumb src={p.photo} name={p.name} size={40} />
+        <span class="flex-1 min-w-0"><b class="block truncate">{p.name}</b><span class="t-meta num">{inr(priceIn(s, p.id))}{s.shelf[p.id] ? ` · ${s.shelf[p.id]} on the shelf` : ""}</span></span>
+        <Button variant="outline" class="!h-10" onClick={() => unhide(p.id)}>Show again</Button></div>)}
+    </details>}
     {msg && <Snackbar text={msg} close={() => setMsg("")} />}
     {changed.length > 0 && <div class="sticky bottom-0 z-10 px-3 py-2 rounded-xl border border-line bg-c0/95 backdrop-blur flex flex-wrap items-center gap-x-4 gap-y-1">
       <span class="t-meta num flex-1 min-w-0"><b>{changed.length}</b> design{changed.length === 1 ? "" : "s"} changed{tried && bad.length > 0 && <span class="block text-red">{bad.length} need{bad.length > 1 ? "" : "s"} a name and price</span>}</span>
@@ -177,7 +215,7 @@ function StockLines({ s, edit, done, flow }: { s: RtShop; edit?: RtVisit; done?:
   </div>;
 }
 
-function LineRow({ l, set, err, drop, details }: { l: Line; set: (x: Partial<Line>) => void; err: string; drop?: () => void; /** name, price and photo only */ details?: boolean }) {
+function LineRow({ l, set, err, drop, hide, details }: { l: Line; set: (x: Partial<Line>) => void; err: string; drop?: () => void; hide?: () => void; /** name, price and photo only */ details?: boolean }) {
   const sold = soldOf(l);
   const n = (label: string, k: NumKey, zero = false) => <NumIn l={l} k={k} label={label} set={set} zero={zero} />;
   return <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-end gap-2 p-2.5 rounded-2xl bg-c0 shadow-sm">
@@ -185,11 +223,12 @@ function LineRow({ l, set, err, drop, details }: { l: Line; set: (x: Partial<Lin
       <PhotoSlot src={l.photo} name={l.name} on={(photo) => set({ photo })} />
       <div class="flex-1 min-w-0 flex flex-col gap-1.5">
         <input class={inputCls + " !h-10 !text-[15px] font-semibold"} placeholder="Product name" value={l.name} autoFocus={l.fresh && !l.name} onInput={(e) => set({ name: e.currentTarget.value })} />
-        <div class="flex items-center gap-2 min-w-0">
+        <div class="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
           <label class="flex items-center gap-1 text-c3 text-[13px] shrink-0">MRP ₹<input class={inputCls + " !h-10 !w-24 num !text-[15px]"} inputMode="decimal" placeholder="0" value={l.mrp || ""} onFocus={(e) => e.currentTarget.select()} onInput={(e) => set({ mrp: Math.max(0, Number(e.currentTarget.value) || 0) })} /></label>
           {details && <label class="flex items-center gap-1 text-c3 text-[13px] shrink-0">Qty<input class={inputCls + " !h-10 !w-16 num !text-[15px] text-center"} inputMode="numeric" placeholder="0" aria-label={`Pieces to give: ${l.name || "new design"}`} value={l.plan || ""} onFocus={(e) => e.currentTarget.select()} onInput={(e) => set({ plan: num(e.currentTarget.value) })} /></label>}
-          <span class="t-meta num truncate">{details ? `${l.was} on shelf` : l.was ? `was ${l.was}${sold ? ` · sold ${sold}` : ""}` : "new here"}</span>
+          <span class="t-meta num whitespace-nowrap">{details ? `${l.was} on shelf` : l.was ? `was ${l.was}${sold ? ` · sold ${sold}` : ""}` : "new here"}</span>
           {drop && <button type="button" class="ml-auto shrink-0 text-c3 text-[13px] underline cursor-pointer" onClick={drop}>Remove</button>}
+          {hide && <button type="button" aria-label={`Hide ${l.name} from the library`} class="ml-auto shrink-0 text-c3 text-[13px] underline cursor-pointer" onClick={hide}>Hide</button>}
         </div>
       </div>
     </div>
@@ -323,7 +362,7 @@ function PhotoSlot({ src, name, on }: { src?: string; name: string; on: (data: s
   </div>;
 }
 
-function VisitCard({ s, v, write, latest, onEdit }: { s: RtShop; v: RtVisit; write: boolean; latest: boolean; onEdit: () => void }) {
+function VisitCard({ s, v, write, latest, onEdit, onReport }: { s: RtShop; v: RtVisit; write: boolean; latest: boolean; onEdit: () => void; onReport: () => void }) {
   const set = (p: Partial<RtVisit>) => putShop({ ...s, visits: s.visits.map((x) => (x.id === v.id ? { ...x, ...p } : x)) });
   // the shop's own answer from its login; a later OK after a problem counts
   const said = rtLogSig.value.filter((l) => l.shop === s.id && l.visit === v.id && l.ev !== "opened").sort((a, b) => b.at.localeCompare(a.at))[0];
@@ -341,7 +380,7 @@ function VisitCard({ s, v, write, latest, onEdit }: { s: RtShop; v: RtVisit; wri
         {v.note && <p class="t-meta">Shop's note: {v.note}</p>}
         {said && <p class="t-meta">{said.at} · shop login: {said.ev === "ok" ? "count is OK" : `problem — ${said.note ?? ""}`}</p>}
         <div class="flex flex-wrap gap-2 mt-2">
-          <Button variant="outline" onClick={() => stockPdf(s, v)}>Visit report PDF</Button>
+          <Button variant="outline" onClick={onReport}>View visit report</Button>
           {addValue(v) > 0 && <Button variant="outline" onClick={() => challan(s, v)}>Delivery slip PDF</Button>}
           {write && latest && <Button variant="outline" onClick={onEdit}>Correct numbers</Button>}
           {write && st === 0 && <Button variant="outline" onClick={async () => { if (await ask("Has the shop checked the count and agreed?", { ok: "Shop said OK" })) set({ st: 1 }); }}>Shop said OK</Button>}
@@ -457,13 +496,55 @@ const signs = (pdf: import("jspdf").jsPDF, c: { y: number; T: (t: string, x: num
   c.y += 22; pdf.line(14, c.y, 80, c.y); pdf.line(130, c.y, 196, c.y); c.y += 5; c.T(`For ${bizSig.value.name}`, 14); c.T(`For ${s.name} (sign & stamp)`, 130);
 };
 
+/** The drawing calls the report uses: met by jsPDF (the file) and by `pageImages` (the on-screen preview), so both look the same. */
+type RGB = [number, number?, number?];
+type Doc = {
+  setFont(f: string, st?: string): unknown; setFontSize(n: number): unknown; setLineWidth(w: number): unknown;
+  setTextColor(...c: RGB): unknown; setFillColor(...c: RGB): unknown; setDrawColor(...c: RGB): unknown;
+  text(t: string | string[], x: number, y: number, o?: { align?: "left" | "center" | "right" }): unknown;
+  rect(x: number, y: number, w: number, h: number, st?: string): unknown; roundedRect(x: number, y: number, w: number, h: number, rx: number, ry: number, st?: string): unknown;
+  line(x1: number, y1: number, x2: number, y2: number): unknown; addImage(d: string, f: string, x: number, y: number, w: number, h: number): unknown;
+  splitTextToSize(t: string, w: number): string[]; addPage(): unknown; getNumberOfPages(): number; setPage(n: number): unknown;
+};
+const reportRows = (v: RtVisit) => [...v.rows].sort((x, y) => byName(x.p, y.p));
+/** Canvas pages (A4 landscape, k px per mm) that take the same calls as jsPDF. */
+async function pageImages(pics: (string | null)[], k = 5) {
+  const imgs = new Map<string, HTMLImageElement>();
+  await Promise.all(pics.filter((x): x is string => !!x).map((d) => new Promise<void>((ok) => { const i = new Image(); i.onload = i.onerror = () => ok(); i.src = d; imgs.set(d, i); })));
+  const pages: HTMLCanvasElement[] = []; let c!: CanvasRenderingContext2D, size = 16, bold = false, fill = "#000", stroke = "#000", ink = "#000", lw = 0.2;
+  const col = (r: number, g?: number, b?: number) => `rgb(${r},${g ?? r},${b ?? r})`;
+  const font = () => { c.font = `${bold ? "bold " : ""}${size * 0.3528 * k}px Helvetica, Arial, sans-serif`; };
+  const page = () => { const cv = document.createElement("canvas"); cv.width = 297 * k; cv.height = 210 * k; pages.push(cv); c = cv.getContext("2d")!; c.fillStyle = "#fff"; c.fillRect(0, 0, cv.width, cv.height); };
+  page();
+  const d: Doc = {
+    setFont: (_f, st) => { bold = st === "bold"; }, setFontSize: (n) => { size = n; }, setLineWidth: (w) => { lw = w; },
+    setTextColor: (...x) => { ink = col(...x); }, setFillColor: (...x) => { fill = col(...x); }, setDrawColor: (...x) => { stroke = col(...x); },
+    text: (t, x, y, o) => { font(); c.fillStyle = ink; c.textAlign = o?.align ?? "left"; c.textBaseline = "alphabetic"; (Array.isArray(t) ? t : [t]).forEach((l, i) => c.fillText(l, x * k, (y + i * size * 0.3528 * 1.15) * k)); },
+    rect: (x, y, w, h) => { c.fillStyle = fill; c.fillRect(x * k, y * k, w * k, h * k); },
+    roundedRect: (x, y, w, h, r) => { c.fillStyle = fill; c.beginPath(); c.roundRect(x * k, y * k, w * k, h * k, r * k); c.fill(); },
+    line: (x1, y1, x2, y2) => { c.strokeStyle = stroke; c.lineWidth = lw * k; c.beginPath(); c.moveTo(x1 * k, y1 * k); c.lineTo(x2 * k, y2 * k); c.stroke(); },
+    addImage: (src, _f, x, y, w, h) => { const i = imgs.get(src); if (i?.naturalWidth) c.drawImage(i, x * k, y * k, w * k, h * k); },
+    splitTextToSize: (t, w) => { font(); const out: string[] = []; let cur = ""; for (const word of t.split(" ")) { const n = cur ? `${cur} ${word}` : word; if (cur && c.measureText(n).width > w * k) { out.push(cur); cur = word; } else cur = n; } return cur ? [...out, cur] : out; },
+    addPage: () => page(), getNumberOfPages: () => pages.length, setPage: (n) => { c = pages[n - 1].getContext("2d")!; },
+  };
+  return { d, pages };
+}
+/** The visit report as a PDF file (A4 landscape) plus page pictures to show before saving or sharing. */
+export async function visitReport(s: RtShop, v: RtVisit) {
+  const pics = await Promise.all(reportRows(v).map((r) => jpeg(rtProduct(r.p)?.photo)));
+  const { jsPDF } = await import("jspdf");
+  const pdf = new jsPDF({ unit: "mm", format: "a4", orientation: "landscape" });
+  drawReport(pdf as unknown as Doc, s, v, pics);
+  const view = await pageImages(pics); drawReport(view.d, s, v, pics);
+  return { blob: pdf.output("blob"), name: `Visit report ${s.name} ${v.d}.pdf`.replace(/[\\/:*?"<>|]/g, ""), pages: view.pages.map((c) => c.toDataURL("image/jpeg", 0.85)) };
+}
+
 /** Visit report, handed to the shop after every visit so both sides keep the same record: A4 landscape, one table row
     per design (photo, name, price, what was there, broken, taken back, sold, counted, new, quantity as of this date, value). */
-export async function stockPdf(s: RtShop, v: RtVisit) {
-  const { jsPDF } = await import("jspdf");
-  const pdf = new jsPDF({ unit: "mm", format: "a4", orientation: "landscape" }), b = bizSig.value;
+function drawReport(pdf: Doc, s: RtShop, v: RtVisit, pics: (string | null)[]) {
+  const b = bizSig.value;
   const W = 297, L = 14, R = W - 14, date = new Date(v.d).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
-  const rows = [...v.rows].sort((x, y) => byName(x.p, y.p)), pics = await Promise.all(rows.map((r) => jpeg(rtProduct(r.p)?.photo)));
+  const rows = reportRows(v);
   const cols: [string, number, "l" | "c" | "r"][] = [["#", 8, "c"], ["Image", 20, "c"], ["Design", 67, "l"], ["Price", 22, "r"], ["Was\n(last visit)", 20, "r"], ["Broken", 17, "r"],
     ["Taken\nback", 17, "r"], ["Sold", 16, "r"], ["Counted\non shelf", 19, "r"], ["New\ngiven", 17, "r"], ["Qty as of\nthis date", 21, "r"], ["Value", 25, "r"]];
   const xs = cols.reduce<number[]>((a, [, w]) => [...a, a[a.length - 1] + w], [L]);
@@ -513,7 +594,6 @@ export async function stockPdf(s: RtShop, v: RtVisit) {
   for (let i = 1; i <= n; i++) { pdf.setPage(i); pdf.setFontSize(8); pdf.setTextColor(110);
     pdf.text("Goods on sale or return. Was = on the shelf after our last visit. Qty as of this date = counted good pieces + new pieces given. Prices are the shop's selling price.", L, 203);
     pdf.text(`Page ${i} of ${n}`, R, 203, { align: "right" }); pdf.setTextColor(0); }
-  pdf.save(`Visit ${s.name} ${v.d}.pdf`);
 }
 
 /** What the shop owes: every visit's sales, the shop's margin, payments, balance. */
