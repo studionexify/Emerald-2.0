@@ -105,7 +105,7 @@ function ReportView({ s, v, saved, close }: { s: RtShop; v: RtVisit; saved?: boo
       {!r && !note && <p class="t-meta py-8 text-center">Making the report…</p>}
       {r?.pages.map((src, i) => <button key={i} type="button" onClick={() => setBig(src)} class="!min-h-0 p-0 cursor-zoom-in block w-full">
         <img src={src} alt={`Visit report, page ${i + 1}`} class="w-full h-auto rounded-lg border border-line shadow-sm bg-white" /></button>)}
-      {r && <p class="t-meta text-center">A4 landscape · {r.pages.length} page{r.pages.length > 1 ? "s" : ""} · tap a page to zoom</p>}
+      {r && <p class="t-meta text-center">A4 · {r.pages.length} page{r.pages.length > 1 ? "s" : ""} · tap a page to zoom</p>}
       {note && <p role="status" class="text-[14px] font-medium">{note}</p>}
     </div>
     {big && <Lightbox v={big} alt="Visit report" onClose={() => setBig("")} />}
@@ -507,14 +507,14 @@ type Doc = {
   splitTextToSize(t: string, w: number): string[]; addPage(): unknown; getNumberOfPages(): number; setPage(n: number): unknown;
 };
 const reportRows = (v: RtVisit) => [...v.rows].sort((x, y) => byName(x.p, y.p));
-/** Canvas pages (A4 landscape, k px per mm) that take the same calls as jsPDF. */
+/** Canvas pages (A4 portrait, k px per mm) that take the same calls as jsPDF. */
 async function pageImages(pics: (string | null)[], k = 5) {
   const imgs = new Map<string, HTMLImageElement>();
   await Promise.all(pics.filter((x): x is string => !!x).map((d) => new Promise<void>((ok) => { const i = new Image(); i.onload = i.onerror = () => ok(); i.src = d; imgs.set(d, i); })));
   const pages: HTMLCanvasElement[] = []; let c!: CanvasRenderingContext2D, size = 16, bold = false, fill = "#000", stroke = "#000", ink = "#000", lw = 0.2;
   const col = (r: number, g?: number, b?: number) => `rgb(${r},${g ?? r},${b ?? r})`;
   const font = () => { c.font = `${bold ? "bold " : ""}${size * 0.3528 * k}px Helvetica, Arial, sans-serif`; };
-  const page = () => { const cv = document.createElement("canvas"); cv.width = 297 * k; cv.height = 210 * k; pages.push(cv); c = cv.getContext("2d")!; c.fillStyle = "#fff"; c.fillRect(0, 0, cv.width, cv.height); };
+  const page = () => { const cv = document.createElement("canvas"); cv.width = 210 * k; cv.height = 297 * k; pages.push(cv); c = cv.getContext("2d")!; c.fillStyle = "#fff"; c.fillRect(0, 0, cv.width, cv.height); };
   page();
   const d: Doc = {
     setFont: (_f, st) => { bold = st === "bold"; }, setFontSize: (n) => { size = n; }, setLineWidth: (w) => { lw = w; },
@@ -529,71 +529,71 @@ async function pageImages(pics: (string | null)[], k = 5) {
   };
   return { d, pages };
 }
-/** The visit report as a PDF file (A4 landscape) plus page pictures to show before saving or sharing. */
+/** The visit report as a PDF file (A4 portrait) plus page pictures to show before saving or sharing. */
 export async function visitReport(s: RtShop, v: RtVisit) {
   const pics = await Promise.all(reportRows(v).map((r) => jpeg(rtProduct(r.p)?.photo)));
   const { jsPDF } = await import("jspdf");
-  const pdf = new jsPDF({ unit: "mm", format: "a4", orientation: "landscape" });
+  const pdf = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
   drawReport(pdf as unknown as Doc, s, v, pics);
   const view = await pageImages(pics); drawReport(view.d, s, v, pics);
   return { blob: pdf.output("blob"), name: `Visit report ${s.name} ${v.d}.pdf`.replace(/[\\/:*?"<>|]/g, ""), pages: view.pages.map((c) => c.toDataURL("image/jpeg", 0.85)) };
 }
 
-/** Visit report, handed to the shop after every visit so both sides keep the same record: A4 landscape, one table row
+/** Visit report, handed to the shop after every visit so both sides keep the same record: A4 portrait, one table row
     per design (photo, name, price, what was there, broken, taken back, sold, counted, new, quantity as of this date, value). */
 function drawReport(pdf: Doc, s: RtShop, v: RtVisit, pics: (string | null)[]) {
   const b = bizSig.value;
-  const W = 297, L = 14, R = W - 14, date = new Date(v.d).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
+  const W = 210, L = 12, R = W - 12, date = new Date(v.d).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
   const rows = reportRows(v);
-  const cols: [string, number, "l" | "c" | "r"][] = [["#", 8, "c"], ["Image", 20, "c"], ["Design", 67, "l"], ["Price", 22, "r"], ["Was\n(last visit)", 20, "r"], ["Broken", 17, "r"],
-    ["Taken\nback", 17, "r"], ["Sold", 16, "r"], ["Counted\non shelf", 19, "r"], ["New\ngiven", 17, "r"], ["Qty as of\nthis date", 21, "r"], ["Value", 25, "r"]];
+  const cols: [string, number, "l" | "c" | "r"][] = [["#", 6, "c"], ["Image", 15, "c"], ["Design", 41, "l"], ["Price", 17, "r"], ["Was\n(last)", 12, "r"], ["Broken", 13, "r"],
+    ["Taken\nback", 13, "r"], ["Sold", 11, "r"], ["Counted\non shelf", 15, "r"], ["New\ngiven", 11, "r"], ["Qty as\nof date", 13, "r"], ["Value", 19, "r"]];
   const xs = cols.reduce<number[]>((a, [, w]) => [...a, a[a.length - 1] + w], [L]);
   const cell = (t: string, i: number, y: number) => { const [, w, al] = cols[i]; pdf.text(t, al === "l" ? xs[i] + 2 : al === "c" ? xs[i] + w / 2 : xs[i] + w - 2, y, { align: al === "l" ? "left" : al === "c" ? "center" : "right" }); };
   let y = 14;
   const top = () => {
-    pdf.setFont("helvetica", "bold"); pdf.setFontSize(17); pdf.text(s.legal || s.name, L, y + 4); pdf.text(b.name || "Studio Nexify", R, y + 4, { align: "right" });
-    pdf.setFont("helvetica", "normal"); pdf.setFontSize(9); pdf.setTextColor(90);
-    pdf.text([s.addr || s.area, s.phone, s.gst && `GSTIN ${s.gst}`].filter(Boolean).join(" · ") || " ", L, y + 10);
-    pdf.text([b.address, b.phone, b.gstin && `GSTIN ${b.gstin}`].filter(Boolean).join(" · "), R, y + 10, { align: "right" }); pdf.setTextColor(0);
-    pdf.setFillColor(30, 30, 30); pdf.rect(L, y + 14, R - L, 10, "F"); pdf.setTextColor(255); pdf.setFont("helvetica", "bold"); pdf.setFontSize(11);
-    pdf.text("VISIT REPORT · STOCK WITH THE SHOP", L + 3, y + 20.5); pdf.text(`Date of visit: ${date}`, R - 3, y + 20.5, { align: "right" }); pdf.setTextColor(0);
-    y += 28;
+    pdf.setFont("helvetica", "bold"); pdf.setFontSize(15); pdf.text(s.legal || s.name, L, y + 4); pdf.text(b.name || "Studio Nexify", R, y + 4, { align: "right" });
+    pdf.setFont("helvetica", "normal"); pdf.setFontSize(8); pdf.setTextColor(90);
+    pdf.text(pdf.splitTextToSize([s.addr || s.area, s.phone, s.gst && `GSTIN ${s.gst}`].filter(Boolean).join(" · ") || " ", 86).slice(0, 2), L, y + 9.5);
+    pdf.text(pdf.splitTextToSize([b.address, b.phone, b.gstin && `GSTIN ${b.gstin}`].filter(Boolean).join(" · "), 86).slice(0, 2), R, y + 9.5, { align: "right" }); pdf.setTextColor(0);
+    pdf.setFillColor(30, 30, 30); pdf.rect(L, y + 17, R - L, 9, "F"); pdf.setTextColor(255); pdf.setFont("helvetica", "bold"); pdf.setFontSize(10);
+    pdf.text("VISIT REPORT · STOCK WITH THE SHOP", L + 3, y + 22.8); pdf.text(`Date of visit: ${date}`, R - 3, y + 22.8, { align: "right" }); pdf.setTextColor(0);
+    y += 30;
   };
   const head = () => {
-    pdf.setFillColor(232, 232, 228); pdf.rect(L, y, R - L, 11, "F"); pdf.setFont("helvetica", "bold"); pdf.setFontSize(8.5);
-    cols.forEach(([t], i) => { const ls = t.split("\n"); ls.forEach((l, k) => cell(l, i, y + (ls.length > 1 ? 4.3 + k * 3.6 : 6.6))); });
+    pdf.setFillColor(232, 232, 228); pdf.rect(L, y, R - L, 11, "F"); pdf.setFont("helvetica", "bold"); pdf.setFontSize(7.5);
+    cols.forEach(([t], i) => { const ls = t.split("\n"); ls.forEach((l, k) => cell(l, i, y + (ls.length > 1 ? 4.6 + k * 3.2 : 6.5))); });
     y += 11; pdf.setFont("helvetica", "normal");
   };
   top(); head();
-  const H = 18, t = { was: 0, dmg: 0, back: 0, sold: 0, left: 0, add: 0, now: 0, val: 0 };
+  const H = 15, t = { was: 0, dmg: 0, back: 0, sold: 0, left: 0, add: 0, now: 0, val: 0 };
   rows.forEach((r, i) => {
-    if (y + H > 186) { pdf.addPage(); y = 14; top(); head(); }
+    if (y + H > 272) { pdf.addPage(); y = 14; top(); head(); }
     const now = r.left + r.add, name = rtProduct(r.p)?.name ?? "Removed design", mid = y + H / 2 + 1.3;
     Object.assign(t, { was: t.was + r.was, dmg: t.dmg + r.dmg, back: t.back + r.back, sold: t.sold + soldOf(r), left: t.left + r.left, add: t.add + r.add, now: t.now + now, val: t.val + now * r.mrp });
     if (i % 2) { pdf.setFillColor(247, 247, 245); pdf.rect(L, y, R - L, H, "F"); }
-    pdf.setFontSize(9.5); cell(String(i + 1), 0, mid);
-    if (pics[i]) pdf.addImage(pics[i]!, "JPEG", xs[1] + 2.5, y + 1.5, 15, 15);
-    else { pdf.setFillColor(225, 225, 220); pdf.roundedRect(xs[1] + 2.5, y + 1.5, 15, 15, 2, 2, "F"); pdf.setFont("helvetica", "bold"); pdf.setTextColor(120); cell(name.slice(0, 1).toUpperCase(), 1, mid); pdf.setTextColor(0); pdf.setFont("helvetica", "normal"); }
-    pdf.setFont("helvetica", "bold"); const nl = pdf.splitTextToSize(name, cols[2][1] - 4).slice(0, 2) as string[]; pdf.text(nl, xs[2] + 2, nl.length > 1 ? mid - 2 : mid); pdf.setFont("helvetica", "normal");
+    pdf.setFontSize(8.5); cell(String(i + 1), 0, mid);
+    if (pics[i]) pdf.addImage(pics[i]!, "JPEG", xs[1] + 1.5, y + 1.5, 12, 12);
+    else { pdf.setFillColor(225, 225, 220); pdf.roundedRect(xs[1] + 1.5, y + 1.5, 12, 12, 2, 2, "F"); pdf.setFont("helvetica", "bold"); pdf.setTextColor(120); cell(name.slice(0, 1).toUpperCase(), 1, mid); pdf.setTextColor(0); pdf.setFont("helvetica", "normal"); }
+    pdf.setFont("helvetica", "bold"); const nl = pdf.splitTextToSize(name, cols[2][1] - 4).slice(0, 2) as string[]; pdf.text(nl, xs[2] + 2, nl.length > 1 ? mid - 1.7 : mid); pdf.setFont("helvetica", "normal");
     cell(rs(r.mrp), 3, mid);
     [r.was, r.dmg, r.back, soldOf(r), r.left, r.add].forEach((n, k) => cell(n ? String(n) : "–", 4 + k, mid));
-    pdf.setFont("helvetica", "bold"); pdf.setFontSize(11); cell(String(now), 10, mid); pdf.setFontSize(9.5); cell(rs(now * r.mrp), 11, mid); pdf.setFont("helvetica", "normal");
+    pdf.setFont("helvetica", "bold"); pdf.setFontSize(10); cell(String(now), 10, mid); pdf.setFontSize(8.5); cell(rs(now * r.mrp), 11, mid); pdf.setFont("helvetica", "normal");
     pdf.setDrawColor(215); pdf.line(L, y + H, R, y + H); pdf.setDrawColor(0); y += H;
   });
-  if (y + 10 > 190) { pdf.addPage(); y = 14; top(); }
-  pdf.setFillColor(232, 232, 228); pdf.rect(L, y, R - L, 10, "F"); pdf.setFont("helvetica", "bold"); pdf.setFontSize(10);
+  if (y + 10 > 276) { pdf.addPage(); y = 14; top(); }
+  pdf.setFillColor(232, 232, 228); pdf.rect(L, y, R - L, 10, "F"); pdf.setFont("helvetica", "bold"); pdf.setFontSize(9);
   cell("Total", 2, y + 6.5); [t.was, t.dmg, t.back, t.sold, t.left, t.add, t.now].forEach((n, k) => cell(String(n), 4 + k, y + 6.5)); cell(rs(t.val), 11, y + 6.5);
   pdf.setLineWidth(0.4); pdf.line(L, y, R, y); pdf.setLineWidth(0.2); y += 17;
-  if (y > 168) { pdf.addPage(); y = 20; }
+  if (y > 236) { pdf.addPage(); y = 20; }
   pdf.setFontSize(10);
   const facts: [string, string][] = [["Sold since last visit", `${t.sold} pcs · ${rs(soldValue(v))}`], ["Broken (back to us)", `${t.dmg} pcs`], ["Taken back by us", `${t.back} pcs`], ["New pieces given", `${t.add} pcs · ${rs(addValue(v))}`], ["With the shop as of this date", `${t.now} pcs · ${rs(t.val)}`]];
-  facts.forEach(([k, val], i) => { pdf.setFont("helvetica", i === facts.length - 1 ? "bold" : "normal"); pdf.text(k, L, y); pdf.text(val, L + 110, y, { align: "right" }); y += 6; });
-  const sy = y + 4; pdf.line(170, sy, 228, sy); pdf.line(238, sy, R, sy); pdf.setFont("helvetica", "normal"); pdf.setFontSize(9);
-  pdf.text(`For ${b.name || "Studio Nexify"}`, 170, sy + 5); pdf.text(`For ${s.name} (sign & stamp)`, 238, sy + 5);
+  facts.forEach(([k, val], i) => { pdf.setFont("helvetica", i === facts.length - 1 ? "bold" : "normal"); pdf.text(k, L, y); pdf.text(val, L + 100, y, { align: "right" }); y += 6; });
+  const sy = y + 16; pdf.line(L, sy, L + 70, sy); pdf.line(R - 70, sy, R, sy); pdf.setFont("helvetica", "normal"); pdf.setFontSize(9);
+  pdf.text(`For ${b.name || "Studio Nexify"}`, L, sy + 5); pdf.text(`For ${s.name} (sign & stamp)`, R - 70, sy + 5);
   const n = pdf.getNumberOfPages();
   for (let i = 1; i <= n; i++) { pdf.setPage(i); pdf.setFontSize(8); pdf.setTextColor(110);
-    pdf.text("Goods on sale or return. Was = on the shelf after our last visit. Qty as of this date = counted good pieces + new pieces given. Prices are the shop's selling price.", L, 203);
-    pdf.text(`Page ${i} of ${n}`, R, 203, { align: "right" }); pdf.setTextColor(0); }
+    pdf.text(pdf.splitTextToSize("Goods on sale or return. Was = on the shelf after our last visit. Qty as of date = counted good pieces + new pieces given. Prices are the shop's selling price.", 150), L, 285);
+    pdf.text(`Page ${i} of ${n}`, R, 285, { align: "right" }); pdf.setTextColor(0); }
 }
 
 /** What the shop owes: every visit's sales, the shop's margin, payments, balance. */
