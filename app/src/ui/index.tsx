@@ -218,20 +218,21 @@ export function Table<T>({ cols: all, rows, rowKey, onRow, act, expand }: { cols
         {rows.map((r) => (
           <li key={rowKey(r)}>
             <div role={onRow ? "button" : undefined} tabIndex={onRow ? 0 : undefined} onClick={onRow && (() => onRow(r))} onKeyDown={onRow && ((e) => e.key === "Enter" && e.target === e.currentTarget && onRow(r))}
-              class={`block -mx-1 px-1 py-3 rounded-lg text-[14px] ${onRow ? "cursor-pointer active:bg-c1" : ""}`}>
+              class={`block -mx-1 px-1 py-2.5 rounded-lg text-[14px] ${onRow ? "cursor-pointer active:bg-c1" : ""}`}>
               <div class="flex items-start gap-2 min-h-6">
                 <div class="flex-1 min-w-0 text-[15px] font-semibold leading-snug break-words">{head.render(r)}</div>
                 {status.map((c) => <div key={c.key} class="shrink-0 rounded-full bg-c1 px-2 py-0.5">{c.render(r)}</div>)}
                 {onRow && !act && <span class="shrink-0 text-c2 mt-0.5"><Icon name="right" size={14} /></span>}
               </div>
               {body.length > 0 && (
-                <dl class="mt-2 flex flex-col">
+                /* one wrapped line of "label value" pairs, like a chat list's second line, not a row per field */
+                <dl class="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 min-w-0">
                   {body.map((c) => c.label ? (
-                    <div key={c.key} class="flex items-baseline justify-between gap-3 py-1 min-w-0">
+                    <div key={c.key} class="flex items-baseline gap-1 min-w-0">
                       <dt class="text-c2 text-[13px] shrink-0">{c.label}</dt>
-                      <dd class={`min-w-0 text-right break-words ${c.align === "right" ? "num" : ""}`}>{c.render(r)}</dd>
+                      <dd class={`min-w-0 break-words ${c.align === "right" ? "num" : ""}`}>{c.render(r)}</dd>
                     </div>
-                  ) : <dd key={c.key} class="py-1 break-words">{c.render(r)}</dd>)}
+                  ) : <dd key={c.key} class="basis-full break-words">{c.render(r)}</dd>)}
                 </dl>
               )}
               {foot.length > 0 && <div class="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 t-meta">{foot.map((c) => <span key={c.key}>{c.label && `${c.label} `}{c.render(r)}</span>)}</div>}
