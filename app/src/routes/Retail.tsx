@@ -1,10 +1,11 @@
 /* Shop Retail: shops that hold our products on sale-or-return. One screen: pick the shop, its products are lines;
    type what is on the shelf, broken, taken back and new. Sold and money are worked out. Built for phone and tablet. */
-import { useEffect, useState } from "preact/hooks";
+import type { ComponentChildren } from "preact";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { bizSig } from "../data/biz";
 import { can, inr, shortDate, shrinkImage, today, uid } from "../data";
 import {
-  gstinOk, newShop, rtLogSig, ourShare, OUR_STATE, priceIn, putProduct, putShop, rtProduct, rtShopsSig, saveVisit, shelfPieces, shelfValue, shopProducts, soldOf, soldValue, addValue, toCollect, totals, withPrice,
+  gstinOk, newShop, rtLogSig, ourShare, OUR_STATE, priceIn, putShop, rtProduct, rtShopsSig, saveVisit, shelfPieces, shelfValue, shopProducts, soldOf, soldValue, addValue, toCollect, totals, editInShop,
   type RtReg, type RtRow, type RtShop, type RtVisit,
 } from "../data/retail";
 import { ask, Button, Empty, Field, inputCls, KV, Page, Section, Sheet } from "../ui";
@@ -57,6 +58,9 @@ export default function Retail() {
 function ShopView({ s, write }: { s: RtShop; write: boolean }) {
   const [tab, setTab] = useState<"stock" | "visits" | "money" | "log">("stock");
   const [fix, setFix] = useState<RtVisit | null>(null), [pay, setPay] = useState(false);
+  const [visit, setVisit] = useState(false), [msg, setMsg] = useState("");
+  const closeVisit = async () => { if (!dirty || (await ask("Close without saving this visit?", { ok: "Close" }))) { dirty = false; setVisit(false); setFix(null); } };
+  const saved = (text: string) => { setVisit(false); setFix(null); setTab("visits"); setMsg(text); };
   const t = totals(s), due = toCollect(s);
   return <>
     <div class="listbox grid grid-cols-4 !gap-0 [&>*+*]:!border-t-0 [&>*+*]:border-l [&>*+*]:border-line">
@@ -65,12 +69,15 @@ function ShopView({ s, write }: { s: RtShop; write: boolean }) {
       <Tile label="Broken / back" value={`${t.dmg} / ${t.back}`} />
       <Tile label="To collect" value={inr(Math.max(0, due))} />
     </div>
-    <Segmented value={tab} on={setTab} items={[["stock", "Stock"], ["visits", "Visits"], ["money", "Money"], ["log", "Activity"]]} />
+    {write && (tab === "stock" || tab === "visits") && <Button class="!h-12 w-full !text-[16px]" onClick={() => setVisit(true)}>+ Make a visit</Button>}
+    <Segmented value={tab} on={setTab} items={[["stock", "Products"], ["visits", "Visits"], ["money", "Money"], ["log", "Activity"]]} />
     {tab === "stock" && (write ? <StockLines s={s} /> : <ReadStock s={s} />)}
     {tab === "visits" && (s.visits.length ? s.visits.map((v, i) => <VisitCard key={v.id} s={s} v={v} write={write} latest={i === 0} onEdit={() => setFix(v)} />) : <Empty title="No visits yet" />)}
     {tab === "money" && <Money s={s} write={write} onPay={() => setPay(true)} />}
     {tab === "log" && <ShopLog s={s} />}
-    {fix && <Sheet full onClose={() => setFix(null)} title={`Correct visit · ${shortDate(fix.d)}`}><StockLines s={s} edit={fix} done={() => { setFix(null); setTab("visits"); }} /></Sheet>}
+    {(visit || fix) && <Sheet full onClose={closeVisit} title={fix ? `Correct visit · ${shortDate(fix.d)}` : `Visit · ${s.name}`}>
+      <StockLines s={s} edit={fix ?? undefined} flow done={() => saved(fix ? "Correction saved: ask the shop to check it again." : "Visit saved: ask the shop to check the count.")} /></Sheet>}
+    {msg && <Snackbar text={msg} close={() => setMsg("")} />}
     {pay && <PaySheet s={s} close={() => setPay(false)} />}
   </>;
 }
@@ -111,7 +118,7 @@ const lineErr = (l: Line) => l.left + l.dmg + l.back > l.was ? `Only ${l.was} we
 
 /** The single stock screen: every product of this shop as a line; new products are added as lines too.
     With `edit`, corrects that visit (the shop has to check it again). */
-function StockLines({ s, edit, done }: { s: RtShop; edit?: RtVisit; done?: () => void }) {
+function StockLines({ s, edit, done, flow }: { s: RtShop; edit?: RtVisit; done?: () => void; /** Step by step, in the order a visit is done. */ flow?: boolean }) {
   const init = (x: RtShop): Line[] => edit ? edit.rows.map((r) => ({ ...lineOf(x, r), typed: true })).sort((a, b) => a.name.localeCompare(b.name))
     : shopProducts(x).filter((p) => !p.off || x.shelf[p.id]).map((p) => lineOf(x, { p: p.id, was: x.shelf[p.id] ?? 0, left: x.shelf[p.id] ?? 0, dmg: 0, back: 0, add: 0 }))
       .sort((a, b) => (b.was ? 1 : 0) - (a.was ? 1 : 0) || a.name.localeCompare(b.name));
@@ -123,50 +130,49 @@ function StockLines({ s, edit, done }: { s: RtShop; edit?: RtVisit; done?: () =>
   const live = lines.filter((l) => !(l.fresh && !l.name.trim() && !l.photo && !counted(l)));
   const changed = live.filter((l) => counted(l) || prodChanged(l));
   const bad = changed.filter((l) => lineErr(l));
-  if (!edit) dirty = changed.length > 0;
+  if (!edit || flow) dirty = changed.length > 0;
   const sum = (f: (l: Line) => number) => live.reduce((t, l) => t + f(l), 0);
   const sold = sum((l) => soldOf(l)), soldRs = sum((l) => soldOf(l) * l.mrp), broken = sum((l) => l.dmg), back = sum((l) => l.back), added = sum((l) => l.add);
   const addLine = () => { setQ(""); setMsg(""); setLines((ls) => [{ p: uid(), name: "", mrp: 0, was: 0, left: 0, dmg: 0, back: 0, add: 0, fresh: true }, ...ls]); };
   const save = () => {
     setTried(true);
     if (bad.length) return;
-    for (const l of changed) {
-      if (!prodChanged(l)) continue;
-      const p = rtProduct(l.p);
-      // shortcut: renaming an older shared design (no `shop`) renames it in every shop that holds it; designs added here belong to this shop only
-      putProduct(p ? { ...withPrice(p, s, l.mrp), name: l.name.trim(), photo: l.photo } : { id: l.p, shop: s.id, name: l.name.trim(), mrp: l.mrp, gst: 18, photo: l.photo });
-    }
+    // every edit stays in this shop: a shared design is copied first and the line moves to the copy
+    const ids: Record<string, string> = {};
+    for (const l of changed) if (prodChanged(l)) ids[l.p] = editInShop(s, l.p, { name: l.name.trim(), mrp: l.mrp, photo: l.photo });
     const visit = !!edit || live.some(counted);
-    const n = visit ? saveVisit(rtShopsSig.value.find((x) => x.id === s.id) ?? s, live.map(({ p, was, left, dmg, back, add, mrp }) => ({ p, was, left, dmg, back, add, mrp })), today(), edit?.id) : s;
+    const cur = () => rtShopsSig.value.find((x) => x.id === s.id) ?? s;
+    const n = visit ? saveVisit(cur(), live.map(({ p, was, left, dmg, back, add, mrp }) => ({ p: ids[p] ?? p, was, left, dmg, back, add, mrp })), today(), edit?.id) : cur();
     dirty = false; setTried(false);
     if (done) return done();
     setLines(init(n)); setMsg(visit ? "Saved. Today's visit is in Visits: ask the shop to check the count." : "Saved.");
   };
   const shown = lines.filter((l) => !q || l.fresh || l.name.toLowerCase().includes(q.toLowerCase()));
+  const totalsBar = <span class="t-meta num flex-1 min-w-0">Sold <b>{sold}</b> · {inr(soldRs)} · Broken <b>{broken}</b> · Back <b>{back}</b> · New <b>{added}</b>
+    {tried && bad.length > 0 && <span class="block text-red">{bad.length} line{bad.length > 1 ? "s need" : " needs"} fixing</span>}</span>;
+  if (flow) return <VisitSteps {...{ lines, shown, live, changed, bad, q, setQ, set, addLine, save, tried, setTried, totalsBar, edit: !!edit, sold, soldRs, broken, back, added }}
+    drop={(p) => setLines((ls) => ls.filter((x) => x.p !== p))} />;
   return <div class="flex flex-col gap-2">
     <div class="flex gap-2">
       {lines.length > 6 && <input type="search" class={inputCls + " !h-10 flex-1 !text-[15px]"} placeholder="Search product" value={q} onInput={(e) => setQ(e.currentTarget.value)} />}
       <Button class="!h-10 shrink-0 ml-auto" onClick={addLine}>+ Add product</Button>
     </div>
+    <p class="t-meta px-1">Name, price and photo of each design in this shop. Pieces change only through a visit.</p>
     {!lines.length && <Empty title="No products in this shop yet" action={<Button onClick={addLine}>+ Add first product</Button>} />}
     {shown.length > 0 && <div class="flex flex-col gap-2">{shown.map((l) => <LineRow key={l.p} l={l} set={(x) => set(l.p, x)}
-      err={changed.includes(l) && (tried || lineErr(l).startsWith("Only")) ? lineErr(l) : ""} drop={l.fresh ? () => setLines((ls) => ls.filter((x) => x.p !== l.p)) : undefined} />)}</div>}
+      details err={changed.includes(l) && tried ? lineErr(l) : ""} drop={l.fresh ? () => setLines((ls) => ls.filter((x) => x.p !== l.p)) : undefined} />)}</div>}
     {lines.length > 0 && <button type="button" onClick={addLine} class="h-11 rounded-xl border-2 border-dashed border-line text-c3 font-medium cursor-pointer">+ Add another product</button>}
     {msg && <Snackbar text={msg} close={() => setMsg("")} />}
-    {(changed.length > 0 || edit) && <div class="sticky bottom-0 z-10 px-3 py-2 rounded-xl border border-line bg-c0/95 backdrop-blur flex flex-wrap items-center gap-x-4 gap-y-1">
-      <span class="t-meta num flex-1 min-w-0">Sold <b>{sold}</b> · {inr(soldRs)} · Broken <b>{broken}</b> · Back <b>{back}</b> · New <b>{added}</b>
-        {tried && bad.length > 0 && <span class="block text-red">{bad.length} line{bad.length > 1 ? "s need" : " needs"} fixing</span>}</span>
-      <Button class="!h-10 !px-5" onClick={save}>{edit ? "Save correction" : "Save stock"}</Button>
+    {changed.length > 0 && <div class="sticky bottom-0 z-10 px-3 py-2 rounded-xl border border-line bg-c0/95 backdrop-blur flex flex-wrap items-center gap-x-4 gap-y-1">
+      <span class="t-meta num flex-1 min-w-0"><b>{changed.length}</b> product{changed.length === 1 ? "" : "s"} changed{tried && bad.length > 0 && <span class="block text-red">{bad.length} need{bad.length > 1 ? "" : "s"} a name and price</span>}</span>
+      <Button class="!h-10 !px-5" onClick={save}>Save changes</Button>
     </div>}
   </div>;
 }
 
-function LineRow({ l, set, err, drop }: { l: Line; set: (x: Partial<Line>) => void; err: string; drop?: () => void }) {
+function LineRow({ l, set, err, drop, details }: { l: Line; set: (x: Partial<Line>) => void; err: string; drop?: () => void; /** name, price and photo only */ details?: boolean }) {
   const sold = soldOf(l);
-  const n = (label: string, k: "left" | "dmg" | "back" | "add", zero = false) => <label class="flex flex-col gap-1 min-w-0">
-    <span class="text-[11px] font-medium text-c3 leading-tight">{label}</span>
-    <input class={inputCls + " !h-10 !px-1 text-center !text-[16px] num"} inputMode="numeric" placeholder="0" aria-label={`${label}: ${l.name || "new product"}`}
-      value={zero || l[k] ? l[k] : ""} onFocus={(e) => e.currentTarget.select()} onInput={(e) => set({ [k]: num(e.currentTarget.value) })} /></label>;
+  const n = (label: string, k: NumKey, zero = false) => <NumIn l={l} k={k} label={label} set={set} zero={zero} />;
   return <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-end gap-2 p-2.5 rounded-2xl bg-c0 shadow-sm">
     <div class="flex items-start gap-3 sm:w-[44%] min-w-0">
       <PhotoSlot src={l.photo} name={l.name} on={(photo) => set({ photo })} />
@@ -174,14 +180,111 @@ function LineRow({ l, set, err, drop }: { l: Line; set: (x: Partial<Line>) => vo
         <input class={inputCls + " !h-10 !text-[15px] font-semibold"} placeholder="Product name" value={l.name} autoFocus={l.fresh && !l.name} onInput={(e) => set({ name: e.currentTarget.value })} />
         <div class="flex items-center gap-2 min-w-0">
           <label class="flex items-center gap-1 text-c3 text-[13px] shrink-0">MRP ₹<input class={inputCls + " !h-10 !w-24 num !text-[15px]"} inputMode="decimal" placeholder="0" value={l.mrp || ""} onFocus={(e) => e.currentTarget.select()} onInput={(e) => set({ mrp: Math.max(0, Number(e.currentTarget.value) || 0) })} /></label>
-          <span class="t-meta num truncate">{l.was ? `was ${l.was}${sold ? ` · sold ${sold}` : ""}` : "new here"}</span>
+          <span class="t-meta num truncate">{details ? `${l.was} on the shelf` : l.was ? `was ${l.was}${sold ? ` · sold ${sold}` : ""}` : "new here"}</span>
           {drop && <button type="button" class="ml-auto shrink-0 text-c3 text-[13px] underline cursor-pointer" onClick={drop}>Remove</button>}
         </div>
       </div>
     </div>
-    {l.was ? <div class="grid grid-cols-4 gap-2 flex-1">{n("1. Broken", "dmg")}{n("2. Taken back", "back")}{n("3. On shelf", "left", true)}{n("4. + New", "add")}</div>
+    {details ? null : l.was ? <div class="grid grid-cols-4 gap-2 flex-1">{n("1. Broken", "dmg")}{n("2. Taken back", "back")}{n("3. On shelf", "left", true)}{n("4. + New", "add")}</div>
       : <div class="grid grid-cols-4 gap-2 flex-1">{n("Put on shelf", "add")}<span class="col-span-3 self-center t-meta">Pieces you leave in the shop now.</span></div>}
     {err && <p class="text-red text-[12px] sm:basis-full">{err}</p>}
+  </div>;
+}
+
+type NumKey = "left" | "dmg" | "back" | "add";
+function NumIn({ l, k, label, set, zero, w }: { l: Line; k: NumKey; label: string; set: (x: Partial<Line>) => void; zero?: boolean; w?: boolean }) {
+  return <label class={`flex flex-col gap-1 ${w ? "w-[76px] shrink-0" : "min-w-0"}`}>
+    <span class={`text-[11px] font-medium text-c3 leading-tight ${w ? "text-center" : ""}`}>{label}</span>
+    <input class={inputCls + " !h-10 !px-1 text-center !text-[16px] num"} inputMode="numeric" placeholder="0" aria-label={`${label}: ${l.name || "new product"}`}
+      value={zero || l[k] ? l[k] : ""} onFocus={(e) => e.currentTarget.select()} onInput={(e) => set({ [k]: num(e.currentTarget.value) })} /></label>;
+}
+
+/** A visit, in the order it is done at the shop: take out broken and taken-back pieces, count the good ones left, put new ones on, check and save. */
+const STEPS: [string, string][] = [
+  ["Remove", "Take out the broken pieces, and any you are taking back."],
+  ["Count", "Count the good pieces left on the shelf, design by design."],
+  ["Add", "Put new pieces on the shelf. New designs are added here too."],
+  ["Check", "Check the visit, then save it."],
+];
+function VisitSteps({ lines, shown, live, changed, bad, q, setQ, set, addLine, save, tried, setTried, totalsBar, drop, edit, sold, soldRs, broken, back, added }: {
+  lines: Line[]; shown: Line[]; live: Line[]; changed: Line[]; bad: Line[]; q: string; setQ: (v: string) => void; set: (p: string, x: Partial<Line>) => void;
+  addLine: () => void; save: () => void; tried: boolean; setTried: (v: boolean) => void; totalsBar: preact.JSX.Element; drop: (p: string) => void; edit: boolean;
+  sold: number; soldRs: number; broken: number; back: number; added: number;
+}) {
+  const [step, go] = useState(() => (lines.some((l) => l.was) ? 0 : 2));
+  const top = useRef<HTMLDivElement>(null);
+  const to = (i: number) => { go(i); top.current?.scrollIntoView({ block: "start" }); };
+  const over = (l: Line) => l.left + l.dmg + l.back > l.was;
+  const fresh = live.filter((l) => l.fresh);
+  const next = () => {
+    if (step < 2 && live.some(over)) return;
+    if (step === 2 && fresh.some(lineErr)) return setTried(true);
+    to(step + 1);
+  };
+  const held = shown.filter((l) => l.was > 0);
+  const err = (l: Line) => (over(l) ? `Only ${l.was} were on the shelf` : "");
+  return <div ref={top} class="flex flex-col gap-3 scroll-mt-4">
+    <ol class="grid grid-cols-4 gap-1" aria-label="Visit steps">{STEPS.map(([t], i) => <li key={t}>
+      <button type="button" aria-current={i === step ? "step" : undefined} onClick={() => to(i)} class="w-full !min-h-0 py-1 flex flex-col items-center gap-1 cursor-pointer">
+        <span class={`w-8 h-8 rounded-full grid place-items-center text-[14px] font-semibold ${i === step ? "bg-c4 text-c0" : i < step ? "bg-acc text-on-acc" : "bg-c1 text-c3"}`}>{i < step ? "✓" : i + 1}</span>
+        <span class={`text-[12px] ${i === step ? "font-semibold text-c4" : "text-c3"}`}>{t}</span></button></li>)}</ol>
+    <p class="text-[16px] font-semibold leading-snug">{STEPS[step][1]}</p>
+    {step < 3 && lines.length > 6 && <input type="search" class={inputCls + " !h-10 !text-[15px]"} placeholder="Search product" value={q} onInput={(e) => setQ(e.currentTarget.value)} />}
+
+    {step === 0 && (held.length ? held.map((l) => <Row key={l.p} l={l} set={(x) => set(l.p, x)} meta={`${l.was} on the shelf`} err={err(l)}>
+      <NumIn w l={l} k="dmg" label="Broken" set={(x) => set(l.p, x)} /><NumIn w l={l} k="back" label="Taken back" set={(x) => set(l.p, x)} /></Row>)
+      : <Empty title="Nothing on the shelf yet" />)}
+    {step === 1 && (held.length ? held.map((l) => <Row key={l.p} l={l} set={(x) => set(l.p, x)} err={err(l)}
+      meta={`${l.was} − ${l.dmg + l.back} removed · sold ${Math.max(0, soldOf(l))}`}>
+      <NumIn w zero l={l} k="left" label="Good on shelf" set={(x) => set(l.p, x)} /></Row>)
+      : <Empty title="Nothing on the shelf yet" />)}
+    {step === 2 && <>
+      <button type="button" onClick={addLine} class="h-12 rounded-xl border-2 border-dashed border-line text-c4 font-semibold cursor-pointer">+ Add a new design</button>
+      {shown.filter((l) => l.fresh).map((l) => <LineRow key={l.p} l={l} set={(x) => set(l.p, x)} err={tried ? lineErr(l) : ""} drop={() => drop(l.p)} />)}
+      {shown.filter((l) => !l.fresh).map((l) => <Row key={l.p} l={l} set={(x) => set(l.p, x)} meta={`${l.left} on the shelf · ${inr(l.mrp)}`}>
+        <NumIn w l={l} k="add" label="+ New" set={(x) => set(l.p, x)} /></Row>)}
+    </>}
+    {step === 3 && <>
+      <div class="listbox grid grid-cols-3 !gap-0 [&>*+*]:!border-t-0 [&>*+*]:border-l [&>*+*]:border-line">
+        <Tile label="Sold" value={String(sold)} sub={inr(soldRs)} /><Tile label="Broken / back" value={`${broken} / ${back}`} /><Tile label="New" value={String(added)} />
+      </div>
+      {changed.length ? <div class="listbox flex flex-col">{changed.map((l) => <div key={l.p} class="flex items-center gap-3 px-3 py-2">
+        <Thumb src={l.photo} name={l.name} size={36} />
+        <span class="flex-1 min-w-0"><b class="block truncate">{l.name || "New design"}</b>
+          <span class="t-meta num block">{[soldOf(l) > 0 && `sold ${soldOf(l)}`, l.dmg && `broken ${l.dmg}`, l.back && `back ${l.back}`, l.add && `new ${l.add}`].filter(Boolean).join(" · ") || "details changed"} · now {l.left + l.add}</span>
+          {lineErr(l) && <span class="block text-red text-[12px]">{lineErr(l)}</span>}</span></div>)}</div>
+        : <Empty title={edit ? "Nothing changed" : "Nothing typed yet"} />}
+    </>}
+
+    <div class="sticky bottom-0 z-10 -mx-1 px-3 py-2 rounded-xl border border-line bg-c0/95 backdrop-blur flex items-center gap-2">
+      {step > 0 && <Button variant="outline" class="!h-11" onClick={() => to(step - 1)}>Back</Button>}
+      {totalsBar}
+      {step < 3 ? <Button class="!h-11 !px-6" onClick={next}>Next</Button>
+        : <Button class="!h-11 !px-5" disabled={!edit && !changed.length} onClick={() => { if (bad.length) setTried(true); save(); }}>{edit ? "Save correction" : "Save visit"}</Button>}
+    </div>
+  </div>;
+}
+
+/** Compact product row for one visit step: photo, name, what matters now, then the number boxes. */
+function Row({ l, meta, err, set, children }: { l: Line; meta: string; err?: string; set: (x: Partial<Line>) => void; children: ComponentChildren }) {
+  const noPrice = !(l.mrp > 0), noName = !l.name.trim();
+  const [ed, setEd] = useState(noPrice || noName);
+  return <div class="flex flex-col gap-2 p-2.5 rounded-2xl bg-c0 shadow-sm">
+    <div class="flex items-center gap-3">
+      <Thumb src={l.photo} name={l.name} size={44} />
+      <span class="flex-1 min-w-0"><b class={`block truncate text-[15px] ${noName ? "text-red" : ""}`}>{l.name || "No name yet"}</b>
+        <span class="t-meta num block">{meta}{noPrice && <b class="text-red"> · no price</b>}{!l.photo && " · no photo"}</span>
+        <button type="button" aria-expanded={ed} onClick={() => setEd(!ed)} class="!min-h-0 h-8 -my-1 text-[13px] font-medium text-c3 underline cursor-pointer">{ed ? "Done editing" : "Edit name, price, photo"}</button>
+        {err && <span class="block text-red text-[12px]">{err}</span>}</span>
+      <div class="flex gap-2 shrink-0">{children}</div>
+    </div>
+    {ed && <div class="flex items-start gap-3 pt-2 border-t border-line">
+      <PhotoSlot src={l.photo} name={l.name} on={(photo) => set({ photo })} />
+      <div class="flex-1 min-w-0 flex flex-col gap-1.5">
+        <input class={inputCls + " !h-10 !text-[15px] font-semibold"} placeholder="Product name" value={l.name} onInput={(e) => set({ name: e.currentTarget.value })} />
+        <label class="flex items-center gap-1 text-c3 text-[13px]">MRP ₹<input class={inputCls + " !h-10 !w-28 num !text-[15px]"} inputMode="decimal" placeholder="0" value={l.mrp || ""} onFocus={(e) => e.currentTarget.select()} onInput={(e) => set({ mrp: Math.max(0, Number(e.currentTarget.value) || 0) })} /></label>
+      </div>
+    </div>}
   </div>;
 }
 
