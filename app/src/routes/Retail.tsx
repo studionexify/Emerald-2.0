@@ -520,7 +520,7 @@ async function pageImages(pics: (string | null)[], k = 5) {
     setFont: (_f, st) => { bold = st === "bold"; }, setFontSize: (n) => { size = n; }, setLineWidth: (w) => { lw = w; },
     setTextColor: (...x) => { ink = col(...x); }, setFillColor: (...x) => { fill = col(...x); }, setDrawColor: (...x) => { stroke = col(...x); },
     text: (t, x, y, o) => { font(); c.fillStyle = ink; c.textAlign = o?.align ?? "left"; c.textBaseline = "alphabetic"; (Array.isArray(t) ? t : [t]).forEach((l, i) => c.fillText(l, x * k, (y + i * size * 0.3528 * 1.15) * k)); },
-    rect: (x, y, w, h) => { c.fillStyle = fill; c.fillRect(x * k, y * k, w * k, h * k); },
+    rect: (x, y, w, h, st) => { if (st === "S") { c.strokeStyle = stroke; c.lineWidth = lw * k; c.strokeRect(x * k, y * k, w * k, h * k); } else { c.fillStyle = fill; c.fillRect(x * k, y * k, w * k, h * k); } },
     roundedRect: (x, y, w, h, r) => { c.fillStyle = fill; c.beginPath(); c.roundRect(x * k, y * k, w * k, h * k, r * k); c.fill(); },
     line: (x1, y1, x2, y2) => { c.strokeStyle = stroke; c.lineWidth = lw * k; c.beginPath(); c.moveTo(x1 * k, y1 * k); c.lineTo(x2 * k, y2 * k); c.stroke(); },
     addImage: (src, _f, x, y, w, h) => { const i = imgs.get(src); if (i?.naturalWidth) c.drawImage(i, x * k, y * k, w * k, h * k); },
@@ -584,11 +584,17 @@ function drawReport(pdf: Doc, s: RtShop, v: RtVisit, pics: (string | null)[]) {
   pdf.setFillColor(232, 232, 228); pdf.rect(L, y, R - L, 10, "F"); pdf.setFont("helvetica", "bold"); pdf.setFontSize(9);
   cell("Total", 2, y + 6.5); [t.was, t.dmg, t.back, t.sold, t.left, t.add, t.now].forEach((n, k) => cell(String(n), 4 + k, y + 6.5)); cell(rs(t.val), 11, y + 6.5);
   pdf.setLineWidth(0.4); pdf.line(L, y, R, y); pdf.setLineWidth(0.2); y += 17;
-  if (y > 236) { pdf.addPage(); y = 20; }
+  if (y > 172) { pdf.addPage(); y = 20; }
   pdf.setFontSize(10);
   const facts: [string, string][] = [["Sold since last visit", `${t.sold} pcs · ${rs(soldValue(v))}`], ["Broken (back to us)", `${t.dmg} pcs`], ["Taken back by us", `${t.back} pcs`], ["New pieces given", `${t.add} pcs · ${rs(addValue(v))}`], ["With the shop as of this date", `${t.now} pcs · ${rs(t.val)}`]];
   facts.forEach(([k, val], i) => { pdf.setFont("helvetica", i === facts.length - 1 ? "bold" : "normal"); pdf.text(k, L, y); pdf.text(val, L + 100, y, { align: "right" }); y += 6; });
-  const sy = y + 16; pdf.line(L, sy, L + 70, sy); pdf.line(R - 70, sy, R, sy); pdf.setFont("helvetica", "normal"); pdf.setFontSize(9);
+  y += 2; const nh = 40; pdf.setDrawColor(150); pdf.setLineWidth(0.3); pdf.rect(L, y, R - L, nh, "S");
+  pdf.setFont("helvetica", "bold"); pdf.setFontSize(9); pdf.text("Notes from the shop", L + 3, y + 6); pdf.setFont("helvetica", "normal"); pdf.setFontSize(7.5); pdf.setTextColor(110);
+  pdf.text("Damaged or missing pieces, designs wanted, price questions, anything else", L + 38, y + 6); pdf.setTextColor(0);
+  pdf.setDrawColor(210); pdf.setLineWidth(0.2); for (let ly = y + 15; ly < y + nh - 2; ly += 8) pdf.line(L + 3, ly, R - 3, ly); pdf.setDrawColor(0);
+  if (v.note) { pdf.setFontSize(9); pdf.text(pdf.splitTextToSize(v.note, R - L - 8).slice(0, 1), L + 4, y + 14); }
+  y += nh + 6; pdf.setFontSize(8); pdf.setTextColor(90); pdf.text("Shop: by signing, you confirm the counts above and that the new pieces were received in good condition.", L, y); pdf.setTextColor(0);
+  const sy = y + 18; pdf.line(L, sy, L + 70, sy); pdf.line(R - 70, sy, R, sy); pdf.setFont("helvetica", "normal"); pdf.setFontSize(9);
   pdf.text(`For ${b.name || "Studio Nexify"}`, L, sy + 5); pdf.text(`For ${s.name} (sign & stamp)`, R - 70, sy + 5);
   const n = pdf.getNumberOfPages();
   for (let i = 1; i <= n; i++) { pdf.setPage(i); pdf.setFontSize(8); pdf.setTextColor(110);
