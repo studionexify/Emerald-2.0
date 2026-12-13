@@ -1,13 +1,13 @@
 /* Shop Retail: shops that hold our products on sale-or-return. One screen: pick the shop, its products are lines;
    type what is on the shelf, broken, taken back and new. Sold and money are worked out. Built for phone and tablet. */
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { bizSig } from "../data/biz";
 import { can, inr, shortDate, shrinkImage, today, uid } from "../data";
 import {
   gstinOk, newShop, rtLogSig, ourShare, OUR_STATE, priceIn, putProduct, putShop, rtProduct, rtShopsSig, saveVisit, shelfPieces, shelfValue, shopProducts, soldOf, soldValue, addValue, toCollect, totals, withPrice,
   type RtReg, type RtRow, type RtShop, type RtVisit,
 } from "../data/retail";
-import { ask, Button, Empty, Field, inputCls, KV, Page, Section, Sheet, SubTabs } from "../ui";
+import { ask, Button, Empty, Field, inputCls, KV, Page, Section, Sheet } from "../ui";
 import { Lightbox } from "../ui/media";
 
 const ST = ["Shop to check", "Shop said OK", "Slip signed"];
@@ -34,14 +34,15 @@ export default function Retail() {
   const shops = rtShopsSig.value.filter((x) => (x.name + " " + x.area).toLowerCase().includes(q.toLowerCase())).sort((a, b) => a.name.localeCompare(b.name));
   const sheet = edit && <ProfileSheet s={edit} close={(saved) => { setEdit(null); if (saved) { dirty = false; setId(saved.id); } }} />;
   if (s) return <Page title={s.name} sub={[s.area, `shop keeps ${s.margin}%`, s.phone].filter(Boolean).join(" · ")}
-    actions={<><Button variant="ghost" onClick={back}>‹ All shops</Button>{write && <Button variant="outline" onClick={() => setEdit(s)}>Edit shop</Button>}</>}>
+    actions={write && <Button variant="outline" onClick={() => setEdit(s)}>Edit shop</Button>}>
+    <button type="button" onClick={back} class="self-start -ml-2 flex items-center gap-1 h-12 pl-2 pr-4 rounded-full text-[15px] font-medium cursor-pointer hover:bg-c1 active:bg-c1"><span aria-hidden="true" class="text-[22px] leading-none">←</span>All shops</button>
     <ShopView key={s.id} s={s} write={write} />{sheet}</Page>;
   return (
     <Page title="Shop Retail" sub="Tap a shop to update its stock." actions={write && <Button onClick={() => setEdit(newShop())}>+ Add shop</Button>}>
       {rtShopsSig.value.length > 6 && <input type="search" class={inputCls + " !h-12 !text-[15px]"} placeholder="Search shops" value={q} onInput={(e) => setQ(e.currentTarget.value)} />}
       {!rtShopsSig.value.length ? <Empty title="No shops yet" action={write && <Button onClick={() => setEdit(newShop())}>+ Add shop</Button>} />
         : <div class="grid md:grid-cols-2 gap-2">{shops.map((x) => { const due = toCollect(x); return (
-          <button key={x.id} type="button" onClick={() => setId(x.id)} class="flex items-center gap-3 p-3 min-h-20 rounded-2xl border border-line bg-c0 text-left cursor-pointer">
+          <button key={x.id} type="button" onClick={() => setId(x.id)} class="flex items-center gap-3 p-3 min-h-20 rounded-2xl bg-c0 shadow-sm text-left cursor-pointer transition active:scale-[.99] active:bg-c1 hover:shadow-md">
             <Thumb src={x.logo} name={x.name} size={52} zoom={false} />
             <span class="flex-1 min-w-0"><b class="block truncate text-[16px]">{x.name}</b><span class="t-meta block truncate">{x.area}</span>
               <span class="t-meta num">{shelfPieces(x)} pcs on shelf · {inr(shelfValue(x))}</span></span>
@@ -64,7 +65,7 @@ function ShopView({ s, write }: { s: RtShop; write: boolean }) {
       <Tile label="Broken · taken back" value={`${t.dmg} · ${t.back}`} />
       <Tile label="To collect" value={inr(Math.max(0, due))} />
     </div>
-    <SubTabs value={tab} onChange={setTab} items={[["stock", "Stock"], ["visits", "Visits"], ["money", "Money"], ["log", "Shop activity"]]} />
+    <Segmented value={tab} on={setTab} items={[["stock", "Stock"], ["visits", "Visits"], ["money", "Money"], ["log", "Activity"]]} />
     {tab === "stock" && (write ? <StockLines s={s} /> : <ReadStock s={s} />)}
     {tab === "visits" && (s.visits.length ? s.visits.map((v, i) => <VisitCard key={v.id} s={s} v={v} write={write} latest={i === 0} onEdit={() => setFix(v)} />) : <Empty title="No visits yet" />)}
     {tab === "money" && <Money s={s} write={write} onPay={() => setPay(true)} />}
@@ -72,6 +73,21 @@ function ShopView({ s, write }: { s: RtShop; write: boolean }) {
     {fix && <Sheet full onClose={() => setFix(null)} title={`Correct visit · ${shortDate(fix.d)}`}><StockLines s={s} edit={fix} done={() => { setFix(null); setTab("visits"); }} /></Sheet>}
     {pay && <PaySheet s={s} close={() => setPay(false)} />}
   </>;
+}
+
+/** Material 3 segmented buttons: every view visible, one tap, 48px high. */
+function Segmented<T extends string>({ value, on, items }: { value: T; on: (v: T) => void; items: [T, string][] }) {
+  return <div role="tablist" class="grid rounded-full border border-line overflow-hidden" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
+    {items.map(([k, l], i) => <button key={k} type="button" role="tab" aria-selected={k === value} onClick={() => on(k)}
+      class={`h-12 px-1 text-[14px] font-medium truncate cursor-pointer ${i ? "border-l border-line" : ""} ${k === value ? "bg-acc text-on-acc font-semibold" : "text-c4 active:bg-c1"}`}>{k === value ? "✓ " : ""}{l}</button>)}
+  </div>;
+}
+
+/** Material 3 snackbar: short confirmation above the bottom bar, gone after 4 s. */
+function Snackbar({ text, close }: { text: string; close: () => void }) {
+  useEffect(() => { const t = setTimeout(close, 4000); return () => clearTimeout(t); }, [text]);
+  return <div role="status" class="fixed z-50 left-3 right-3 md:left-auto md:right-6 md:w-96 bottom-[calc(9rem+env(safe-area-inset-bottom))] md:bottom-6 flex items-center gap-3 px-4 py-3 rounded-xl bg-c4 text-c0 shadow-lg text-[14px]">
+    <span class="flex-1">{text}</span><button type="button" class="font-semibold underline cursor-pointer" onClick={close}>OK</button></div>;
 }
 
 const Tile = ({ label, value, sub }: { label: string; value: string; sub?: string }) =>
@@ -133,10 +149,10 @@ function StockLines({ s, edit, done }: { s: RtShop; edit?: RtVisit; done?: () =>
       <Button class="!h-12 shrink-0 ml-auto" onClick={addLine}>+ Add product</Button>
     </div>
     {!lines.length && <Empty title="No products in this shop yet" action={<Button onClick={addLine}>+ Add first product</Button>} />}
-    {shown.length > 0 && <div class="listbox flex flex-col">{shown.map((l) => <LineRow key={l.p} l={l} set={(x) => set(l.p, x)}
+    {shown.length > 0 && <div class="flex flex-col gap-2">{shown.map((l) => <LineRow key={l.p} l={l} set={(x) => set(l.p, x)}
       err={changed.includes(l) && (tried || lineErr(l).startsWith("Only")) ? lineErr(l) : ""} drop={l.fresh ? () => setLines((ls) => ls.filter((x) => x.p !== l.p)) : undefined} />)}</div>}
     {lines.length > 0 && <button type="button" onClick={addLine} class="h-14 rounded-xl border-2 border-dashed border-line text-c3 font-medium cursor-pointer">+ Add another product</button>}
-    {msg && <p class="text-[13px] font-medium px-1" role="status">{msg}</p>}
+    {msg && <Snackbar text={msg} close={() => setMsg("")} />}
     {(changed.length > 0 || edit) && <div class="sticky bottom-0 z-10 px-3 py-2 rounded-xl border border-line bg-c0/95 backdrop-blur flex flex-wrap items-center gap-x-4 gap-y-1">
       <span class="t-meta num flex-1 min-w-0">Sold <b>{sold}</b> · {inr(soldRs)} · Broken <b>{broken}</b> · Back <b>{back}</b> · New <b>{added}</b>
         {tried && bad.length > 0 && <span class="block text-red">{bad.length} line{bad.length > 1 ? "s need" : " needs"} fixing</span>}</span>
@@ -151,7 +167,7 @@ function LineRow({ l, set, err, drop }: { l: Line; set: (x: Partial<Line>) => vo
     <span class="text-[11px] font-medium text-c3 truncate">{label}</span>
     <input class={inputCls + " !h-12 !px-1 text-center !text-[18px] num"} inputMode="numeric" placeholder="0" aria-label={`${label}: ${l.name || "new product"}`}
       value={zero || l[k] ? l[k] : ""} onFocus={(e) => e.currentTarget.select()} onInput={(e) => set({ [k]: num(e.currentTarget.value) })} /></label>;
-  return <div class="flex flex-col md:flex-row md:flex-wrap md:items-end gap-3 p-3 border-t border-line first:border-0">
+  return <div class="flex flex-col md:flex-row md:flex-wrap md:items-end gap-3 p-3 rounded-2xl bg-c0 shadow-sm">
     <div class="flex items-start gap-3 md:w-[44%] min-w-0">
       <PhotoSlot src={l.photo} name={l.name} on={(photo) => set({ photo })} />
       <div class="flex-1 min-w-0 flex flex-col gap-1.5">
