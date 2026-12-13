@@ -271,3 +271,13 @@ if (!doneRt && !rtShopsSig.value.length) {
   saveVisit(shops[0], a.map((p, i) => ({ p, was: 0, left: 0, dmg: 0, back: 0, add: [6, 10, 25][i] })), d(-30));
   saveVisit(shops[1], b.map((p, i) => ({ p, was: 0, left: 0, dmg: 0, back: 0, add: [8, 12][i] })), d(-20));
 }
+
+/* Artifact opens straight into the app: no owner setup or sign-in page; a sign-out signs straight back in. */
+import { effect } from "@preact/signals";
+import { createOwner, me, sessionSig, usersSig } from "./auth";
+effect(() => {
+  if (me.value) return;
+  const u = usersSig.value.find((x) => x.active && x.role === "owner");
+  if (u) sessionSig.value = { userId: u.id, at: Date.now() };
+  else createOwner("Studio owner", "owner@demo.local", "demo-owner", "demo-owner");
+});
