@@ -35,7 +35,7 @@ export default function Retail() {
   const go = (v: string) => { dirty = false; setId(v); try { localStorage.setItem(LAST, v); } catch { /* private mode: not remembered */ } };
   const pick = async (v: string) => { if (v !== s?.id && (!dirty || (await ask("Leave without saving the stock you typed?", { ok: "Leave" })))) go(v); };
   return (
-    <Page title="Shop Retail" sub="Pick a shop, type the stock, save. Sold and money are worked out.">
+    <Page title="Shop Retail" sub="At each visit: take out broken and taken-back pieces, count the good pieces on the shelf, add new ones. Sold and money are worked out.">
       <div class="flex gap-2 overflow-x-auto hide-scroll -mx-1 px-1 py-0.5">
         {shops.map((x) => <button key={x.id} type="button" onClick={() => pick(x.id)} aria-pressed={x.id === s?.id}
           class={`shrink-0 flex items-center gap-2 h-12 pl-1.5 pr-4 rounded-full border cursor-pointer text-[14px] ${x.id === s?.id ? "bg-acc text-on-acc border-transparent font-semibold" : "border-line bg-c0 text-c4"}`}>
@@ -87,7 +87,8 @@ function ReadStock({ s }: { s: RtShop }) {
 }
 
 /** One product line. `was` = on the shelf after the last visit; `left` = good pieces staying; sold = was − left − broken − taken back. */
-type Line = Omit<RtRow, "mrp"> & { mrp: number; name: string; photo?: string; fresh?: boolean };
+/** `typed`: the shelf count was typed; until then it follows was − broken − taken back (they are removed before counting). */
+type Line = Omit<RtRow, "mrp"> & { mrp: number; name: string; photo?: string; fresh?: boolean; typed?: boolean };
 const lineOf = (s: RtShop, r: Omit<RtRow, "mrp"> & { mrp?: number }): Line => { const p = rtProduct(r.p); return { ...r, mrp: r.mrp ?? priceIn(s, r.p), name: p?.name ?? "", photo: p?.photo }; };
 const counted = (l: Line) => l.left !== l.was || l.dmg > 0 || l.back > 0 || l.add > 0;
 const lineErr = (l: Line) => l.left + l.dmg + l.back > l.was ? `Only ${l.was} were on the shelf` : !l.name.trim() ? "Type the product name" : !(l.mrp > 0) ? "Type the MRP" : "";
@@ -95,12 +96,12 @@ const lineErr = (l: Line) => l.left + l.dmg + l.back > l.was ? `Only ${l.was} we
 /** The single stock screen: every product of this shop as a line; new products are added as lines too.
     With `edit`, corrects that visit (the shop has to check it again). */
 function StockLines({ s, edit, done }: { s: RtShop; edit?: RtVisit; done?: () => void }) {
-  const init = (x: RtShop): Line[] => edit ? edit.rows.map((r) => lineOf(x, r)).sort((a, b) => a.name.localeCompare(b.name))
+  const init = (x: RtShop): Line[] => edit ? edit.rows.map((r) => ({ ...lineOf(x, r), typed: true })).sort((a, b) => a.name.localeCompare(b.name))
     : shopProducts(x).filter((p) => !p.off || x.shelf[p.id]).map((p) => lineOf(x, { p: p.id, was: x.shelf[p.id] ?? 0, left: x.shelf[p.id] ?? 0, dmg: 0, back: 0, add: 0 }))
       .sort((a, b) => (b.was ? 1 : 0) - (a.was ? 1 : 0) || a.name.localeCompare(b.name));
   const [lines, setLines] = useState<Line[]>(() => init(s));
   const [q, setQ] = useState(""), [tried, setTried] = useState(false), [msg, setMsg] = useState("");
-  const set = (p: string, x: Partial<Line>) => { setMsg(""); setLines((ls) => ls.map((l) => (l.p === p ? { ...l, ...x } : l))); };
+  const set = (p: string, x: Partial<Line>) => { setMsg(""); setLines((ls) => ls.map((l) => { if (l.p !== p) return l; const n = { ...l, ...x }; if ("left" in x) n.typed = true; else if (!n.typed && ("dmg" in x || "back" in x)) n.left = Math.max(0, n.was - n.dmg - n.back); return n; })); };
   const prodChanged = (l: Line) => { const p = rtProduct(l.p); return !p || p.name !== l.name.trim() || p.photo !== l.photo || priceIn(s, l.p) !== l.mrp; };
   // a new line left blank is ignored
   const live = lines.filter((l) => !(l.fresh && !l.name.trim() && !l.photo && !counted(l)));
@@ -162,7 +163,7 @@ function LineRow({ l, set, err, drop }: { l: Line; set: (x: Partial<Line>) => vo
         </div>
       </div>
     </div>
-    {l.was ? <div class="grid grid-cols-4 gap-2 flex-1">{n("On shelf", "left", true)}{n("Broken", "dmg")}{n("Taken back", "back")}{n("+ New", "add")}</div>
+    {l.was ? <div class="grid grid-cols-4 gap-2 flex-1">{n("1. Broken", "dmg")}{n("2. Taken back", "back")}{n("3. On shelf", "left", true)}{n("4. + New", "add")}</div>
       : <div class="grid grid-cols-4 gap-2 flex-1">{n("Put on shelf", "add")}<span class="col-span-3 self-center t-meta">Pieces you leave in the shop now.</span></div>}
     {err && <p class="text-red text-[12px] md:basis-full">{err}</p>}
   </div>;
