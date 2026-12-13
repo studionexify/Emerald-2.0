@@ -13,8 +13,7 @@ import { Lightbox } from "../ui/media";
 const ST = ["Shop to check", "Shop said OK", "Slip signed"];
 const byName = (a: string, b: string) => (rtProduct(a)?.name ?? "").localeCompare(rtProduct(b)?.name ?? "");
 const num = (v: string) => Math.max(0, Math.floor(Number(v) || 0));
-const LAST = "emerald:retailShop";
-/** Unsaved stock lines on screen: switching shop asks first. */
+/** Unsaved stock lines on screen: going back to the shop list asks first. */
 let dirty = false;
 
 /** Photo tap → full screen. `zoom={false}` inside a row that is itself a button. */
@@ -27,37 +26,38 @@ function Thumb({ src, name, size = 40, zoom = true }: { src?: string; name: stri
 }
 
 export default function Retail() {
-  const shops = [...rtShopsSig.value].sort((a, b) => a.name.localeCompare(b.name));
-  const [id, setId] = useState(() => { try { return localStorage.getItem(LAST) ?? ""; } catch { return ""; } });
+  const [id, setId] = useState(""), [q, setQ] = useState("");
   const [edit, setEdit] = useState<RtShop | null>(null);
   const write = can("retail", "full");
-  const s = shops.find((x) => x.id === id) ?? shops[0];
-  const go = (v: string) => { dirty = false; setId(v); try { localStorage.setItem(LAST, v); } catch { /* private mode: not remembered */ } };
-  const pick = async (v: string) => { if (v !== s?.id && (!dirty || (await ask("Leave without saving the stock you typed?", { ok: "Leave" })))) go(v); };
+  const s = rtShopsSig.value.find((x) => x.id === id);
+  const back = async () => { if (!dirty || (await ask("Leave without saving the stock you typed?", { ok: "Leave" }))) { dirty = false; setId(""); } };
+  const shops = rtShopsSig.value.filter((x) => (x.name + " " + x.area).toLowerCase().includes(q.toLowerCase())).sort((a, b) => a.name.localeCompare(b.name));
+  const sheet = edit && <ProfileSheet s={edit} close={(saved) => { setEdit(null); if (saved) { dirty = false; setId(saved.id); } }} />;
+  if (s) return <Page title={s.name} sub={[s.area, `shop keeps ${s.margin}%`, s.phone].filter(Boolean).join(" · ")}
+    actions={<><Button variant="ghost" onClick={back}>‹ All shops</Button>{write && <Button variant="outline" onClick={() => setEdit(s)}>Edit shop</Button>}</>}>
+    <ShopView key={s.id} s={s} write={write} />{sheet}</Page>;
   return (
-    <Page title="Shop Retail" sub="At each visit: take out broken and taken-back pieces, count the good pieces on the shelf, add new ones. Sold and money are worked out.">
-      <div class="flex gap-2 overflow-x-auto hide-scroll -mx-1 px-1 py-0.5">
-        {shops.map((x) => <button key={x.id} type="button" onClick={() => pick(x.id)} aria-pressed={x.id === s?.id}
-          class={`shrink-0 flex items-center gap-2 h-12 pl-1.5 pr-4 rounded-full border cursor-pointer text-[14px] ${x.id === s?.id ? "bg-acc text-on-acc border-transparent font-semibold" : "border-line bg-c0 text-c4"}`}>
-          <Thumb src={x.logo} name={x.name} size={36} zoom={false} /><span class="whitespace-nowrap">{x.name}</span></button>)}
-        {write && <button type="button" onClick={() => setEdit(newShop())} class="shrink-0 h-12 px-4 rounded-full border border-dashed border-line text-c3 font-medium cursor-pointer whitespace-nowrap">+ Add shop</button>}
-      </div>
-      {s ? <ShopView key={s.id} s={s} write={write} onEdit={() => setEdit(s)} />
-        : <Empty title="No shops yet" action={write && <Button onClick={() => setEdit(newShop())}>Add shop</Button>} />}
-      {edit && <ProfileSheet s={edit} close={(saved) => { setEdit(null); if (saved) go(saved.id); }} />}
+    <Page title="Shop Retail" sub="Tap a shop to update its stock." actions={write && <Button onClick={() => setEdit(newShop())}>+ Add shop</Button>}>
+      {rtShopsSig.value.length > 6 && <input type="search" class={inputCls + " !h-12 !text-[15px]"} placeholder="Search shops" value={q} onInput={(e) => setQ(e.currentTarget.value)} />}
+      {!rtShopsSig.value.length ? <Empty title="No shops yet" action={write && <Button onClick={() => setEdit(newShop())}>+ Add shop</Button>} />
+        : <div class="grid md:grid-cols-2 gap-2">{shops.map((x) => { const due = toCollect(x); return (
+          <button key={x.id} type="button" onClick={() => setId(x.id)} class="flex items-center gap-3 p-3 min-h-20 rounded-2xl border border-line bg-c0 text-left cursor-pointer">
+            <Thumb src={x.logo} name={x.name} size={52} zoom={false} />
+            <span class="flex-1 min-w-0"><b class="block truncate text-[16px]">{x.name}</b><span class="t-meta block truncate">{x.area}</span>
+              <span class="t-meta num">{shelfPieces(x)} pcs on shelf · {inr(shelfValue(x))}</span></span>
+            {due > 0.5 && <span class="text-right shrink-0"><span class="t-meta block">To collect</span><b class="num">{inr(due)}</b></span>}
+            <span aria-hidden="true" class="text-c3 text-[20px]">›</span>
+          </button>); })}</div>}
+      {sheet}
     </Page>
   );
 }
 
-function ShopView({ s, write, onEdit }: { s: RtShop; write: boolean; onEdit: () => void }) {
+function ShopView({ s, write }: { s: RtShop; write: boolean }) {
   const [tab, setTab] = useState<"stock" | "visits" | "money" | "log">("stock");
   const [fix, setFix] = useState<RtVisit | null>(null), [pay, setPay] = useState(false);
   const t = totals(s), due = toCollect(s);
   return <>
-    <div class="flex items-start gap-3">
-      <div class="flex-1 min-w-0"><b class="text-[17px] block truncate">{s.name}</b><span class="t-meta">{[s.area, `shop keeps ${s.margin}%`, s.phone].filter(Boolean).join(" · ")}</span></div>
-      {write && <Button variant="outline" onClick={onEdit}>Edit shop</Button>}
-    </div>
     <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
       <Tile label="On shelf" value={`${shelfPieces(s)} pcs`} sub={inr(shelfValue(s))} />
       <Tile label="Sold so far" value={`${t.sold} pcs`} />
