@@ -6,8 +6,7 @@
  */
 import { signal } from "@preact/signals";
 import { useEffect, useState } from "preact/hooks";
-import { localGet, persisted, snapshot, today, uid } from "./store";
-import { saveBlob } from "../routes/quotation/pdf-lazy";
+import { localGet, persisted, uid } from "./store";
 
 export type Media = { id: string; drive: string; mime: string };
 /** id → Drive file id. Synced, a few dozen bytes per file. */
@@ -104,7 +103,5 @@ export function useMedia(v?: string): string {
 }
 export const mediaMime = (v?: string) => (!v ? "" : isRef(v) ? (queue.value[v.slice(2)]?.mime ?? mediaSig.value.find((m) => m.id === v.slice(2))?.mime ?? "") : v.slice(5, v.indexOf(";")));
 
-/** Downloads everything this tab holds, including edits the device could not save and photos not yet uploaded. */
-export function exportBackup() {
-  saveBlob(new Blob([JSON.stringify({ at: new Date().toISOString(), data: snapshot(), photos: queue.value })], { type: "application/json" }), `emerald-backup-${today()}.json`);
-}
+/** Photos still waiting to upload, for the backup file. */
+export const pendingPhotos = () => queue.value;
