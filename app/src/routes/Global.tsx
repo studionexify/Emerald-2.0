@@ -8,7 +8,7 @@ import { SETTINGS_TABS } from "../nav";
 import { booksModeSig, canSwitchMode, MODE_LABEL, type BooksMode } from "../data/mode";
 import { ask, askText, KV, Pick, Button, Card, Empty, Field, Icon, inputCls, Page, Section, Status, Table, Disclosure, Waterfall } from "../ui";
 import { Actions, Inspect, useRecord, type FDef } from "../ui/record";
-import { exportBackup, itemsSig, tasksSig, binSig, restoreBin, purgeBin, canRestore, teamNames, today, uid, log, type Task, type Log, type Binned, attention, batchesSig, can, changePassword, isLastOwner, logsSig, MATRIX, me, packSig, resetAll, resetPassword, ROLE_LABEL, saveUser, shortDate, spoolsSig, usersSig, type Role, type User } from "../data";
+import { itemsSig, tasksSig, binSig, restoreBin, purgeBin, canRestore, teamNames, today, uid, log, type Task, type Log, type Binned, attention, batchesSig, can, changePassword, isLastOwner, logsSig, MATRIX, me, packSig, resetAll, resetPassword, ROLE_LABEL, saveUser, shortDate, spoolsSig, usersSig, type Role, type User } from "../data";
 
 const tFields: FDef<Task>[] = [
   { k: "title", label: "Task", wide: true }, { k: "due", label: "Due", type: "date" },
@@ -408,7 +408,7 @@ export function SettingsPage() {
   const pane = (id: string) => {
     const x = PANELS.find((q) => q.id === id)!;
     const body = id === "account" ? <AccountBody /> : id === "books" ? <BooksModeCard /> : id === "cloud" ? <CloudCard /> : id === "team" ? <UsersBody /> : id === "business" ? <BusinessBody /> : id === "rates" ? <RatesEditor /> : id === "integrations" ? <IntegrationsBody /> :
-      <Card class="flex flex-wrap items-center justify-between gap-2"><span class="text-sm">Prototype data is saved on this device.</span><span class="flex gap-2"><Button variant="outline" onClick={exportBackup}>Export backup</Button><Button variant="outline" onClick={() => ask("Erase all local data and reload the sample data?").then((ok) => ok && resetAll())}>Reset sample data</Button></span></Card>;
+      <Card class="flex flex-wrap items-center justify-between gap-2"><span class="text-sm">Prototype data is saved on this device.</span><span class="flex gap-2"><Button variant="outline" onClick={() => import("../data/backup").then((b) => b.exportBackup())}>Export backup</Button><Button variant="outline" onClick={() => ask("Erase all local data and reload the sample data?").then((ok) => ok && resetAll())}>Reset sample data</Button></span></Card>;
     return <Panel key={id} id={id} icon={x.icon} title={x.label} note={x.note} action={id === "cloud" ? <CloudStatus /> : undefined}>{body}</Panel>;
   };
   const small = panels.filter((x) => ["account", "books", "cloud"].includes(x.id)), big = panels.filter((x) => !["account", "books", "cloud"].includes(x.id));
