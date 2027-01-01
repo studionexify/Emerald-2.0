@@ -1,7 +1,7 @@
 /** The one window every form, record and editor opens in, plus the small yes/no question. */
 import type { ComponentChildren } from "preact";
 import { signal } from "@preact/signals";
-import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef } from "preact/hooks";
 import { Icon } from "./icon";
 
 /** True below 768px. Shared by every adaptive component so layout and sheet logic never disagree. */
@@ -31,6 +31,16 @@ const syncBack = () => setTimeout(() => { try {
   if (stack.length && !armed) { at = location.hash; history.pushState({ win: 1 }, ""); } else if (!stack.length && armed) history.back();
 } catch { /* a sandboxed frame without history */ } }, 40);
 if (typeof window !== "undefined") addEventListener("popstate", () => { if (stack.length && !history.state?.win && location.hash === at) { stack[stack.length - 1].close(); syncBack(); } });
+
+/** A phone menu: the Back button and Escape close it, as they do a window. */
+export function useBack(open: boolean, close: () => void) {
+  useEffect(() => {
+    if (!open) return;
+    const me = { close }, k = (e: KeyboardEvent) => e.key === "Escape" && close();
+    stack.push(me); syncBack(); addEventListener("keydown", k);
+    return () => { stack.splice(stack.indexOf(me), 1); syncBack(); removeEventListener("keydown", k); };
+  }, [open]);
+}
 
 /** Close a window; when something was typed in it that is not saved yet, ask first. */
 export function leaveTyped(win: HTMLElement | null, close: () => void) {
@@ -127,21 +137,3 @@ export function AskHost() {
     </div>
   );
 }
-
-/* ── Filter & Sort: phone collapses a toolbar into one trigger that opens a window. ── */
-export function FilterSheet({ children, label = "Filter & sort", compact }: { children: ComponentChildren; label?: string; /** small pill for the page title row */ compact?: boolean }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      {compact
-        ? <button onClick={() => setOpen(true)} aria-label={label} class="shrink-0 w-10 h-10 my-1 rounded-lg border border-line bg-c0 text-c4 grid place-items-center cursor-pointer"><Icon name="filter" size={18} /></button>
-        : <button onClick={() => setOpen(true)} class="h-11 w-full px-3 rounded-lg border border-line bg-c0 text-c4 text-body font-semibold inline-flex items-center justify-center gap-2 cursor-pointer">
-          <Icon name="rows" size={15} /> {label}
-        </button>}
-      <Sheet open={open} onClose={() => setOpen(false)} title={label} footer={<button onClick={() => setOpen(false)} class="rounded-lg bg-acc text-on-acc text-head font-semibold cursor-pointer">Done</button>}>
-        <div class="flex flex-col items-stretch gap-3 pt-1 [&_select]:w-full [&_label]:w-full [&_label]:block">{children}</div>
-      </Sheet>
-    </>
-  );
-}
-

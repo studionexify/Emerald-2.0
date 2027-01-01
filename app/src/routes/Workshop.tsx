@@ -209,7 +209,7 @@ function SpoolCard({ list }: { list: Spool[]; open: (s: Spool) => void }) {
     <div class="flex items-center gap-2.5 -mx-3 -mt-2.5 px-3 py-2.5 rounded-t-[var(--radius-card)]" style={{ background: hex, color: lightHex(hex) ? "#1a1a1a" : "#fff" }}>
       <span class="w-9 h-5 rounded-md border border-current/30 shrink-0" style={{ background: hex }} />
       <div class="min-w-0 flex-1"><div class="font-semibold text-body leading-tight truncate">{h.colour || h.material}</div><div class="text-meta opacity-75 truncate">{h.brand || "—"}</div></div>
-      {isOwner() ? <button class="text-meta font-bold px-1.5 py-0.5 !min-h-0 rounded-md bg-c0 cursor-pointer" style={{ color: mc, outline: hexOpen ? "2px solid var(--acc)" : undefined }} onClick={() => setHexOpen(!hexOpen)} title="Edit colour for this card">{h.material}</button>
+      {isOwner() ? <button class="text-meta font-bold px-1.5 py-0.5 !min-h-0 max-md:!min-h-10 max-md:min-w-10 max-md:px-2 rounded-md bg-c0 cursor-pointer" style={{ color: mc, outline: hexOpen ? "2px solid var(--acc)" : undefined }} onClick={() => setHexOpen(!hexOpen)} title="Edit colour for this card">{h.material}</button>
         : <span class="text-meta font-bold px-1.5 py-0.5 rounded-md bg-c0" style={{ color: mc }}>{h.material}</span>}
     </div>
     {hexOpen && <CardEdit list={list} hex={hex} done={() => setHexOpen(false)} />}

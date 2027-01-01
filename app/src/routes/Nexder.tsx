@@ -165,7 +165,7 @@ export default function Nexder() {
   return (
     <Page title="Nexder" tabs={WORKSHOP_TABS} sub="Designs, photos and files. Photos and files are kept in Google Drive; Emerald shows small copies."
       actions={<>
-        {designs.length > 0 && (mode === "off" ? <Button variant="outline" onClick={() => { setMode("pick"); setPanel(null); }}>Select</Button> : <Button variant="outline" onClick={stopSelect}>Cancel selection</Button>)}
+        {designs.length > 0 && (mode === "off" ? <Button variant="outline" icon="check" onClick={() => { setMode("pick"); setPanel(null); }}>Select</Button> : <Button variant="outline" icon="close" onClick={stopSelect}>Cancel selection</Button>)}
         {(writable || sorted.length > 0 || (nexderReady && designs.length > 0)) && <Pop label="More" icon="more" menu>
           {writable && <button type="button" class={menuItem} onClick={() => setDlg("manage")}><Icon name="folder" size={14} /> Categories</button>}
           {sorted.length > 0 && <button type="button" class={menuItem} onClick={() => csv(sorted)}><Icon name="out" size={14} /> Export CSV</button>}

@@ -298,7 +298,7 @@ export function Invoice() {
   const iconBtn = "w-8 h-8 !min-h-0 rounded-lg inline-flex items-center justify-center hover:bg-c1 cursor-pointer disabled:opacity-40";
   return (
     <WorkShell tabs={SALES_TABS} title="Invoice" sub={`Tax invoices · gapless series per FY · next ${nextNo("invoice")}`}
-      actions={allowed && <><Button variant="outline" onClick={() => setWin({ k: "settings" })}>Invoice settings</Button><Button icon="plus" onClick={() => setWin({ k: "new" })}>New invoice</Button></>}
+      actions={allowed && <><Button variant="outline" icon="settings" onClick={() => setWin({ k: "settings" })}>Invoice settings</Button><Button icon="plus" onClick={() => setWin({ k: "new" })}>New invoice</Button></>}
       toolbar={<div class="flex flex-wrap gap-2"><Pick value={f} on={setF} items={["all", "unpaid", "paid", "credit", "cancelled"]} label={(s) => s[0].toUpperCase() + s.slice(1)} /><Pick value={tf} on={setTf} items={["all", "client", "bulk", "b2b", "inhouse"]} label={(s) => s === "all" ? "All types" : INV_TYPE_LABEL[s as keyof typeof INV_TYPE_LABEL]} /></div>}>
       {win?.k === "settings" && <Sheet open onClose={close} title="Invoice settings" footer={<Button onClick={close}>Done</Button>}><InvoiceSettings /></Sheet>}
       {win?.k === "new" && <Sheet open onClose={close} title="New invoice" footer={<Button variant="outline" onClick={close}>Cancel</Button>}>

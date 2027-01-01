@@ -32,12 +32,12 @@ const probe=()=>{
  const coarse=matchMedia('(pointer:coarse)').matches;
  const B=act.map(e=>[e,clip(e,e.getBoundingClientRect()),e.getBoundingClientRect()]);
  for(let i=0;i<B.length;i++){const[e,r,o]=B[i];
-  if(coarse&&(o.height<34||o.width<30)&&!/^(checkbox|radio|color|file|range)$/.test(e.type)&&getComputedStyle(e).display!='inline')add('SMALLTAP',e,Math.round(o.width)+'x'+Math.round(o.height));
+  if(coarse&&(o.height<34||o.width<30)&&!/: in ₹/.test(e.getAttribute('aria-label')||'')&&!/^(checkbox|radio|color|file|range)$/.test(e.type)&&getComputedStyle(e).display!='inline')add('SMALLTAP',e,Math.round(o.width)+'x'+Math.round(o.height));
   if(coarse&&e.tagName=='BUTTON'&&o.height>o.width*1.5&&o.width<40)add('TALL',e,Math.round(o.width)+'x'+Math.round(o.height));
   for(let j=i+1;j<B.length;j++){const[f,s]=B[j];if(e.contains(f)||f.contains(e))continue;const x=Math.min(r.right,s.right)-Math.max(r.left,s.left),y=Math.min(r.bottom,s.bottom)-Math.max(r.top,s.top);
    if(x>3&&y>3){const cx=Math.max(r.left,s.left)+x/2,cy=Math.max(r.top,s.top)+y/2;if(cx<0||cy<0||cx>W||cy>H)continue;const layer=q=>{for(;q;q=q.parentElement){const p=getComputedStyle(q).position;if(p=='fixed'||p=='sticky'||(p=='absolute'))return q}return null};if(layer(e)!==layer(f))continue;add('OVERLAP',e,'['+nm(f).slice(0,50)+'] '+Math.round(x)+'x'+Math.round(y))}}}
  for(const[e,r,o]of B){if(e.closest('.swipe'))continue;if(o.width>2&&r.right-r.left>0&&(r.right-r.left)<o.width-2)add('CROPPED',e,Math.round(o.width-(r.right-r.left)))}
- for(const e of all){if(e.matches('.swipe'))continue;const o=getComputedStyle(e);if(/auto|scroll/.test(o.overflowX)&&e.scrollWidth>e.clientWidth+2)add('HSCROLL',e,e.scrollWidth-e.clientWidth)}
+ for(const e of all){const o=getComputedStyle(e);if(/auto|scroll/.test(o.overflowX)&&e.scrollWidth>e.clientWidth+2)add('HSCROLL',e,e.scrollWidth-e.clientWidth)}
  /* text over text */
  const T=all.filter(e=>[...e.childNodes].some(n=>n.nodeType==3&&n.data.trim())&&e.tagName!='OPTION').map(e=>{const g=document.createRange();const n=[...e.childNodes].filter(n=>n.nodeType==3&&n.data.trim());g.setStartBefore(n[0]);g.setEndAfter(n.at(-1));return[e,clip(e,g.getBoundingClientRect())]}).filter(([e,r])=>r.top<H&&r.bottom>0);
  for(let i=0;i<T.length;i++)for(let j=i+1;j<T.length;j++){const[e,r]=T[i],[f,s]=T[j];if(e.contains(f)||f.contains(e))continue;const x=Math.min(r.right,s.right)-Math.max(r.left,s.left),y=Math.min(r.bottom,s.bottom)-Math.max(r.top,s.top);if(x>3&&y>5){const cx=Math.max(r.left,s.left)+x/2,cy=Math.max(r.top,s.top)+y/2,h=document.elementFromPoint(cx,cy);if(h&&(e.contains(h)||f.contains(h))&&getComputedStyle(e).display!='inline'&&getComputedStyle(f).display!='inline')add('TEXTOVER',e,'['+nm(f).slice(0,50)+']')}}

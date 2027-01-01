@@ -20,15 +20,15 @@ function group(runs: Batch[], keys: (b: Batch) => string[]) {
 function Table({ title, rows, label, total }: { title: string; rows: Row[]; label: string; total: number }) {
   const shown = rows.filter((r) => r.failed > 0);
   return <Section title={title} note={String(shown.length)}>
-    <div class="tbl rounded-[var(--radius-card)] border border-line bg-c0 overflow-x-auto"><table class="w-full border-collapse text-body num">
+    <div class="tbl rounded-[var(--radius-card)] border border-line bg-c0 md:overflow-x-auto"><table class="cards-t w-full border-collapse text-body num">
       <thead><tr class="text-meta text-c2"><th class="text-left px-2 py-2">{label}</th><th class="px-2">Failed pcs</th><th class="px-2">Share</th><th class="px-2">Printed pcs</th><th class="px-2">Failure rate</th><th class="px-2">Runs</th></tr></thead>
       <tbody>{shown.map((r) => { const rate = r.pcs ? Math.round((r.failed / r.pcs) * 1000) / 10 : 0, share = total ? Math.round((r.failed / total) * 100) : 0; return <tr key={r.key} data-row="1" class="border-t border-line">
-        <td class="px-2 py-2 font-sans font-medium">{r.key}</td>
-        <td class="px-2 text-center text-red font-semibold">{r.failed}</td>
-        <td class="px-2"><div class="flex items-center gap-2"><div class="h-2 flex-1 min-w-[60px] rounded bg-c1 overflow-hidden"><div class="h-full bg-red" style={{ width: `${share}%` }} /></div><span class="w-9 text-right">{share}%</span></div></td>
-        <td class="px-2 text-center">{r.pcs}</td>
-        <td class={`px-2 text-center font-semibold ${rate >= 10 ? "text-red" : ""}`}>{rate}%</td>
-        <td class="px-2 text-center">{r.runs}</td></tr>; })}</tbody></table></div>
+        <td data-w="3" class="px-2 py-2 font-sans font-medium">{r.key}</td>
+        <td data-l="Failed pcs" class="px-2 text-center text-red font-semibold">{r.failed}</td>
+        <td data-l="Share" data-w="2" class="px-2"><div class="flex items-center gap-2"><div class="h-2 flex-1 min-w-[60px] rounded bg-c1 overflow-hidden"><div class="h-full bg-red" style={{ width: `${share}%` }} /></div><span class="w-9 text-right">{share}%</span></div></td>
+        <td data-l="Printed pcs" class="px-2 text-center">{r.pcs}</td>
+        <td data-l="Failure rate" class={`px-2 text-center font-semibold ${rate >= 10 ? "text-red" : ""}`}>{rate}%</td>
+        <td data-l="Runs" class="px-2 text-center">{r.runs}</td></tr>; })}</tbody></table></div>
   </Section>;
 }
 

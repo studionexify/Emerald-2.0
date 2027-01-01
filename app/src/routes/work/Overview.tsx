@@ -1,6 +1,6 @@
 /** Production: every order in one list, late first. Each row has one button, always its next step. */
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
-import { Button, Empty, Icon, inputCls, isPhone, Pick, Sheet, Swipe } from "../../ui";
+import { Button, Empty, Icon, inputCls, isPhone, Pick, Sheet } from "../../ui";
 import { Thumb } from "../../ui/media";
 import { lazy, path } from "../../router";
 import { goQuote } from "../../data/quoting";
@@ -8,8 +8,7 @@ import { segmentOf, SEGMENT_LABEL, type Segment } from "../../data/inventory";
 import { batchesSig, clientsSig, inr, invoicesSig, isCancelled, orderPace, orderProgress, orderTotal, shortDate, today, vOrders, type Client, type Order } from "../../data";
 import { STEP_LABEL, STEPS, stepOf, type Step } from "../../data/steps";
 import { ActHost, actOf, moreFor, runAct, type ActKind } from "./Act";
-import { OrderDetail, useOpenOrder, WorkShell } from "./shared";
-import { EditOrder } from "./EditOrder";
+import { EditOrder, OrderDetail, useOpenOrder, WorkShell } from "./shared";
 const StockPanel = lazy(() => import("./StockPanel").then((m) => m.StockPanel));
 const QuickCreate = lazy(() => import("./InHouseParts").then((m) => m.QuickCreate));
 const FinishedStock = lazy(() => import("./Warehouse").then((m) => m.FinishedStock));
@@ -71,7 +70,7 @@ function Row({ o, onOpen, onEdit, onAct }: { o: Order; onOpen: (o: Order) => voi
   // a tap opens what you work in: the quote on the Quotation tab, the Print floor while printing, the order itself otherwise
   const go = () => (act?.kind === "floor" || act?.kind === "quote" ? onAct(o, act.kind) : onOpen(o));
   return (
-    <div role="group" aria-label={`${o.no}, ${o.customer}`} class="relative grid items-center gap-x-3 gap-y-2 px-3.5 py-3 pointer-fine:py-2 border-t border-line first:border-0 hover:bg-c1/60 grid-cols-[44px_minmax(0,1fr)_auto] @3xl:grid-cols-[40px_minmax(150px,1.5fr)_minmax(130px,1fr)_84px_84px_124px_32px]">
+    <div role="group" aria-label={`${o.no}, ${o.customer}`} class="relative grid items-center gap-x-3 gap-y-2 px-3.5 py-3 pointer-fine:py-2 border-t border-line first:border-0 hover:bg-c1/60 grid-cols-[40px_minmax(0,1fr)_auto_24px] max-[339px]:gap-x-2 max-[339px]:px-2.5 @3xl:grid-cols-[40px_minmax(150px,1.5fr)_minmax(130px,1fr)_84px_84px_124px_32px]">
       <button type="button" onClick={go} aria-label={`Open ${o.no}, ${o.customer}`} class="absolute inset-0 !min-h-0 cursor-pointer active:!scale-100" />
       <div class="pointer-events-none"><Thumb thumb={i?.thumb} alt={i?.name ?? ""} class="w-10 h-10 !rounded-lg" /></div>
       <div class="min-w-0 pointer-events-none">
@@ -83,18 +82,16 @@ function Row({ o, onOpen, onEdit, onAct }: { o: Order; onOpen: (o: Order) => voi
         <div class="text-body font-semibold whitespace-nowrap">{shortDate(o.due)}</div>
         <div class={`text-meta font-medium whitespace-nowrap ${d < 0 || late ? "text-red" : d <= 2 ? "text-amb" : "text-c3"}`} title={late ? "At the pace printed so far" : undefined}>{late ? `${pace!.late}d behind` : leftLabel(d)}</div></>}</div>
       <div class="pointer-events-none @max-3xl:hidden @3xl:order-3"><span class="inline-flex items-center px-2 h-6 rounded-md text-meta font-semibold whitespace-nowrap" style={tint(HUE[s])}>{off ? "Cancelled" : STEP_LABEL[s]}</span></div>
+      <div class="relative self-start @max-3xl:-my-1.5 @max-3xl:-ml-2 @3xl:self-center @3xl:order-5"><RowMenu o={o} c={c} onOpen={onOpen} onEdit={onEdit} onAct={onAct} /></div>
       {/* narrow: a second line under the name; wide: columns of the same row */}
-      <div class="flex flex-wrap items-center gap-x-2 gap-y-2 col-span-3 @3xl:contents">
-      <div class="pointer-events-none min-w-0 basis-[124px] grow-[99] shrink @3xl:order-1">
+      <div class="flex items-center gap-2.5 col-span-4 @3xl:contents">
+      <div class="pointer-events-none min-w-0 flex-1 @3xl:order-1">
         {s === "print" || s === "printing" ? <div class="flex items-center gap-2"><span class="flex-1 flex h-1.5 rounded-full bg-c1 overflow-hidden" aria-hidden="true"><span class="bg-grn" style={{ width: `${p.qty ? Math.min(100, (p.printed / p.qty) * 100) : 0}%` }} /></span><span class="num text-meta font-semibold">{p.printed}/{p.qty}</span></div>
           : !own && <div class="num text-body font-medium">{inr(orderTotal(o))}{!off && (s === "ready" || s === "done") && <span class={`text-meta font-semibold ml-1.5 ${o.paid ? "text-grn" : "text-amb"}`}>{o.paid ? "Paid" : "Unpaid"}</span>}</div>}
         {note && <div class="t-meta truncate mt-0.5">{note}</div>}
       </div>
-      <div class="flex items-center gap-2 grow basis-[156px] @3xl:contents">
-      <div class="relative flex-1 min-w-0 @3xl:order-4">{act ? <button type="button" onClick={() => onAct(o, act.kind)} class={`w-full h-11 md:h-10 @3xl:!h-9 !min-h-0 px-3 rounded-lg text-body font-semibold whitespace-nowrap cursor-pointer hover:brightness-95 ${act.quiet ? "bg-c1 text-c3" : act.label === "Print done" || act.kind !== "floor" ? "bg-acc text-on-acc" : "bg-acc-bg text-acc"}`}>{act.label}</button>
+      <div class="relative shrink-0 @3xl:order-4">{act ? <button type="button" onClick={() => onAct(o, act.kind)} class={`w-full min-w-[104px] h-10 @3xl:!h-9 !min-h-0 px-3 rounded-lg text-body font-semibold whitespace-nowrap cursor-pointer hover:brightness-95 ${act.quiet ? "bg-c1 text-c3" : act.label === "Print done" || act.kind !== "floor" ? "bg-acc text-on-acc" : "bg-acc-bg text-acc"}`}>{act.label}</button>
         : null}</div>
-      <div class="relative shrink-0 @max-3xl:-mr-2 @3xl:order-5"><RowMenu o={o} c={c} onOpen={onOpen} onEdit={onEdit} onAct={onAct} /></div>
-      </div>
       </div>
     </div>
   );
@@ -113,23 +110,29 @@ export default function Production() {
   const count = (v: View) => mine.filter((o) => (v ? by.get(o.id) === v : by.get(o.id) !== "done")).length;
   const list = mine.filter((o) => (view ? by.get(o.id) === view : by.get(o.id) !== "done")).sort((a, b) => view === "done" ? b.created.localeCompare(a.created) || b.no.localeCompare(a.no) : (a.due || "9").localeCompare(b.due || "9"));
   const cur = open && (vOrders().find((o) => o.id === open.id) ?? open);
-  const chip = (v: View, label: string, k?: number) => { const on = view === v; return <button key={v} type="button" aria-pressed={on} onClick={() => { setView(v); setN(PAGE); }} class={`h-10 md:h-9 px-3 max-md:rounded-full rounded-lg shrink-0 border inline-flex items-center justify-center gap-1.5 text-body whitespace-nowrap cursor-pointer ${on ? "bg-acc text-on-acc border-transparent font-semibold" : "bg-c0 border-line font-medium hover:border-c2"}`}>{label}{k !== undefined && <span class={`num ${on ? "" : "text-c2"}`}>{k}</span>}</button>; };
+  const chip = (v: View, label: string, k?: number) => { const on = view === v; return <button key={v} type="button" aria-pressed={on} onClick={() => { setView(v); setN(PAGE); }} class={`h-10 md:h-9 px-3 rounded-lg shrink-0 border inline-flex items-center justify-center gap-1.5 text-body whitespace-nowrap cursor-pointer ${on ? "bg-acc text-on-acc border-transparent font-semibold" : "bg-c0 border-line font-medium hover:border-c2"}`}>{label}{k !== undefined && <span class={`num ${on ? "" : "text-c2"}`}>{k}</span>}</button>; };
+  const types = <Pick menu title="Type" value={kind} on={setKind} items={["all", "client", "bulk", "inhouse"] as Kind[]} label={(k) => (k === "all" ? "All types" : SEGMENT_LABEL[k])} />;
   return (
     <div class="relative flex h-full min-h-0">
       {act && <ActHost order={act.o} kind={act.kind} onClose={() => setAct(null)} />}
       {quick && <QuickCreate onClose={() => setQuick(false)} />}
       {edit && <EditOrder order={edit} onDone={() => setEdit(null)} />}
       <div class="flex-1 min-w-0 h-full">
-        <WorkShell title="Production" actions={<><Button variant="outline" icon="spool" onClick={() => setStock(true)}>Filament stock</Button><Button variant="outline" icon="printer" onClick={() => setQuick(true)}>In-house print</Button><Button icon="plus" onClick={() => goQuote("new")}>New order</Button></>}
+        <WorkShell title="Production" toolbar={isPhone.value && view !== "stock" ? types : undefined} actions={<><Button variant="outline" icon="spool" onClick={() => setStock(true)}>Filament stock</Button><Button variant="outline" icon="printer" onClick={() => setQuick(true)}>In-house print</Button><Button icon="plus" onClick={() => goQuote("new")}>New order</Button></>}
           detail={cur && <OrderDetail order={cur} onClose={() => setOpen(null)} onOpen={setOpen} />}>
-          <Swipe label="Show" at={view} class="gap-1.5 shrink-0 max-md:-mx-3 max-md:px-3 max-md:-mb-1.5">
-            {chip("", "All", count(""))}{STEPS.map((s) => (s !== "quote" || count(s) > 0 || view === s) && chip(s, STEP_LABEL[s], count(s)))}{chip("stock", "In stock")}
-          </Swipe>
-          {view === "stock" ? <FinishedStock /> : <>
-            <div class="flex items-center gap-2">
-              <input type="search" aria-label="Filter orders" placeholder={isPhone.value ? "Filter" : "Filter orders"} value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} class={`${inputCls} flex-1 md:!flex-none md:!w-64 min-w-0`} />
-              <Pick menu title={isPhone.value ? undefined : "Type"} value={kind} on={setKind} items={["all", "client", "bulk", "inhouse"] as Kind[]} label={(k) => (k === "all" ? "All types" : SEGMENT_LABEL[k])} />
+          {isPhone.value
+            ? <div class="flex items-center gap-2 -mb-1">
+              <div class="flex-1 min-w-0 [&_label]:w-full [&_select]:w-full"><Pick menu value={view || "all"} on={(v) => { setView(v === "all" ? "" : v as View); setN(PAGE); }} items={["all", ...STEPS.filter((s) => s !== "quote" || count(s) > 0 || view === s), "stock"]} label={(v) => (v === "stock" ? "In stock" : v === "all" ? `All · ${count("")}` : `${STEP_LABEL[v as Step]} · ${count(v as Step)}`)} /></div>
+              {view !== "stock" && <input type="search" aria-label="Filter orders" placeholder="Find order" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} class={`${inputCls} flex-1 min-w-0`} />}
             </div>
+            : <div role="group" aria-label="Show" class="flex flex-wrap gap-1.5">
+            {chip("", "All", count(""))}{STEPS.map((s) => (s !== "quote" || count(s) > 0 || view === s) && chip(s, STEP_LABEL[s], count(s)))}{chip("stock", "In stock")}
+          </div>}
+          {view === "stock" ? <FinishedStock /> : <>
+            {!isPhone.value && <div class="flex items-center gap-2">
+              <input type="search" aria-label="Filter orders" placeholder="Filter orders" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} class={`${inputCls} !w-64`} />
+              {types}
+            </div>}
             <div class="@container rounded-[var(--radius-card)] bg-c0 border border-line">
               {list.slice(0, n).map((o) => <Row key={o.id} o={o} onOpen={show} onEdit={setEdit} onAct={(x, k) => runAct(x, k, (w) => setAct({ o: x, kind: w }))} />)}
               {!list.length && <Empty title={w ? "Nothing matches" : view ? `Nothing ${STEP_LABEL[view as Step].toLowerCase()}` : "No open orders"} />}

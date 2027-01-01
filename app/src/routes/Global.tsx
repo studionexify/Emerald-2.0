@@ -56,7 +56,7 @@ export function Bin() {
   const restore = (b: Binned) => { restoreBin(b); log("Restored from Bin", b.label); setMsg(`Restored “${b.label}” to ${b.kind.toLowerCase()}s.`); if (open?.id === b.id) setOpen(null); };
   const purge = (b: Binned) => ask(`Delete “${b.label}” forever? This can't be undone.`, { ok: "Delete" }).then((ok) => { if (ok) { purgeBin(b); log("Deleted forever", b.label); if (open?.id === b.id) setOpen(null); } });
   return (
-    <Page title="Bin" sub="Recoverable for 7 days · grouped by type" actions={items.length ? <Button variant="outline" onClick={() => { const r = items.filter(canRestore); r.forEach(restoreBin); log("Restored from Bin", `${r.length} items`); setMsg(`Restored ${r.length} items.`); }}>Restore all</Button> : undefined}
+    <Page title="Bin" sub="Recoverable for 7 days · grouped by type" actions={items.length ? <Button variant="outline" icon="repeat" onClick={() => { const r = items.filter(canRestore); r.forEach(restoreBin); log("Restored from Bin", `${r.length} items`); setMsg(`Restored ${r.length} items.`); }}>Restore all</Button> : undefined}
       detail={open && <Inspect title={open.label} row={{ kind: open.kind, deleted: shortDate(open.deletedAt), by: open.by, daysLeft: left(open.deletedAt), ...(open.data && typeof open.data === "object" ? open.data as Record<string, unknown> : {}) }} onClose={() => setOpen(null)}>
       <Actions>{canRestore(open) && <Button onClick={() => restore(open)}>Restore</Button>}<Button variant="ghost" icon="bin" onClick={() => purge(open)}>Delete forever</Button></Actions></Inspect>}>
       {msg && <p role="status" class="rounded-xl px-4 py-2.5 text-body font-semibold bg-acc-bg text-acc">{msg}</p>}
@@ -94,7 +94,7 @@ export function Alerts() {
           <Disclosure key={g} open={list.length > 0} title={<span class="inline-flex items-center gap-2">{g}{list.some((a) => a.t === "danger") && <span class="w-1.5 h-1.5 rounded-full bg-warn" />}</span>} meta={`${list.length} · ${list.filter((a) => a.t === "danger").length} critical`}>
             <ul class="-mx-4 -mb-4 border-t border-line">
               {[...list].sort((a, b) => ["danger", "warn", "info"].indexOf(a.t) - ["danger", "warn", "info"].indexOf(b.t)).map((a, i) => (
-                <li key={i} class="border-t border-line first:border-0"><a href={a.href} onClick={() => openFrom(a)} class="flex items-center gap-2.5 min-h-9 py-1.5 px-4 hover:bg-c1/60 min-w-0"><span class={`w-1.5 h-1.5 rounded-full shrink-0 ${a.t === "danger" ? "bg-warn" : a.t === "warn" ? "bg-c4" : "bg-c2"}`} /><span class="text-body min-w-0 truncate flex-1">{a.text}</span><span class="t-meta whitespace-nowrap">{tone[a.t] === "blocked" ? "Critical" : tone[a.t] === "waiting" ? "Action" : "Upcoming"}</span></a></li>
+                <li key={i} class="border-t border-line first:border-0"><a href={a.href} onClick={() => openFrom(a)} class="flex items-center gap-2.5 min-h-9 max-md:min-h-11 py-1.5 px-4 hover:bg-c1/60 min-w-0"><span class={`w-1.5 h-1.5 rounded-full shrink-0 ${a.t === "danger" ? "bg-warn" : a.t === "warn" ? "bg-c4" : "bg-c2"}`} /><span class="text-body min-w-0 truncate flex-1">{a.text}</span><span class="t-meta whitespace-nowrap">{tone[a.t] === "blocked" ? "Critical" : tone[a.t] === "waiting" ? "Action" : "Upcoming"}</span></a></li>
               ))}
               {!list.length && <li class="t-meta px-3 py-2">All clear.</li>}
             </ul>

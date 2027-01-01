@@ -4,8 +4,9 @@ import { signal } from "@preact/signals";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { lazy, useLocation } from "../router";
 import { syncState } from "../data/sync";
-import { NAV, OTHERS_TABS, sectionOf, YOURS, type NavItem } from "../nav";
-import { AskHost, barSig, Icon, isPhone, Tip } from "../ui";
+import { NAV, sectionOf, YOURS, type NavItem } from "../nav";
+import { PhoneBar } from "./PhoneBar";
+import { AskHost, Icon, isPhone } from "../ui";
 import { ToastHost } from "../ui/toast";
 import { attention, batchesSig, can, isExternal, me, moduleOf, packSig, spoolsSig } from "../data";
 import { theme, toggleTheme } from "./theme";
@@ -78,28 +79,11 @@ function SyncDot() {
   return s ? <span role="status" aria-label={s[1]} title={s[1]} class={`w-2 h-2 rounded-full shrink-0 mx-1.5 ${s[0]}`} /> : null;
 }
 
-/** Top bar. Phone: the page's name on the left, find · needs you · you on the right, like any phone app; the page's own button creates.
-    Wider: find anything, create anything, what needs you; the page names itself just below. */
+/** Top bar. Phone: see PhoneBar. Wider: find anything, create anything, what needs you; the page names itself just below. */
 function TopBar() {
   const { path } = useLocation();
   const ext = isExternal();
-  const phone = isPhone.value, bar = barSig.value ?? { title: OTHERS_TABS.find((t) => t.href === path)?.label ?? NAV.find((n) => n.href === sectionOf(path))?.label ?? "Emerald" }, sub = "sub" in bar ? bar.sub : undefined;
-  if (phone) return (
-    <header class="shrink-0 bg-canvas relative z-30 pt-[env(safe-area-inset-top)] px-[max(0px,env(safe-area-inset-left))]">
-      <div class="h-14 flex items-center pl-3 pr-1">
-        <div class="flex-1 min-w-0 flex items-center gap-1.5">
-          {path === "/" && <span class="shrink-0 max-[359px]:hidden"><Logo size={30} /></span>}
-          <h1 class={`min-w-0 break-words ${bar.title.length > 18 ? "text-head font-semibold leading-tight" : "t-title"}`}>{bar.title}</h1>
-          {sub && <Tip text={sub} />}
-        </div>
-        <SyncDot />
-        {!ext && path === "/" && <NewMenu path={path} />}
-        {!ext && <button type="button" onClick={() => (finding.value = true)} aria-label="Search" class="w-11 h-11 shrink-0 rounded-lg grid place-items-center cursor-pointer"><Icon name="search" size={18} /></button>}
-        {!ext && <Bell />}
-        <You />
-      </div>
-    </header>
-  );
+  if (isPhone.value) return <PhoneBar menu={menu()} alerts={urgentCount()} sync={<SyncDot />} find={() => (finding.value = true)} />;
   const iconBtn = "hidden md:flex w-9 h-9 items-center justify-center rounded-lg text-c3 hover:bg-c0 cursor-pointer shrink-0";
   return (
     <header class="shrink-0 bg-canvas relative z-30 pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] max-md:pl-[env(safe-area-inset-left)]">
@@ -179,8 +163,8 @@ function Dock() {
         const on = here === n.href;
         return (
           <a key={n.href} href={n.href} aria-current={on ? "page" : undefined}
-            class={`flex-1 relative flex flex-col items-center justify-center h-[58px] gap-0.5 text-dock min-w-0 ${on ? "text-c4 font-semibold" : "text-c2 font-medium"}`}>
-            <span class={`relative inline-flex items-center justify-center h-7 w-full max-w-14 rounded-full ${on ? "bg-acc-bg text-acc" : ""}`}><Icon name={n.icon} size={21} />
+            class={`flex-1 relative flex flex-col items-center justify-center h-[50px] text-dock min-w-0 ${on ? "text-c4 font-semibold" : "text-c2 font-medium"}`}>
+            <span class={`relative inline-flex items-center justify-center h-6.5 w-full max-w-12 rounded-full ${on ? "bg-acc-bg text-acc" : ""}`}><Icon name={n.icon} size={19} />
             </span>
             <span>{n.label}</span>
           </a>

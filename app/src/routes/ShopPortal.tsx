@@ -18,15 +18,15 @@ export default function ShopPortal() {
     if (!ok && !note) return;
     try { await shopRpc("shop_log", { ev: ok ? "ok" : "problem", visit, note }); await load(); } catch (e) { alert((e as Error).message); }
   };
-  const out = <Button variant="outline" onClick={() => cloudSignOut()}>Sign out</Button>;
-  if (err) return <Page narrow title="Your shop" actions={out}><Empty title={`Could not load: ${err}`} action={<Button onClick={() => { setErr(""); load(); }}>Try again</Button>} /></Page>;
-  if (d === undefined) return <Page narrow title="Your shop"><p class="t-meta">Loading…</p></Page>;
-  if (!d) return <Page narrow title="Your shop" actions={out}><Empty title="Your shop is not set up yet. Please ask Studio Nexify." /></Page>;
+  const out = <Button variant="outline" icon="out" onClick={() => cloudSignOut()}>Sign out</Button>;
+  if (err) return <Page narrow bare title="Your shop" actions={out}><Empty title={`Could not load: ${err}`} action={<Button onClick={() => { setErr(""); load(); }}>Try again</Button>} /></Page>;
+  if (d === undefined) return <Page narrow bare title="Your shop"><p class="t-meta">Loading…</p></Page>;
+  if (!d) return <Page narrow bare title="Your shop" actions={out}><Empty title="Your shop is not set up yet. Please ask Studio Nexify." /></Page>;
   const s = d.shop, prod = (id: string) => d.products.find((p) => p.id === id), price = (id: string) => prod(id)?.mrp ?? 0;
   const ids = Object.keys(s.shelf).sort((a, b) => (prod(a)?.name ?? "").localeCompare(prod(b)?.name ?? ""));
   const said = (visit: string) => d.log.find((l) => l.visit === visit && l.ev !== "opened");
   return (
-    <Page narrow title={s.name} sub="Studio Nexify products in your shop" actions={out}>
+    <Page narrow bare title={s.name} sub="Studio Nexify products in your shop" actions={out}>
       <div class="grid grid-cols-2 gap-2">
         <KV label="On shelf" value={`${ids.reduce((t, id) => t + s.shelf[id], 0)} pcs`} />
         <KV label="Shelf value" value={inr(ids.reduce((t, id) => t + s.shelf[id] * price(id), 0))} strong />

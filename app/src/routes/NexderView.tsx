@@ -27,7 +27,7 @@ export function ViewPanel({ d, writable, hidden, onClose, onEdit, onShare, onAss
         <div class={`min-w-0 flex flex-col gap-2 md:min-h-0`}>
           <div class={`rounded-2xl overflow-hidden bg-c1 aspect-square md:aspect-auto md:flex-1 md:min-h-0`}><div class="relative w-full h-full"><Pic id={ph?.id} alt={d.name} class="!object-contain" />
             {ph && writable && <button type="button" aria-label={`Download photo ${i + 1}`} title="Download this photo" disabled={busy === "ph" + ph.id} onClick={() => getPhoto(ph)} class="absolute right-2 bottom-2 h-8 px-3 !min-h-0 rounded-full bg-c0/90 border border-line text-meta font-semibold inline-flex items-center gap-1 cursor-pointer shadow"><Icon name="in" size={13} />{busy === "ph" + ph.id ? "…" : "Download"}</button>}</div></div>
-          {d.photos.length > 1 && <div class="flex gap-1.5 overflow-x-auto shrink-0">{d.photos.map((p, k) => (
+          {d.photos.length > 1 && <div class="flex flex-wrap gap-1.5 shrink-0">{d.photos.map((p, k) => (
             <button key={p.id} type="button" onClick={() => setI(k)} aria-label={`Photo ${k + 1}`} aria-pressed={k === i} class={`w-11 h-11 !min-h-0 shrink-0 rounded-lg overflow-hidden bg-c1 p-0 cursor-pointer ${k === i ? "ring-2 ring-c4" : ""}`}><Pic id={p.id} alt="" /></button>))}</div>}
         </div>
   );

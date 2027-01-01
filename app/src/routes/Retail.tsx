@@ -37,11 +37,11 @@ export default function Retail() {
   const shops = rtShopsSig.value.filter((x) => (x.name + " " + x.area).toLowerCase().includes(q.toLowerCase())).sort((a, b) => a.name.localeCompare(b.name));
   const sheet = edit && <ProfileSheet s={edit} close={(saved) => { setEdit(null); if (saved) { dirty.lib = dirty.visit = false; setId(saved.id); } }} />;
   if (s) return <Page title={s.name} sub={[s.area, `shop keeps ${s.margin}%`, s.phone].filter(Boolean).join(" · ")}
-    actions={write && <Button variant="outline" onClick={() => setEdit(s)}>Edit shop</Button>}>
+    actions={write && <Button variant="outline" icon="edit" onClick={() => setEdit(s)}>Edit shop</Button>}>
     <button type="button" onClick={back} class="self-start -ml-2 -my-1 flex items-center gap-1 h-10 pl-2 pr-4 rounded-lg text-head font-medium cursor-pointer hover:bg-c1 active:bg-c1"><span aria-hidden="true" class="text-fig leading-none">←</span>All shops</button>
     <ShopView key={s.id} s={s} write={write} />{sheet}</Page>;
   return (
-    <Page title="Shop Retail" tabs={SALES_TABS} sub="Tap a shop to update its stock." actions={write && <Button onClick={() => setEdit(newShop())}>+ Add shop</Button>}>
+    <Page title="Shop Retail" tabs={SALES_TABS} sub="Tap a shop to update its stock." actions={write && <Button icon="plus" onClick={() => setEdit(newShop())}>Add shop</Button>}>
       {rtShopsSig.value.length > 6 && <input type="search" class={inputCls + " !h-12 !text-head"} placeholder="Search shops" value={q} onInput={(e) => setQ(e.currentTarget.value)} />}
       {!rtShopsSig.value.length ? <Empty title="No shops yet" action={write && <Button onClick={() => setEdit(newShop())}>+ Add shop</Button>} />
         : <div class="listbox flex flex-col">{shops.map((x) => { const due = toCollect(x); return (

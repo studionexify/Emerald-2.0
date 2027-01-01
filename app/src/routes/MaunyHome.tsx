@@ -1,7 +1,7 @@
 import { sortAbc } from "../mock/types";
 import { invDue, balanceOf, billsSig, daysBetween, fyOf, fyWindow, statementSig, vExpenses, vMoney, vOrders } from "../data";
 import { useEffect, useState } from "preact/hooks";
-import { Icon, isPhone, Page } from "../ui";
+import { Button, Icon, isPhone, Page } from "../ui";
 import { gstMonths } from "../data/books";
 import { inspectSig, peek, Peeked } from "../ui/record";
 import { MAUNY_TABS } from "../nav";
@@ -178,7 +178,7 @@ export function MaunyHome() {
   const hue = type === "in" ? GREEN : type === "out" ? RED : "#6B8DB5";
   const inp = "h-10 px-3 rounded-lg border border-line bg-c1 text-body w-full min-w-0 outline-none focus:border-c3";
   return (
-    <Page title="Mauny" tabs={isExternal() ? undefined : MAUNY_TABS.filter((t) => can(moduleOf(t.href)))} detail={inspectSig.value ? <Peeked /> : null}>
+    <Page title="Mauny" actions={full && isPhone.value && <Button icon="plus" onClick={() => openForm("out")}>New entry</Button>} tabs={isExternal() ? undefined : MAUNY_TABS.filter((t) => can(moduleOf(t.href)))} detail={inspectSig.value ? <Peeked /> : null}>
       <div class="@container flex flex-col gap-4">
       <section aria-label="Money at a glance" class="flex flex-col gap-3">
         <div class="grid grid-cols-[repeat(auto-fit,minmax(138px,1fr))] @3xl:grid-cols-4 gap-3">
@@ -272,13 +272,13 @@ export function MaunyHome() {
         <div class="flex flex-col gap-3 min-w-0">
           <div class="rounded-[var(--radius-card)] bg-c0 border border-line overflow-hidden">
             <div class="flex items-center justify-between px-2 md:px-4 min-h-12 py-1 border-b border-line">
-              <button aria-label="Previous month" onClick={() => shift(-1)} class="w-8 h-8 !min-h-0 rounded-lg hover:bg-c1 grid place-items-center cursor-pointer rotate-180"><Icon name="right" size={15} /></button>
+              <button aria-label="Previous month" onClick={() => shift(-1)} class="w-8 h-8 !min-h-0 max-md:w-9 max-md:h-10 shrink-0 rounded-lg hover:bg-c1 grid place-items-center cursor-pointer rotate-180"><Icon name="right" size={15} /></button>
               <span class="flex flex-wrap justify-center items-center gap-x-2 gap-y-1 min-w-0"><span class="text-head font-bold whitespace-nowrap">{monthName(month)}</span>
                 <select aria-label="Wallet" class="h-8 px-2 rounded-lg border border-line bg-c1 text-body font-semibold max-w-full" value={wallet} onChange={(e) => { const v = (e.target as HTMLSelectElement).value; setWallet(v); if (v !== "all") setAcc(v); }}>
                   <option value="all">All wallets</option>{accs.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                 </select>
-                {canSwitchMode() && <a href="/settings" class="text-meta font-bold rounded-full px-2 h-6 leading-6 bg-c1 text-c3 whitespace-nowrap">{MODE_LABEL[booksModeSig.value]}</a>}</span>
-              <button aria-label="Next month" onClick={() => shift(1)} class="w-8 h-8 !min-h-0 rounded-lg hover:bg-c1 grid place-items-center cursor-pointer"><Icon name="right" size={15} /></button>
+                {canSwitchMode() && <a href="/settings" class="text-meta font-bold rounded-full px-2 h-6 leading-6 max-md:h-10 max-md:leading-10 max-md:px-3 bg-c1 text-c3 whitespace-nowrap">{MODE_LABEL[booksModeSig.value]}</a>}</span>
+              <button aria-label="Next month" onClick={() => shift(1)} class="w-8 h-8 !min-h-0 max-md:w-9 max-md:h-10 shrink-0 rounded-lg hover:bg-c1 grid place-items-center cursor-pointer"><Icon name="right" size={15} /></button>
             </div>
             <div class="grid grid-cols-3 divide-x divide-line">
               {([["Inflow", inflow, GREEN], ["Outflow", outflow, RED], ["Net", inflow - outflow, inflow - outflow >= 0 ? GREEN : RED]] as const).map(([l, v, c]) => (

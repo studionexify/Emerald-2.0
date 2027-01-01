@@ -47,8 +47,8 @@ export function EditOrder({ order, onDone }: { order: Order; onDone: (o: Order |
         <span class="text-meta">Pending <b class="num">{tot.pending}</b></span>
         <span class="text-body font-semibold num">Total {inr(orderTotal(o))}</span>
       </div>
-      <div class="overflow-x-auto rounded-xl border border-line">
-        <table class="w-full min-w-[920px] border-collapse">
+      <div class="md:overflow-x-auto rounded-xl border border-line">
+        <table class="cards-t w-full min-w-[920px] border-collapse">
           <thead class="bg-c1/60"><tr>
             <th class={th}>Image</th><th class={`${th} w-[30%]`}>Item</th><th class={th}>Material</th><th class={th}>Colour</th>
             <th class={th}>Qty</th><th class={th}>₹ each</th><th class={th}>Printed</th><th class={th}>Wasted</th><th class={th}>Pending</th><th class={th}>Amount</th><th class={th} />
@@ -58,21 +58,21 @@ export function EditOrder({ order, onDone }: { order: Order; onDone: (o: Order |
               <tr key={k} class="border-t border-line align-middle"
                 onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); attach(k, e.dataTransfer?.files?.[0]); }}
                 onPaste={(e) => { const fl = [...(e.clipboardData?.files ?? [])][0]; if (fl) { e.preventDefault(); attach(k, fl); } }}>
-                <td class="px-1.5 py-1.5"><div class="flex items-center gap-1.5">
+                <td data-w="2" class="px-1.5 py-1.5"><div class="flex items-center gap-1.5">
                   <Thumb thumb={i.thumb} full={i.img} alt={i.name || "Item"} onAdd={(fl) => attach(k, fl)} />
                   <div class="flex flex-col text-meta leading-tight">
                     <label class="underline cursor-pointer whitespace-nowrap">{i.img || i.thumb ? "Replace" : "Upload"}<input type="file" accept="image/*" class="sr-only" onChange={(e) => { attach(k, (e.target as HTMLInputElement).files?.[0]); (e.target as HTMLInputElement).value = ""; }} /></label>
                     {(i.img || i.thumb) && <button type="button" class="underline text-red cursor-pointer !min-h-0 text-left" onClick={() => put(k, { img: undefined, thumb: undefined })}>Remove</button>}
                   </div></div></td>
-                <td class="px-1.5"><input class={f} placeholder="Item name" title={i.name} value={i.name} onInput={(e) => put(k, { name: (e.target as HTMLInputElement).value })} /></td>
-                <td class="px-1.5 w-[110px]"><input class={f} value={i.material} onInput={(e) => put(k, { material: (e.target as HTMLInputElement).value })} /></td>
-                <td class="px-1.5 w-[110px]"><input class={f} value={i.colour} onInput={(e) => put(k, { colour: (e.target as HTMLInputElement).value })} /></td>
-                <td class="px-1.5 w-[80px]"><input class={f} type="number" min={0} value={i.qty} onInput={(e) => put(k, { qty: num((e.target as HTMLInputElement).value) })} /></td>
-                <td class="px-1.5 w-[90px]"><input class={f} type="number" min={0} value={i.price} onInput={(e) => put(k, { price: num((e.target as HTMLInputElement).value) })} /></td>
-                <td class="px-1.5 w-[80px]"><input class={f} type="number" min={0} value={p.printed} onInput={(e) => put(k, { printed: num((e.target as HTMLInputElement).value) })} /></td>
-                <td class="px-1.5 w-[80px]"><input class={f} type="number" min={0} value={p.failed} onInput={(e) => put(k, { failed: num((e.target as HTMLInputElement).value) })} /></td>
-                <td class="px-1.5 w-[70px] num text-body font-semibold">{p.pending}</td>
-                <td class="px-1.5 w-[90px] num text-body whitespace-nowrap">{inr(i.qty * i.price)}</td>
+                <td data-l="Item" data-w="3" class="px-1.5"><input class={f} placeholder="Item name" title={i.name} value={i.name} onInput={(e) => put(k, { name: (e.target as HTMLInputElement).value })} /></td>
+                <td data-l="Material" class="px-1.5 w-[110px]"><input class={f} value={i.material} onInput={(e) => put(k, { material: (e.target as HTMLInputElement).value })} /></td>
+                <td data-l="Colour" data-w="2" class="px-1.5 w-[110px]"><input class={f} value={i.colour} onInput={(e) => put(k, { colour: (e.target as HTMLInputElement).value })} /></td>
+                <td data-l="Qty" class="px-1.5 w-[80px]"><input class={f} type="number" min={0} value={i.qty} onInput={(e) => put(k, { qty: num((e.target as HTMLInputElement).value) })} /></td>
+                <td data-l="₹ each" data-w="2" class="px-1.5 w-[90px]"><input class={f} type="number" min={0} value={i.price} onInput={(e) => put(k, { price: num((e.target as HTMLInputElement).value) })} /></td>
+                <td data-l="Printed" class="px-1.5 w-[80px]"><input class={f} type="number" min={0} value={p.printed} onInput={(e) => put(k, { printed: num((e.target as HTMLInputElement).value) })} /></td>
+                <td data-l="Wasted" class="px-1.5 w-[80px]"><input class={f} type="number" min={0} value={p.failed} onInput={(e) => put(k, { failed: num((e.target as HTMLInputElement).value) })} /></td>
+                <td data-l="Pending" class="px-1.5 w-[70px] num text-body font-semibold">{p.pending}</td>
+                <td data-l="Amount" data-w="2" class="px-1.5 w-[90px] num text-body whitespace-nowrap">{inr(i.qty * i.price)}</td>
                 <td class="px-1.5 w-[40px]"><button type="button" aria-label="Remove line" class="h-9 w-9 !min-h-0 rounded-lg hover:bg-c1 grid place-items-center cursor-pointer" onClick={() => { setWas(was.filter((_, j) => j !== k)); setO({ ...o, items: o.items.filter((_, j) => j !== k) }); }}><Icon name="close" size={14} /></button></td>
               </tr>); })}
           </tbody>

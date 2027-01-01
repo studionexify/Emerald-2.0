@@ -1,14 +1,14 @@
-import { Fragment, toChildArray, type ButtonHTMLAttributes, type ComponentChildren } from "preact";
+import { Fragment, type ButtonHTMLAttributes, type ComponentChildren } from "preact";
 import { signal } from "@preact/signals";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { can, moduleOf } from "../data/auth";
 import { useLocation } from "../router";
 import { Icon } from "./icon";
-import { FilterSheet, isPhone, leaveTyped, Sheet } from "./sheet";
+import { isPhone, leaveTyped, Sheet } from "./sheet";
 
 export { Icon };
 export { toast } from "./toast";
-export { ask, askText, AskHost, FilterSheet, isDesktop, isPhone, Sheet } from "./sheet";
+export { ask, askText, AskHost, isDesktop, isPhone, Sheet, useBack } from "./sheet";
 
 type Btn = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "outline" | "ghost"; icon?: string };
 export function Button({ variant = "primary", icon, children, class: c, ...rest }: Btn) {
@@ -65,32 +65,10 @@ export function Chip({ active, children, onClick }: { active?: boolean; children
   );
 }
 
-export type Tab = { href: string; label: string; /** similar tabs sit together: a divider on the bar, a heading under "More" */ group?: string; /** always under "More", however wide the screen */ more?: boolean };
-/** Section tabs: as many as fit stay visible, the rest open from "More". Same control on every screen size. */
+export type Tab = { href: string; label: string; icon?: string; /** similar tabs sit together: a divider on the bar, a heading under "More" */ group?: string; /** always under "More", however wide the screen */ more?: boolean };
+/** Section tabs: as many as fit stay visible, the rest open from "More". On a phone the page's name in the top bar opens them instead. */
 const split = (l: Tab[], i: number) => i > 0 && l[i].group !== l[i - 1].group;
-export const SectionTabs = ({ tabs }: { tabs: Tab[] }) => (isPhone.value ? <PhoneTabs tabs={tabs} /> : <BarTabs tabs={tabs} />);
-
-/** Phone: one row you swipe sideways, never wrapped or squeezed; the chosen item is brought to the middle. A mouse wheel moves it too. */
-export function Swipe({ at, label, class: c, children }: { /** what is chosen now */ at?: string; label: string; class?: string; children: ComponentChildren }) {
-  const box = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const el = box.current, on = el?.querySelector<HTMLElement>("[aria-current],[aria-pressed=true]"); if (!el || !on) return;
-    const mid = () => { el.scrollLeft = on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2; };
-    mid(); document.fonts?.ready.then(mid);
-  }, [at]);
-  return <div ref={box} role="group" aria-label={label} onWheel={(e) => { if (!e.deltaX) e.currentTarget.scrollLeft += e.deltaY; }} class={`swipe hide-scroll relative flex md:flex-wrap min-w-0 overflow-x-auto overscroll-x-contain ${c ?? ""}`}>{children}</div>;
-}
-
-/** The same tabs in the same order on every page of a section. */
-function PhoneTabs({ tabs }: { tabs: Tab[] }) {
-  const { path } = useLocation();
-  const on = [...tabs].sort((a, b) => b.href.length - a.href.length).find((t) => path === t.href || path.startsWith(t.href + "/"))?.href;
-  return (
-    <Swipe label="Sections" at={on} class="flex-1 border-b border-line">
-      {tabs.filter((t) => can(moduleOf(t.href))).map((t) => <a key={t.href} href={t.href} aria-current={t.href === on ? "page" : undefined} class={`relative shrink-0 inline-flex items-center h-11 px-3 first:pl-0 text-body whitespace-nowrap ${t.href === on ? "text-c4 font-semibold shadow-[inset_0_-2px_0_var(--acc)]" : "text-c2 font-medium"}`}>{t.label}</a>)}
-    </Swipe>
-  );
-}
+export const SectionTabs = ({ tabs }: { tabs: Tab[] }) => (isPhone.value ? null : <BarTabs tabs={tabs} />);
 
 function BarTabs({ tabs: all }: { tabs: Tab[] }) {
   const { path } = useLocation();
@@ -218,7 +196,7 @@ export function Split({ detail, children }: { detail: ComponentChildren | null; 
   const ref = useRef<HTMLDivElement>(null);
   return (
     <div class="relative min-h-0 h-full">
-      <div data-split-main class="page-scroll relative min-w-0 min-h-0 h-full overflow-y-auto overflow-x-auto overscroll-contain px-3 md:px-5 2xl:px-6 py-3 md:py-4">
+      <div data-split-main class="page-scroll relative min-w-0 min-h-0 h-full overflow-y-auto md:overflow-x-auto overscroll-contain px-3 md:px-5 2xl:px-6 py-3 md:py-4">
         <div class="flex flex-col gap-5">{children}</div>
       </div>
       {detail && <Sheet onClose={() => ref.current?.querySelector<HTMLButtonElement>("[data-close]")?.click()}><div ref={ref} data-rec>{detail}</div></Sheet>}
@@ -274,14 +252,14 @@ function useHeadFold(on: boolean, headH: () => number) {
   return { open, under, onScroll };
 }
 
-/** Phone: the open page's name, shown by the app bar (frame/Frame.tsx). */
-export const barSig = signal<{ title: string; sub?: string } | null>(null);
+/** Phone: the open page's name, filters and buttons, drawn by the top bar (frame/PhoneBar.tsx). */
+export const barSig = signal<{ title: string; sub?: string; toolbar?: ComponentChildren; actions?: ComponentChildren } | null>(null);
 
 /** A page: fixed head (title, actions, tabs, toolbar) + its own scroll area. Phone: the head floats over the list and slides away while scrolling down. */
-export function Page({ title, sub, actions, tabs, toolbar, strip, detail, narrow, children }: {
+export function Page({ title, sub, actions, tabs, toolbar, strip, detail, narrow, bare, children }: {
   title: string; sub?: string; actions?: ComponentChildren; tabs?: Tab[]; toolbar?: ComponentChildren; /** Always-visible band under the toolbar (outside the scroll area). */ strip?: ComponentChildren;
   /** Pass to show an inline detail column (undefined = plain page). */ detail?: ComponentChildren | null; children: ComponentChildren;
-  /** Reading width on big screens: head and content centred, not stretched edge to edge. */ narrow?: boolean;
+  /** Reading width on big screens: head and content centred, not stretched edge to edge. */ narrow?: boolean; /** Shown without the app around it (no top bar), so it always draws its own title. */ bare?: boolean;
 }) {
   const nw = narrow ? " w-full max-w-3xl mx-auto" : "";
   const phone = isPhone.value;
@@ -292,7 +270,8 @@ export function Page({ title, sub, actions, tabs, toolbar, strip, detail, narrow
     const m = () => setHh(Math.round(el.offsetHeight)); m();
     const ro = new ResizeObserver(m); ro.observe(el); return () => ro.disconnect();
   }, [phone]);
-  useLayoutEffect(() => { if (!phone) return; barSig.value = { title, sub: tabs || !toolbar ? sub : undefined }; return () => { barSig.value = null; }; }, [phone, title, sub, !tabs && !!toolbar]);
+  useLayoutEffect(() => { if (phone) barSig.value = { title, sub, toolbar, actions }; }); // every render: the buttons must call the latest handlers
+  useLayoutEffect(() => () => { barSig.value = null; }, [phone]);
   const fold = useHeadFold(phone, () => hh);
   const folded = phone && !fold.open;
   const head = (
@@ -308,11 +287,11 @@ export function Page({ title, sub, actions, tabs, toolbar, strip, detail, narrow
     <div data-page class="relative flex flex-col h-full min-h-0" style={phone ? { "--head-h": `${hh}px`, "--sticky-top": folded ? "0px" : `${hh}px` } : undefined}>
       <div ref={headRef} data-page-head {...{ inert: folded || undefined }}
         class={phone
-          ? `head-float absolute inset-x-0 top-0 z-20 flex flex-col gap-2 px-3 bg-canvas ${tabs || toolbar || strip ? "pb-1" : ""} ${fold.under && !folded ? "head-edge" : ""}`
+          ? `head-float absolute inset-x-0 top-0 z-20 flex flex-col gap-2 px-3 bg-canvas ${strip ? "pb-1" : ""} ${fold.under && !folded ? "head-edge" : ""}`
           : "relative z-20 shrink-0 flex flex-col gap-2.5 px-5 2xl:px-6 pt-1 pb-1 bg-canvas"}
         style={phone ? { transform: folded ? "translate3d(0,-100%,0)" : "none" /* any transform would trap the filter sheet inside the head */ } : undefined}>
-        {!phone && head}
-        {phone ? (tabs || toolbar) && <div class="flex items-center justify-end gap-2 min-w-0">{tabs ? <SectionTabs tabs={tabs} /> : sub && <p class="flex-1 min-w-0 t-meta">{sub}</p>}{toolbar && <FilterSheet compact>{toolbar}</FilterSheet>}</div> : tabs && <SectionTabs tabs={tabs} />}
+        {(!phone || bare) && head}
+        {tabs && <SectionTabs tabs={tabs} />}
         {toolbar && !phone && <div class="flex flex-wrap items-center gap-2 min-w-0">{toolbar}</div>}
         {strip}
       </div>
@@ -327,26 +306,6 @@ export function Page({ title, sub, actions, tabs, toolbar, strip, detail, narrow
           </div>
         )}
       </div>
-      {actions && <ActionDock>{actions}</ActionDock>}
-    </div>
-  );
-}
-
-/** Phone-only action bar above the dock. One or two buttons sit side by side; with more, the main one keeps the bar and the rest wait under "···". */
-export function ActionDock({ children }: { children: ComponentChildren }) {
-  const [on, setOn] = useState(false);
-  useEffect(() => { if (!on) return; const f = () => setOn(false), k = (e: KeyboardEvent) => e.key === "Escape" && f(); addEventListener("click", f); addEventListener("keydown", k); return () => { removeEventListener("click", f); removeEventListener("keydown", k); }; }, [on]);
-  const flat = (c: ComponentChildren): ReturnType<typeof toChildArray> => toChildArray(c).flatMap((x) => (typeof x === "object" && x.type === Fragment ? flat(x.props.children) : [x]));
-  const all = flat(children), main = all.at(-1), rest = all.length > 2 ? all.slice(0, -1) : [];
-  if (!all.length) return null;
-  const btn = "[&_button]:h-11 [&_button]:w-full [&_button]:!px-3 [&_a]:!h-11 [&_a]:w-full [&_label]:!h-11 [&_label]:w-full [&_label]:justify-center";
-  return (
-    <div data-actions class="md:hidden relative z-10 shrink-0 border-t border-line bg-c0 px-3 py-1.5 flex gap-2">
-      {rest.length > 0 && <>
-        <button type="button" aria-label="More actions" aria-haspopup="true" aria-expanded={on} onClick={(e) => { e.stopPropagation(); setOn(!on); }} class="w-11 h-11 shrink-0 rounded-lg border border-line grid place-items-center cursor-pointer"><Icon name="more" size={18} /></button>
-        {on && <div class={`absolute left-3 bottom-full mb-2 min-w-52 max-w-[calc(100vw-24px)] p-1.5 rounded-xl bg-c0 shadow-lift pop-in flex flex-col [&_button]:!justify-start [&_button]:border-transparent [&_button]:gap-3 ${btn}`}>{rest}</div>}
-      </>}
-      {(rest.length ? [main] : all).map((x, i) => <div key={i} class={`min-w-0 flex-auto ${btn}`}>{x}</div>)}
     </div>
   );
 }

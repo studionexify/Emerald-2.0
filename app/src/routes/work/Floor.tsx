@@ -3,7 +3,7 @@ import { sortAbc } from "../../mock/types";
 import { Fragment } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { Thumb } from "../../ui/media";
-import { Button, isPhone, Sheet } from "../../ui";
+import { Button, Icon, isPhone, Sheet } from "../../ui";
 import { ordersSig, printersSig, filMasterSig, spoolsSig, batchesSig, shortDate, shrinkImage, storeMedia, patchOrder, renameLine, type Order, type LineItem, type Spool, type Batch, spoolGross, runHours, lineProgress } from "../../data";
 import { StockPanel } from "./StockPanel";
 import { PartsButton } from "./Parts";
@@ -77,7 +77,7 @@ export function Floor({ order, onClose }: { order: Order; onClose: () => void })
           <div class="mr-auto min-w-0"><div class="t-meta">Due {shortDate(o.due)} · {rows.length} designs · {tot.q} pcs</div></div>
           {done > 0 && <label class="h-9 inline-flex items-center gap-2 px-3 rounded-lg border border-line text-body font-semibold cursor-pointer select-none">
             <input type="checkbox" checked={showDone} onChange={toggleDone} class="accent-grn w-4 h-4 !min-h-0 cursor-pointer" />Show completed ({done})</label>}
-          <div class="flex flex-wrap gap-2 w-full md:w-auto min-w-0 max-md:order-last max-md:[&>*]:flex-1 max-md:[&>*]:min-w-fit">
+          <div class="flex flex-wrap gap-2 max-md:gap-1.5 w-full md:w-auto min-w-0 max-md:order-last max-md:grid max-md:grid-cols-2 max-md:[&_button]:!px-1.5 max-md:[&_button]:!whitespace-normal max-md:[&_button]:leading-tight max-[339px]:[&_button]:!text-meta">
             <Button variant="outline" icon="edit" onClick={() => setLines(true)}>Edit line items</Button>
             <Button variant="outline" icon="edit" onClick={() => setCols(true)}>Edit colours</Button>
             <Button variant="outline" icon="spool" onClick={() => setLd(true)}>Loaded spools ({spoolsSig.value.filter((x) => x.status === "loaded" && x.active !== false).length})</Button>
@@ -128,12 +128,12 @@ export function Floor({ order, onClose }: { order: Order; onClose: () => void })
         <div class={`${stock ? "min-[1900px]:hidden" : "min-[1300px]:hidden"} grid grid-cols-1 gap-2 min-w-0`}>
           {shown.map(({ i, k, f }) => { const fin = !f.remaining, cs = lineColours(i); return (
             <div key={k} class={`min-w-0 rounded-xl border border-line p-3 ${fin ? "bg-c1 text-c2 grayscale opacity-70" : "bg-c0"}`}>
-              <div class="flex items-center gap-3">
+              <div class="flex max-md:flex-wrap items-center gap-3 max-md:gap-2.5">
                 <Thumb thumb={i.thumb} full={i.img} alt={i.name} class="w-11 h-11 shrink-0" onAdd={(fl) => attach(k, fl)} />
                 <div class="min-w-0 flex-1"><div class="font-semibold text-body leading-snug">{k + 1}. {i.name}</div>
                   <div class="t-meta">Qty {i.qty} · {f.printed} printed · {f.remaining} left{f.wasted ? <span class="text-red"> · {f.wasted} wasted</span> : null}{f.extra ? ` · +${f.extra} extra` : ""}</div><div class="mt-1 flex flex-wrap items-center gap-1"><PartsButton o={o} k={k} compact />{hasHistory(o, i) && <button type="button" onClick={() => setHist(k)} class="ml-1 h-6 px-2 !min-h-0 rounded-full border border-line text-meta font-semibold text-c3 cursor-pointer whitespace-nowrap">🕘 History</button>}</div></div>
-                <div class="flex flex-col items-end gap-1 shrink-0">{lineRuns(o, i).map((run) => <button key={run.id} type="button" onClick={() => open(k, run.id)} class="!min-h-0 rounded-full bg-amb-bg text-amb px-3 py-1.5 text-meta font-semibold cursor-pointer leading-tight">■ Finish<span class="block text-meta font-medium">{run.printer || "on plate"} · {run.units} pcs{run.part ? ` · ${run.part}` : ""}</span></button>)}
-                  {i.parts?.length ? <span class="t-meta whitespace-nowrap">{i.parts.length} parts ↓</span> : <button type="button" onClick={() => open(k)} class="h-8 px-3 !min-h-0 rounded-full bg-grn-bg text-grn text-meta font-semibold cursor-pointer">{runsOf(o, i).length ? "+ Machine" : "Start"}</button>}</div>
+                <div class={`flex gap-1 shrink-0 ${lineRuns(o, i).length ? "max-md:w-full max-md:gap-2 max-md:[&>button]:flex-1 md:flex-col md:items-end" : "flex-col items-end"}`}>{lineRuns(o, i).map((run) => <button key={run.id} type="button" onClick={() => open(k, run.id)} class="!min-h-0 rounded-full bg-amb-bg text-amb px-3 py-1.5 text-meta font-semibold cursor-pointer leading-tight">■ Finish<span class="block text-meta font-medium">{run.printer || "on plate"} · {run.units} pcs{run.part ? ` · ${run.part}` : ""}</span></button>)}
+                  {i.parts?.length ? <span class="t-meta whitespace-nowrap">{i.parts.length} parts ↓</span> : <button type="button" onClick={() => open(k)} class="h-8 max-md:h-auto max-md:!min-h-10 px-3 !min-h-0 rounded-full bg-grn-bg text-grn text-meta font-semibold cursor-pointer">{runsOf(o, i).length ? "+ Machine" : "Start"}</button>}</div>
               </div>
               <div class="flex flex-wrap items-center gap-2 mt-2"><Toggle paid={!!i.paid} onChange={(v) => put(k, { paid: v })} /><MachineSelect value={i.machine} onChange={(v) => put(k, { machine: v || undefined })} /></div>
               {i.parts?.length ? <div class="grid gap-1.5 mt-2">{partRows(i, k, true)}</div> : null}
@@ -200,8 +200,8 @@ function SpoolPicker({ colour, machine, value, onPick, self, picked, taken }: { 
   const chip = (on: boolean, l: string, f: () => void) => <button type="button" onClick={f} class={`h-7 px-2.5 !min-h-0 rounded-full text-meta cursor-pointer border ${on ? "bg-grn-bg border-grn/40 text-grn font-semibold" : "border-line text-c3"}`}>{l}</button>;
   return <div>
     <input type="search" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} placeholder="Search colour, brand, spool no." class="w-full h-11 md:h-9 px-3 rounded-lg border border-line bg-c0 text-body mb-2 sticky top-0 z-10" />
-    <div class="flex gap-1.5 mb-2 overflow-x-auto hide-scroll md:flex-wrap [&>*]:shrink-0">{chip(!mat, "All materials", () => setMat(""))}{mats.map((m) => chip(mat === m, m, () => setMat(mat === m ? "" : m)))}
-      <select value={brand} onChange={(e) => setBrand((e.target as HTMLSelectElement).value)} class="h-7 px-2 rounded-full border border-line text-meta bg-c0 cursor-pointer"><option value="">Brand ▾</option>{brands.map((b) => <option key={b}>{b}</option>)}</select></div>
+    <div class="flex flex-wrap gap-1.5 mb-2">{isPhone.value ? <select value={mat} aria-label="Material" onChange={(e) => setMat((e.target as HTMLSelectElement).value)} class="flex-1 min-w-0 h-9 px-2 rounded-lg border border-line text-body bg-c0"><option value="">All materials</option>{mats.map((m) => <option key={m}>{m}</option>)}</select> : <>{chip(!mat, "All materials", () => setMat(""))}{mats.map((m) => chip(mat === m, m, () => setMat(mat === m ? "" : m)))}</>}
+      <select value={brand} onChange={(e) => setBrand((e.target as HTMLSelectElement).value)} class="h-7 px-2 rounded-full border border-line text-meta bg-c0 cursor-pointer max-md:flex-1 max-md:min-w-0 max-md:rounded-lg max-md:text-body"><option value="">Brand ▾</option>{brands.map((b) => <option key={b}>{b}</option>)}</select></div>
     <div class="md:max-h-[38vh] md:overflow-y-auto md:pr-1">
       {!picked && <><div class="text-meta font-bold tracking-wide text-c2 my-1">{colour} family · any material (PLA, Silk, Matte, PETG…)</div>
       {match.length ? match.map((s) => <Row key={s.id} s={s} />) : <p class="t-meta mb-2">No {colour} spool in store{q || mat || brand ? " for this search" : ""}.</p>}
@@ -384,7 +384,7 @@ export function FinishPrint({ o, k, run, onClose, simple }: { o: Order; k: numbe
       <b class="pb-1.5 text-head num">= {pcs} pcs</b></>}
       <label class="ml-auto flex flex-col gap-1 text-meta text-c2">{simple ? "Failed (of these)" : "Wasted (of these)"}<input type="number" min={0} max={pcs} class={`${inp} !border-red/40`} value={bad} onInput={(e) => setBad(n0((e.target as HTMLInputElement).value))} /></label>
     </div>
-    <label class="flex items-center gap-2 mt-3 text-meta text-c2">Print time (hours)<input type="number" min={0} step="0.1" class={`${inp} w-24`} value={hrs || ""} onInput={(e) => setHrs(Number((e.target as HTMLInputElement).value) || 0)} aria-label="Print time in hours" /><span>{run.printer ? `logged on ${run.printer}: machine hours, service count, failure %, machine and power cost` : "no printer picked, so nothing is logged on a printer"}</span></label>
+    <label class="flex max-md:flex-wrap items-center gap-2 max-md:gap-y-1 mt-3 text-meta text-c2">Print time (hours)<input type="number" min={0} step="0.1" class={`${inp} w-24`} value={hrs || ""} onInput={(e) => setHrs(Number((e.target as HTMLInputElement).value) || 0)} aria-label="Print time in hours" /><span>{run.printer ? `logged on ${run.printer}: machine hours, service count, failure %, machine and power cost` : "no printer picked, so nothing is logged on a printer"}</span></label>
     {run.partsOn && i.parts?.length ? <div class="mt-1.5 text-meta rounded-lg bg-c1 px-3 py-2">This plate printed {run.partsOn.length} parts together: {run.partsOn.join(", ")}. Each good copy counts for every one of them. The grams and hours are for the whole plate. They are shared equally between the parts unless you type what each part used below.</div> : run.part && i.parts?.length ? <div class="mt-1.5 text-meta rounded-lg bg-c1 px-3 py-2">This run printed “{run.part}”, one part of each piece. A piece is counted automatically once every part of it has printed good. Grams and hours are logged either way.</div> : null}
     {wasted > 0 && <div class="mt-3 p-3 rounded-xl border border-red/40 bg-red-bg/30">
       <div class="text-meta font-bold tracking-wide text-red mb-1.5">Why did {wasted} fail? · required</div>
@@ -501,19 +501,19 @@ function EditLines({ o, onClose }: { o: Order; onClose: () => void }) {
   return <Sheet open guard onClose={onClose} title={`Edit line items · ${o.no}`}
     footer={<><Button variant="outline" class="mr-auto" onClick={() => setItems([...items, { name: "", material: items[0]?.material ?? "PLA", colour: "", qty: 1, price: 0, cost: 0 }])}>＋ Add line item</Button><Button variant="outline" onClick={onClose}>Cancel</Button><Button onClick={save}>Save changes</Button></>}>
     <p class="t-meta mb-3">Fix any mistake. Nothing changes until you save. Removing a row hides it from this sheet only; the order keeps it.</p>
-    <div class="overflow-x-auto"><table class="w-full min-w-[860px] border-collapse text-body">
+    <div class="md:overflow-x-auto"><table class="cards-t w-full min-w-[860px] border-collapse text-body">
       <thead><tr class="border-b border-line text-meta text-c2">{["Img", "Name", "Qty", "Printed", "Wasted", "Model", "Machine", "Size", "Height mm", "Rough g/pc", ""].map((h) => <th key={h} class={`px-1 py-2 ${h === "Name" ? "text-left" : ""}`}>{h}</th>)}</tr></thead>
       <tbody>{items.map((i, k) => i.offFloor ? null : <tr key={k} class="border-b border-line">
         <td class="px-1 py-1.5 w-14"><Thumb thumb={i.thumb} full={i.img} alt={i.name || "Item"} class="w-11 h-11" onAdd={(fl) => attach(k, fl)} />
           <label class="block text-meta text-grn text-center cursor-pointer">{i.thumb || i.img ? "Change" : "Upload"}<input type="file" accept="image/*" class="sr-only" onChange={(e) => attach(k, (e.target as HTMLInputElement).files?.[0])} /></label></td>
-        <td class="px-1 min-w-[10rem]"><input class={inp} value={i.name} placeholder="Item name" onInput={(e) => put(k, { name: (e.target as HTMLInputElement).value })} /></td>
-        {(["qty", "printed", "failed"] as const).map((key) => <td key={key} class="px-1 w-[72px]"><input type="number" min={0} class={`${inp} text-center num`} value={i[key] ?? 0} onInput={(e) => put(k, { [key]: n0((e.target as HTMLInputElement).value) })} /></td>)}
-        <td class="px-1 text-center"><Toggle paid={!!i.paid} onChange={(v) => put(k, { paid: v })} /></td>
-        <td class="px-1 text-center"><MachineSelect value={i.machine} onChange={(v) => put(k, { machine: v || undefined })} /></td>
-        <td class="px-1 text-center"><select value={i.designSize ?? ""} aria-label="Design size" onChange={(e) => put(k, { designSize: ((e.target as HTMLSelectElement).value || undefined) as LineItem["designSize"] })} class="h-9 px-1 rounded-lg bg-c1 text-body cursor-pointer"><option value="">—</option>{["S", "M", "L"].map((x) => <option key={x}>{x}</option>)}</select></td>
-        <td class="px-1 w-[76px]"><input type="number" min={0} aria-label="Height in mm" placeholder="mm" class={`${inp} text-center num`} value={i.heightMm ?? ""} onInput={(e) => put(k, { heightMm: n0((e.target as HTMLInputElement).value) || undefined })} /></td>
-        <td class="px-1 w-[84px]"><input type="number" min={0} aria-label="Rough total grams per piece" placeholder="g" title="Rough total grams per piece. Used for planning only; sliced grams replace it once a print is logged." class={`${inp} text-center num`} value={i.roughG ?? ""} onInput={(e) => put(k, { roughG: n0((e.target as HTMLInputElement).value) || undefined })} /></td>
-        <td class="px-1 w-9"><button type="button" aria-label={`Remove ${i.name} from sheet`} onClick={() => put(k, { offFloor: true })} class="w-8 h-8 !min-h-0 rounded-lg text-red hover:bg-red-bg cursor-pointer">🗑</button></td>
+        <td data-l="Name" data-w="2" class="px-1 min-w-[10rem]"><input class={inp} value={i.name} placeholder="Item name" onInput={(e) => put(k, { name: (e.target as HTMLInputElement).value })} /></td>
+        {(["qty", "printed", "failed"] as const).map((key) => <td key={key} data-l={{ qty: "Qty", printed: "Printed", failed: "Wasted" }[key]} class="px-1 w-[72px]"><input type="number" min={0} class={`${inp} text-center num`} value={i[key] ?? 0} onInput={(e) => put(k, { [key]: n0((e.target as HTMLInputElement).value) })} /></td>)}
+        <td data-l="Model" data-w="2" class="px-1 text-center"><Toggle paid={!!i.paid} onChange={(v) => put(k, { paid: v })} /></td>
+        <td data-l="Machine" data-w="2" class="px-1 text-center"><MachineSelect value={i.machine} onChange={(v) => put(k, { machine: v || undefined })} /></td>
+        <td data-l="Size" class="px-1 text-center"><select value={i.designSize ?? ""} aria-label="Design size" onChange={(e) => put(k, { designSize: ((e.target as HTMLSelectElement).value || undefined) as LineItem["designSize"] })} class="h-9 px-1 rounded-lg bg-c1 text-body cursor-pointer"><option value="">—</option>{["S", "M", "L"].map((x) => <option key={x}>{x}</option>)}</select></td>
+        <td data-l="Height mm" class="px-1 w-[76px]"><input type="number" min={0} aria-label="Height in mm" placeholder="mm" class={`${inp} text-center num`} value={i.heightMm ?? ""} onInput={(e) => put(k, { heightMm: n0((e.target as HTMLInputElement).value) || undefined })} /></td>
+        <td data-l="Rough g/pc" class="px-1 w-[84px]"><input type="number" min={0} aria-label="Rough total grams per piece" placeholder="g" title="Rough total grams per piece. Used for planning only; sliced grams replace it once a print is logged." class={`${inp} text-center num`} value={i.roughG ?? ""} onInput={(e) => put(k, { roughG: n0((e.target as HTMLInputElement).value) || undefined })} /></td>
+        <td class="px-1 w-9"><button type="button" aria-label={`Remove ${i.name} from sheet`} onClick={() => put(k, { offFloor: true })} class="w-8 h-8 !min-h-0 rounded-lg text-red hover:bg-red-bg grid place-items-center cursor-pointer"><Icon name="bin" size={16} /></button></td>
       </tr>)}</tbody>
     </table></div>
   </Sheet>;

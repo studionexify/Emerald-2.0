@@ -33,10 +33,11 @@ export function WorkShell({ title, sub, actions, toolbar, detail, children, tabs
 import { RecordSheet } from "./RecordForms";
 import { STEP_LABEL, STEP_STAGE, stepOf, type Step } from "../../data/steps";
 import { ActHost, actOf, BY_HAND, moreFor, runAct, stepTo, type ActKind } from "./Act";
-import { EditOrder } from "./EditOrder";
 import { PURPOSES } from "./InHouseParts";
 import { Menu } from "../../ui/disclose";
 import { goQuote, owedOn } from "../../data/quoting";
+/** Loads on the first tap: every work page shares this file. */
+export const EditOrder = lazy(() => import("./EditOrder").then((m) => m.EditOrder));
 const MOVES: Step[] = ["quote", "print", "ready", "done"];
 /** One order in its window: steps on top, items and papers side by side, its next step at the foot. Render via the page's `detail` prop. */
 export function OrderDetail({ order, onClose, onOpen }: { order: Order; onClose: () => void; onOpen: (o: Order) => void }) {

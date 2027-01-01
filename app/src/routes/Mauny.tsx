@@ -320,8 +320,8 @@ export function Accounts() {
   };
   return (
     <Shell title="Wallets" sub="Upload CSV, Excel or PDF from net banking — columns are found by name. Matching: unpaid invoice by exact amount or net of 1%/2% TDS, then customer name, then unpaid expense."
-      actions={<><Button variant="outline" onClick={async () => { const name = (await askText("Account name"))?.trim(); if (!name) return; const op = await askText("Opening balance ₹", { value: "0" }); if (op === null) return; accountsSig.value = [...accountsSig.value, { id: uid(), name, opening: Number(op) || 0 }]; }}>Add account</Button>
-        <label class="inline-flex items-center justify-center h-9 md:h-10 px-4 rounded-lg bg-acc text-on-acc text-body font-medium cursor-pointer">Upload statement<input id="mauny-statement" type="file" accept=".csv,.tsv,.txt,.xlsx,.xlsm,.pdf" class="sr-only" onChange={(e) => onFile((e.target as HTMLInputElement).files)} /></label></>}
+      actions={<><Button variant="outline" icon="plus" onClick={async () => { const name = (await askText("Account name"))?.trim(); if (!name) return; const op = await askText("Opening balance ₹", { value: "0" }); if (op === null) return; accountsSig.value = [...accountsSig.value, { id: uid(), name, opening: Number(op) || 0 }]; }}>Add account</Button>
+        <label class="inline-flex items-center justify-center h-9 md:h-10 px-4 rounded-lg bg-acc text-on-acc text-body font-medium cursor-pointer gap-1.5"><Icon name="out" size={14} />Upload statement<input id="mauny-statement" type="file" accept=".csv,.tsv,.txt,.xlsx,.xlsm,.pdf" class="sr-only" onChange={(e) => onFile((e.target as HTMLInputElement).files)} /></label></>}
       toolbar={<div class="flex flex-wrap gap-2 items-center"><SubTabs value={acc} onChange={setAcc} items={modeAccounts().map((a) => [a.id, a.name] as [string, string])} /><Pick title="Lines" value={f} on={setF} items={["review", "confirmed", "rejected", "all"]} label={(s) => s} /></div>}>
       {msg && <p class="text-body font-medium" role="status">{msg}</p>}
       <div class="grid gap-2 grid-cols-1 sm:grid-cols-3">
@@ -361,7 +361,7 @@ export function Books() {
   };
   return (
     <Shell title="Books" sub="Double-entry view derived from invoices, bills and Mauny — never retyped"
-      actions={<><Button variant="outline" onClick={() => download(`Emerald-FY${fy}-tally.xml`, tallyXml(fy), "application/xml")}>Tally XML</Button><Button variant="outline" onClick={() => window.print()}>Print</Button><Button onClick={pack}>Year-end pack</Button></>}
+      actions={<><Button variant="outline" icon="file" onClick={() => download(`Emerald-FY${fy}-tally.xml`, tallyXml(fy), "application/xml")}>Tally XML</Button><Button variant="outline" icon="printer" onClick={() => window.print()}>Print</Button><Button icon="zip" onClick={pack}>Year-end pack</Button></>}
       toolbar={<div class="flex flex-wrap items-center gap-2"><FY v={fy} on={setFy} /><SubTabs value={t} onChange={setT} items={BOOK_TABS} /></div>}>
       {B.bs.suspense !== 0 && t === "bs" && <div class="rounded-xl bg-c1 p-2.5 text-meta">Suspense {inr(B.bs.suspense)} — opening balances not fully compiled; visible and wrong in a way somebody will fix, never hidden.</div>}
       <Card class="tbl tbl-mix">
@@ -501,7 +501,7 @@ export function Reports() {
   const link = (href: string, children: ComponentChildren) => <a href={href} class="block pointer-coarse:py-2 hover:underline">{children}</a>;
   return (
     <Shell title="Reports" sub="Where work comes from and what keeps going wrong · derived on view, never stored"
-      actions={<Button variant="outline" onClick={exportCsv}>Export CSV</Button>}
+      actions={<Button variant="outline" icon="in" onClick={exportCsv}>Export CSV</Button>}
       toolbar={<div class="flex flex-wrap items-center gap-2"><FY v={fy} on={setFy} /><SubTabs value={tab} onChange={setTab} items={[["funnel", "Funnel"], ["channels", "Channels"], ["quality", "Quality"], ["costs", "Costs"], ["cycle", "Cycle time"]]} /></div>}>
       {tab === "funnel" && <Card><CardTitle>Quotation funnel · {fyLabel}</CardTitle>
         {!quotes.length ? <NoData what={`No quotations in ${fyLabel} yet.`} /> : <>
