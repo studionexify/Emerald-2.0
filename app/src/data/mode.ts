@@ -7,7 +7,7 @@ import type { PayMode } from "../mock/types";
 
 export type BooksMode = "alpha" | "beta" | "both";
 export const MODE_LABEL: Record<BooksMode, string> = { alpha: "Alpha", beta: "Beta", both: "Alpha + Beta" };
-export const PAY_LABEL: Record<PayMode, string> = { alpha: "Alpha · bank / UPI", beta: "Beta · cash" };
+export const PAY_LABEL: Record<PayMode, string> = { alpha: "Alpha · bank, UPI", beta: "Beta · cash" };
 export const booksModeSig = persisted<BooksMode>("books-mode", "both");
 export const canSwitchMode = () => ["owner", "partner"].includes(me.value?.role ?? "");
 export const accountMode = (id?: string): PayMode => accountsSig.value.find((a) => a.id === id)?.mode ?? (/cash/i.test(accountsSig.value.find((a) => a.id === id)?.name ?? "") ? "beta" : "alpha");

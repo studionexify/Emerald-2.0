@@ -116,13 +116,13 @@ body { margin: 0; background: var(--bg); color: var(--c-4); font-family: var(--f
 @page invoice { size: A4; margin: 0; }
 @media print { .doc-a4 { page: invoice; } }
 
-/* Type ramp (5 tiers): title 22 · section 15 · body 13.5 · meta 12 · figure (tabular). */
-body { font-size: 13.5px; line-height: 1.45; font-weight: 400; }
+/* Type scale, one for every screen: 12 meta · 14 body · 16 section · 20 figure/phone title · 24 title · 28 headline. */
+body { font-size: 14px; line-height: 1.45; font-weight: 400; }
 h1, h2, h3 { letter-spacing: -0.01em; text-wrap: balance; }
 b, strong { font-weight: 600; }
-.t-title { font-size: 22px; line-height: 1.2; letter-spacing: -0.02em; font-weight: 700; }
-.t-section { font-size: 15px; line-height: 1.3; letter-spacing: -0.005em; font-weight: 650; color: var(--c-4); }
-.t-body { font-size: 13px; font-weight: 500; }
+.t-title { font-size: 24px; line-height: 1.2; letter-spacing: -0.02em; font-weight: 700; }
+.t-section { font-size: 16px; line-height: 1.3; letter-spacing: -0.005em; font-weight: 650; color: var(--c-4); }
+.t-body { font-size: 14px; font-weight: 500; }
 .t-meta { font-size: 12px; line-height: 1.35; font-weight: 400; color: var(--c-2); }
 main a:not([class]), main p a, main .link { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; font-weight: 500; }
 main a:not([class]):hover, main p a:hover { text-decoration-thickness: 2px; }
@@ -147,6 +147,10 @@ tbody td:first-child { font-weight: 600; }
 
 /* Touch ergonomics: every control gets a 44px hit box on coarse pointers (phone + tablet); desktop density untouched. */
 @media (pointer: coarse) {
+  /* compact desktop controls grow to a finger's size, both ways */
+  button[class~="h-6"], button[class~="h-7"], button[class~="h-8"], a[class~="h-8"], button[class~="md:h-7"], button[class~="md:h-8"] { height: 38px; }
+  button[class~="w-6"], button[class~="w-7"], button[class~="w-8"], button[class~="md:w-7"], button[class~="md:w-8"] { width: 38px; }
+  button[class~="py-0.5"] { padding-block: 7px; }
   button, select, [role="button"], input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]), textarea { min-height: 44px; }
   input[type="checkbox"], input[type="radio"] { width: 22px; height: 22px; }
   summary { min-height: 44px; display: flex; align-items: center; }
@@ -156,7 +160,7 @@ tbody td:first-child { font-weight: 600; }
 .disc-x { grid-template-rows: 0fr; transition: grid-template-rows .2s cubic-bezier(.32,.72,0,1); }
 .disc-x[data-open] { grid-template-rows: 1fr; }
 /* Phone page head: floats over the list and slides (GPU transform, no reflow). Same curve both ways; iOS-like ease-out. */
-.head-float { transition: transform .32s cubic-bezier(.22,1,.36,1), box-shadow .2s ease; will-change: transform; backface-visibility: hidden; }
+.head-float { transition: transform .32s cubic-bezier(.22,1,.36,1), box-shadow .2s ease; }
 .head-float.head-edge { box-shadow: 0 1px 0 var(--line), 0 8px 16px -12px rgba(0,0,0,.45); }
 /* The list starts under the floating head and focus/scroll-into-view lands below whatever part of it is showing. */
 @media (max-width: 767px) { .page-scroll { padding-top: calc(var(--head-h, 0px) + 12px) !important; scroll-padding-top: var(--sticky-top, 0px); } }
@@ -181,13 +185,7 @@ tbody td:first-child { font-weight: 600; }
 
 /* Phone reading size: small text is lifted so nothing needs squinting, and every button has a thumb-sized hit box. */
 @media (max-width: 767px) {
-  body { font-size: 14px; }
-  .t-meta { font-size: 12px; }
-  .t-section { font-size: 15px; }
-  [class*="text-[9px]"], [class*="text-[9.5px]"], [class*="text-[10px]"], [class*="text-[10.5px]"] { font-size: 11.5px !important; }
-  [class*="text-[11px]"], [class*="text-[11.5px]"], [class*="text-xs"] { font-size: 12.5px !important; }
-  [class*="text-[12px]"], [class*="text-[12.5px]"] { font-size: 13px !important; }
-  [class*="text-[13px]"] { font-size: 14px !important; }
+  .t-meta, thead th, [class*="text-[12px]"] { font-size: 13px; }
   button, [role="button"], summary, select { min-height: 40px !important; }
   /* A plain one-column grid never grows wider than the screen because of one long unbreakable row. */
   .grid:not([class*="grid-cols"]):not([class*="grid-flow-col"]):not([class*="auto-cols"]):not([style*="grid-template-columns"]) { grid-template-columns: minmax(0, 1fr); }
@@ -206,11 +204,12 @@ tbody td:first-child { font-weight: 600; }
   .p-2{padding-block:6.4px}.p-2\.5{padding-block:8px}.p-3{padding-block:9px}.p-3\.5{padding-block:10.5px}.p-4{padding-block:12px}.p-5{padding-block:15px}.p-6{padding-block:18px}.p-8{padding-block:24px}.p-10{padding-block:30px}.py-2{padding-block:6.4px}.py-2\.5{padding-block:8px}.py-3{padding-block:9px}.py-3\.5{padding-block:10.5px}.py-4{padding-block:12px}.py-5{padding-block:15px}.py-6{padding-block:18px}.py-8{padding-block:24px}.py-10{padding-block:30px}.pt-2{padding-top:6.4px}.pt-2\.5{padding-top:8px}.pt-3{padding-top:9px}.pt-3\.5{padding-top:10.5px}.pt-4{padding-top:12px}.pt-5{padding-top:15px}.pt-6{padding-top:18px}.pt-8{padding-top:24px}.pt-10{padding-top:30px}.pb-2{padding-bottom:6.4px}.pb-2\.5{padding-bottom:8px}.pb-3{padding-bottom:9px}.pb-3\.5{padding-bottom:10.5px}.pb-4{padding-bottom:12px}.pb-5{padding-bottom:15px}.pb-6{padding-bottom:18px}.pb-8{padding-bottom:24px}.pb-10{padding-bottom:30px}.gap-2{row-gap:6.4px}.gap-2\.5{row-gap:8px}.gap-3{row-gap:9px}.gap-3\.5{row-gap:10.5px}.gap-y-2{row-gap:6.4px}.gap-y-2\.5{row-gap:8px}.gap-y-3{row-gap:9px}.gap-y-3\.5{row-gap:10.5px}.mt-2{margin-top:6.4px}.mt-2\.5{margin-top:8px}.mt-3{margin-top:9px}.mt-3\.5{margin-top:10.5px}.mb-2{margin-bottom:6.4px}.mb-2\.5{margin-bottom:8px}.mb-3{margin-bottom:9px}.mb-3\.5{margin-bottom:10.5px}.my-2{margin-block:6.4px}.my-2\.5{margin-block:8px}.my-3{margin-block:9px}.my-3\.5{margin-block:10.5px}.px-4{padding-inline:12px}.px-5{padding-inline:15px}.px-6{padding-inline:18px}.px-8{padding-inline:24px}.px-10{padding-inline:30px}.pl-4{padding-left:12px}.pl-5{padding-left:15px}.pl-6{padding-left:18px}.pl-8{padding-left:24px}.pl-10{padding-left:30px}.pr-4{padding-right:12px}.pr-5{padding-right:15px}.pr-6{padding-right:18px}.pr-8{padding-right:24px}.pr-10{padding-right:30px}.gap-x-4{column-gap:12px}.gap-x-5{column-gap:15px}.gap-x-6{column-gap:18px}.gap-x-8{column-gap:24px}.gap-x-10{column-gap:30px}
   input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]), textarea { min-height: 40px !important; }
 }
-/* Landscape tablets (touch, 768–1366px): WhatsApp tablet keeps phone-sized type; lift the desktop 13/11px ramp to 14/12. */
-@media (min-width: 768px) and (max-width: 1366px) and (pointer: coarse) {
-  body { font-size: 14px; }
-  .t-meta { font-size: 12px; }
-  [class*="text-[11px]"], [class*="text-xs"] { font-size: 12px !important; }
-  [class*="text-[12px]"] { font-size: 13px !important; }
-  [class*="text-[13px]"] { font-size: 14px !important; }
-}
+/* Touch tablets: the smallest step is lifted, as on phones. */
+@media (min-width: 768px) and (max-width: 1366px) and (pointer: coarse) { .t-meta, thead th, [class*="text-[12px]"] { font-size: 13px; } }
+/* One dropdown look everywhere. */
+select:not(.appearance-none):not([multiple]) { appearance: none; padding-right: 28px; background-repeat: no-repeat; background-position: right 10px center; background-size: 12px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808a85' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); text-overflow: ellipsis; }
+/* Short screens: a shade at the edge shows the sidebar scrolls. */
+.rail-scroll { background: linear-gradient(var(--rail) 40%, transparent) top / 100% 32px no-repeat local, linear-gradient(transparent, var(--rail) 60%) bottom / 100% 32px no-repeat local, linear-gradient(rgb(0 0 0 / .45), transparent) top / 100% 12px no-repeat scroll, linear-gradient(transparent, rgb(0 0 0 / .45)) bottom / 100% 12px no-repeat scroll; }
+@media print { .fit-a4, .fit-a4 > div { transform: none !important; width: auto !important; height: auto !important; overflow: visible !important; } }
+/* A sheet opened from the page head must sit above the dock and the top bar. */
+.head-float:has([role="dialog"]) { z-index: 60; }

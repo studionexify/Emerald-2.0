@@ -12,7 +12,7 @@ export function Bars({ data, labels }: { data: number[]; labels: string[]; heigh
   return (
     <ul class="grid gap-2.5">
       {data.map((d, i) => (
-        <li key={i} class="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)_auto] items-center gap-3 text-[13px]">
+        <li key={i} class="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)_auto] items-center gap-3 text-[14px]">
           <span class="truncate">{labels[i]}</span>
           <span class="h-3 rounded-r-[4px] bg-acc min-w-0.5" style={{ width: `${(Math.abs(d) / max) * 100}%` }} />
           <span class="num text-right min-w-8">{d.toLocaleString("en-IN")}</span>

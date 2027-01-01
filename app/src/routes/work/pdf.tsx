@@ -212,7 +212,7 @@ export function FitA4({ children }: { children: ComponentChildren }) {
     fit(); const ro = new ResizeObserver(fit); if (box.current) ro.observe(box.current); if (inner.current) ro.observe(inner.current);
     return () => ro.disconnect();
   }, []);
-  return <div ref={box} class="w-full overflow-hidden" style={{ height: h || undefined }}>
-    <div ref={inner} style={{ width: A4_PX, transform: `scale(${k})`, transformOrigin: "top left" }}>{children}</div>
+  return <div ref={box} class="fit-a4 w-full overflow-hidden" style={{ height: h ? `${h}px` : undefined }}>
+    <div ref={inner} style={{ width: `${A4_PX}px`, transform: `scale(${k})`, transformOrigin: "top left" }}>{children}</div>
   </div>;
 }

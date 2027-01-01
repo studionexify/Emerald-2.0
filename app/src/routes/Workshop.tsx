@@ -2,6 +2,7 @@ import { sortAbc } from "../mock/types";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { Signal } from "@preact/signals";
 import { WORKSHOP_TABS } from "../nav";
+import { path } from "../router";
 import { navigate } from "../router";
 import { Sheet, Pick, Button, Card, Icon, isPhone, Field, inputCls, Page, Progress, Section, Stat, Status, Table, type Col } from "../ui";
 import { Menu, MetaRow, Stepper } from "../ui/disclose";
@@ -19,7 +20,7 @@ const num = (e: Event) => Number((e.target as HTMLInputElement).value) || 0;
 const val = (e: Event) => (e.target as HTMLInputElement).value;
 
 function Shell({ sub, actions, toolbar, strip, detail, children }: { sub: string; actions?: preact.ComponentChildren; toolbar?: preact.ComponentChildren; strip?: preact.ComponentChildren; detail?: preact.ComponentChildren | null; children: preact.ComponentChildren }) {
-  return <Page title="Store" sub={sub} actions={actions} toolbar={toolbar} strip={strip} detail={detail ?? null} tabs={WORKSHOP_TABS}>{children}</Page>;
+  return <Page title={path.value === "/workshop" ? "Store" : WORKSHOP_TABS.find((t) => t.href === path.value)?.label ?? "Store"} sub={sub} actions={actions} toolbar={toolbar} strip={strip} detail={detail ?? null} tabs={WORKSHOP_TABS}>{children}</Page>;
 }
 const ActiveChips = ({ v, on }: { v: string; on: (x: string) => void }) => (
   <div class="flex flex-wrap items-center gap-2"><Pick value={v} on={on} items={["active", "retired", "all"]} label={(x) => x[0].toUpperCase() + x.slice(1)} /></div>
@@ -30,9 +31,9 @@ const stockTone = (q: number, at: number) => (q <= 0 ? <Status tone="blocked">Ou
 /** Quick search: inline in the desktop toolbar; full-width at the top of the list on phone (outside the filter sheet). */
 function SearchBar({ q, setQ, ph }: { q: string; setQ: (v: string) => void; ph: string }) {
   return (
-    <label class="flex items-center gap-2 h-11 md:h-7 2xl:h-8 px-3 rounded-[10px] bg-c0 md:bg-c0 border border-line md:border-0 text-c2 w-full md:w-44">
+    <label class="flex items-center gap-2 h-11 md:h-9 px-3 rounded-[10px] bg-c0 border border-line focus-within:border-acc text-c2 w-full md:w-64">
       <Icon name="search" size={14} />
-      <input type="search" enterKeyHint="search" autoComplete="off" class="flex-1 min-w-0 bg-transparent outline-none text-c4 text-[16px] md:text-xs placeholder:text-c2" placeholder={ph} value={q} onInput={(e) => setQ(val(e))} aria-label={ph} />
+      <input type="search" enterKeyHint="search" autoComplete="off" class="flex-1 min-w-0 bg-transparent outline-none text-c4 text-[16px] md:text-[14px] placeholder:text-c2" placeholder={ph} value={q} onInput={(e) => setQ(val(e))} aria-label={ph} />
     </label>
   );
 }
@@ -57,7 +58,7 @@ const loadedOn = (p: Printer) => { const s = spoolsSig.value.find((x) => x.print
 function PrinterAct({ p, open }: { p: Printer; open: (p: Printer) => void }) {
   const set = (st: Printer["status"], why: string) => { printersSig.value = printersSig.value.map((x) => (x.id === p.id ? { ...x, status: st } : x)); log(why, p.name); };
   const primary = p.status === "down" ? <Button variant="outline" onClick={() => set("idle", "Back in service")}>Back in service</Button>
-    : machineLive(p) === "idle" ? <a href="/work/production" class="inline-flex items-center justify-center h-8 px-3.5 rounded-lg border border-line text-[13px] font-semibold hover:bg-c1">Assign job</a>
+    : machineLive(p) === "idle" ? <a href="/work/production" class="inline-flex items-center justify-center h-8 px-3.5 rounded-lg border border-line text-[14px] font-semibold hover:bg-c1">Assign job</a>
     : <Button variant="outline" onClick={() => open(p)}>View job</Button>;
   return <>{primary}<Menu label={`Actions for ${p.name}`} items={[
     { label: "Open full inspector", on: () => open(p) },
@@ -73,7 +74,7 @@ export function Printers() {
     blank: () => ({ id: uid(), name: "", model: "", status: "idle", hours: 0, nozzle: "0.4 mm", volume: "256×256×256", serviceEvery: 300, active: true }),
     facts: (p) => { const m = mlog(p); return [["Status", <Status tone={pTone(machineLive(p))}>{machineLive(p)}</Status>], ["Current job", (() => { const w = machineWork(p); return w.job ? `${w.job.orderNo} · ${w.job.item}` : w.run ? `${w.run.orderNo} · ${w.run.name}` : p.job ?? "—"; })()], ["Utilisation", `${m.util}%`], ["Uptime", `${m.uptime}%`], ["Fail rate", `${m.fail}%`], ["Hours lost to blocks", `${m.lost} h`]]; },
     actions: (p, put) => <>
-      <select class="h-9 md:h-10 pl-4 pr-3 rounded-[10px] border border-line bg-c0 text-[13px] md:text-sm font-semibold cursor-pointer" value={p.status} aria-label="Set status" onChange={(e) => put({ status: (e.target as HTMLSelectElement).value as Printer["status"] }, `Status → ${(e.target as HTMLSelectElement).value}`)}>{STATUS.map((s) => <option key={s}>{s}</option>)}</select>
+      <select class="h-9 md:h-10 pl-4 pr-3 rounded-[10px] border border-line bg-c0 text-[14px] font-semibold cursor-pointer" value={p.status} aria-label="Set status" onChange={(e) => put({ status: (e.target as HTMLSelectElement).value as Printer["status"] }, `Status → ${(e.target as HTMLSelectElement).value}`)}>{STATUS.map((s) => <option key={s}>{s}</option>)}</select>
       <Button variant="outline" onClick={() => put({ lastService: today() }, "Serviced")}>Log service</Button>
     </>,
     extra: (p) => {
@@ -82,11 +83,11 @@ export function Printers() {
       const jobs = jobsSig.value.filter((j) => j.printer === p.name);
       const used = consSig.value.filter((c) => c.printer === p.name);
       return <>
-        <PaneSection title="Loaded spools">{loaded.length ? loaded.map((s) => <div key={s.id} class="flex items-center justify-between text-sm"><span class="flex items-center gap-2"><Swatch hex={s.hex} />{s.material} {s.colour} · {s.spoolNo}</span><span class="num font-semibold">{spoolGross(s)} g gross</span></div>) : <p class="text-sm text-c3">Nothing loaded.</p>}</PaneSection>
-        <PaneSection title="Service">{p.serviceEvery ? <><div class="flex justify-between text-sm"><span>Next service in</span><b class="num">{Math.max(0, p.serviceEvery - (p.hours % p.serviceEvery))} h</b></div><Progress value={((p.hours % p.serviceEvery) / p.serviceEvery) * 100} /></> : <p class="text-sm text-c3">No interval set.</p>}</PaneSection>
-        <PaneSection title={`Jobs · ${jobs.length}`}>{jobs.length ? jobs.map((j) => <div key={j.id} class="flex justify-between gap-2 text-sm"><span class="min-w-0"><b>{j.orderNo}</b> · {j.item}</span><Status tone={j.status === "done" ? "done" : j.status === "failed" ? "blocked" : j.status === "printing" ? "active" : "waiting"}>{j.status}</Status></div>) : <p class="text-sm text-c3">No jobs.</p>}</PaneSection>
-        <PaneSection title="Spares for this machine">{parts.length ? parts.map((i) => <div key={i.id} class="flex justify-between text-sm"><span>{i.name}</span><span class="num">{i.qty} {i.unit}</span></div>) : <p class="text-sm text-c3">None tagged.</p>}</PaneSection>
-        <PaneSection title="Consumption logged"><p class="text-sm"><b class="num">{used.filter((c) => c.kind === "machine").reduce((s, c) => s + c.qty, 0)} h</b> machine · <b class="num">{inr(used.reduce((s, c) => s + c.cost, 0))}</b> total</p></PaneSection>
+        <PaneSection title="Loaded spools">{loaded.length ? loaded.map((s) => <div key={s.id} class="flex items-center justify-between text-[14px]"><span class="flex items-center gap-2"><Swatch hex={s.hex} />{s.material} {s.colour} · {s.spoolNo}</span><span class="num font-semibold">{spoolGross(s)} g gross</span></div>) : <p class="text-[14px] text-c3">Nothing loaded.</p>}</PaneSection>
+        <PaneSection title="Service">{p.serviceEvery ? <><div class="flex justify-between text-[14px]"><span>Next service in</span><b class="num">{Math.max(0, p.serviceEvery - (p.hours % p.serviceEvery))} h</b></div><Progress value={((p.hours % p.serviceEvery) / p.serviceEvery) * 100} /></> : <p class="text-[14px] text-c3">No interval set.</p>}</PaneSection>
+        <PaneSection title={`Jobs · ${jobs.length}`}>{jobs.length ? jobs.map((j) => <div key={j.id} class="flex justify-between gap-2 text-[14px]"><span class="min-w-0"><b>{j.orderNo}</b> · {j.item}</span><Status tone={j.status === "done" ? "done" : j.status === "failed" ? "blocked" : j.status === "printing" ? "active" : "waiting"}>{j.status}</Status></div>) : <p class="text-[14px] text-c3">No jobs.</p>}</PaneSection>
+        <PaneSection title="Spares for this machine">{parts.length ? parts.map((i) => <div key={i.id} class="flex justify-between text-[14px]"><span>{i.name}</span><span class="num">{i.qty} {i.unit}</span></div>) : <p class="text-[14px] text-c3">None tagged.</p>}</PaneSection>
+        <PaneSection title="Consumption logged"><p class="text-[14px]"><b class="num">{used.filter((c) => c.kind === "machine").reduce((s, c) => s + c.qty, 0)} h</b> machine · <b class="num">{inr(used.reduce((s, c) => s + c.cost, 0))}</b> total</p></PaneSection>
       </>;
     },
   });
@@ -96,21 +97,21 @@ export function Printers() {
   const rows = byActive(printersSig.value, f).filter((p) => ps === "all" || machineLive(p) === ps).sort((a, b) => abc(a.name, b.name));
   const chip = (k: typeof ps, n: number, label: string, warn?: boolean) => (
     <button key={k} onClick={() => setPs(ps === k ? "all" : k)} aria-pressed={ps === k}
-      class={`shrink-0 h-11 md:h-8 px-3.5 rounded-[10px] inline-flex items-center gap-1.5 text-[14px] md:text-[13px] font-semibold cursor-pointer ${ps === k ? "bg-acc text-on-acc" : "bg-c0 text-c4"}`}>
+      class={`shrink-0 h-11 md:h-9 px-3.5 rounded-[10px] border border-line inline-flex items-center gap-1.5 text-[14px] font-semibold cursor-pointer ${ps === k ? "bg-acc text-on-acc" : "bg-c0 text-c4"}`}>
       {warn && n > 0 && <span class="w-2 h-2 rounded-full bg-warn" />}<span class="num">{n}</span> {label}
     </button>
   );
   return (
     <Shell sub="Machines · status, utilisation, service, spools loaded" actions={<Button icon="plus" onClick={() => r.add()}>Add printer</Button>} toolbar={<ActiveChips v={f} on={setF} />} detail={r.detail}>
-      <div class="flex gap-2 overflow-x-auto -mx-3 px-3 md:mx-0 md:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Filter by status">
+      <div class="grid grid-cols-2 sm:flex gap-2" role="group" aria-label="Filter by status">
         {chip("printing", live.filter((p) => machineLive(p) === "printing").length, "Printing")}
         {chip("idle", live.filter((p) => machineLive(p) === "idle").length, "Idle")}
         {chip("down", live.filter((p) => p.status === "down").length, "Down", true)}
-        <a href="/work/production" class="shrink-0 h-11 md:h-8 px-3.5 rounded-[10px] inline-flex items-center gap-1.5 text-[14px] md:text-[13px] font-semibold bg-c0 text-c4"><span class="num">{queued}</span> Queued <Icon name="right" size={12} /></a>
+        <a href="/work/production" class="shrink-0 h-11 md:h-9 md:pointer-coarse:h-11 px-3.5 rounded-[10px] border border-line inline-flex items-center gap-1.5 text-[14px] font-semibold bg-c0 text-c4"><span class="num">{queued}</span> Queued <Icon name="right" size={12} /></a>
       </div>
       <Card class="!py-1">
         <Table rows={rows} rowKey={(p) => p.id} onRow={r.open} act={(p) => <PrinterAct p={p} open={r.open} />} cols={[
-          { key: "n", label: "Printer", render: (p) => <span class="flex flex-col min-w-0"><span class="font-semibold">{p.name}{p.active === false && <span class="ml-2 text-xs text-c3 font-normal">retired</span>}{serviceDue(p) && <span class="ml-2 inline-flex items-center gap-1 text-[11px] font-bold"><span class="w-1.5 h-1.5 rounded-full bg-warn" />Service due</span>}</span><MetaRow items={[p.model, loadedOn(p)]} /></span> },
+          { key: "n", label: "Printer", render: (p) => <span class="flex flex-col min-w-0"><span class="font-semibold">{p.name}{p.active === false && <span class="ml-2 text-[12px] text-c3 font-normal">retired</span>}{serviceDue(p) && <span class="ml-2 inline-flex items-center gap-1 text-[12px] font-bold"><span class="w-1.5 h-1.5 rounded-full bg-warn" />Service due</span>}</span><MetaRow items={[p.model, loadedOn(p)]} /></span> },
           { key: "s", label: "Status", card: "status", render: (p) => <Status tone={pTone(machineLive(p))}>{machineLive(p)}</Status> },
           { key: "j", label: "Now", card: "foot", render: (p) => { const { job: j, run } = machineWork(p); return j ? `${j.orderNo} · ${j.item}` : run ? `${run.orderNo} · ${run.name}` : p.job ? `Printing ${p.job}` : p.status === "down" ? "Needs attention" : p.status === "printing" ? "Printing" : "Free"; } },
           { key: "u", label: "Utilisation", level: 2, render: (p) => `${mlog(p).util}%` },
@@ -144,7 +145,7 @@ function SpoolEdit({ s, done }: { s: Spool; done: () => void }) {
     log(`Updated spool ${s.spoolNo}: ${net} g net`, s.spoolNo, "stock"); done();
   };
   const empty = () => { if (s.grams) applyMove({ id: uid(), date: today(), cat: "filament", item: `${s.material} ${s.colour} · ${s.spoolNo}`, dir: "out", qty: s.grams, unit: "g", unitCost: (s.costKg ?? 0) / 1000, vendor: "", notes: "Spool emptied", by: who() }); putSpool(s.id, { grams: 0, gross: s.tare ?? 0, status: "empty" }); log(`Emptied spool ${s.spoolNo}`, s.spoolNo, "stock"); done(); };
-  const L = (t: string) => <span class="block t-meta !text-[10px] mb-0.5">{t}</span>;
+  const L = (t: string) => <span class="block t-meta !text-[12px] mb-0.5">{t}</span>;
   return <div class="grid grid-cols-2 gap-x-2 gap-y-1.5 pt-2 pb-1 border-t border-line">
     <label>{L("Weigh spool (gross)")}<input class={fIn} inputMode="numeric" value={gross} onInput={(e) => setGross((e.target as HTMLInputElement).value)} /></label>
     <label>{L("Spool material")}<select class={fIn} value={mat} onChange={(e) => setMat((e.target as HTMLSelectElement).value)}>{sortAbc(Object.keys(SPOOL_MATS())).map((m) => <option key={m}>{m}</option>)}</select></label>
@@ -193,10 +194,10 @@ function CardEdit({ list, hex, done }: { list: Spool[]; hex: string; done: () =>
   return <div class="grid grid-cols-[auto_minmax(0,1fr)_84px] items-center gap-2 mt-2 pop-in">
     <input type="color" class="w-7 h-7 !min-h-0 p-0 border-0 bg-transparent cursor-pointer" value={hx} onInput={(e) => setHx((e.target as HTMLInputElement).value)} aria-label="Pick colour" />
     <input class="h-7 !min-h-0 rounded-md border border-line bg-c1 px-2 text-[12px]" value={name} onInput={(e) => setName((e.target as HTMLInputElement).value)} aria-label="Colour name" />
-    <input class="h-7 !min-h-0 rounded-md border border-line bg-c1 px-1.5 text-[11px] font-mono" value={hx} onInput={(e) => { const v = (e.target as HTMLInputElement).value.trim(); setHx(v.startsWith("#") ? v : `#${v}`); }} aria-label="Hex colour" />
+    <input class="h-7 !min-h-0 rounded-md border border-line bg-c1 px-1.5 text-[12px] font-mono" value={hx} onInput={(e) => { const v = (e.target as HTMLInputElement).value.trim(); setHx(v.startsWith("#") ? v : `#${v}`); }} aria-label="Hex colour" />
     <span class="col-span-3 flex items-center gap-2"><span class="t-meta flex-1">Applies to all {list.length > 1 ? `${list.length} spools` : "this spool"}</span>
-      <button class="h-7 !min-h-0 px-2.5 rounded-lg border border-line text-[11px] font-semibold" onClick={done}>Cancel</button>
-      <button class="h-7 !min-h-0 px-2.5 rounded-lg bg-acc text-on-acc text-[11px] font-semibold disabled:opacity-40" disabled={!ok} onClick={save}>Save</button></span>
+      <button class="h-7 !min-h-0 px-2.5 rounded-lg border border-line text-[12px] font-semibold" onClick={done}>Cancel</button>
+      <button class="h-7 !min-h-0 px-2.5 rounded-lg bg-acc text-on-acc text-[12px] font-semibold disabled:opacity-40" disabled={!ok} onClick={save}>Save</button></span>
   </div>;
 }
 function SpoolCard({ list }: { list: Spool[]; open: (s: Spool) => void }) {
@@ -208,25 +209,25 @@ function SpoolCard({ list }: { list: Spool[]; open: (s: Spool) => void }) {
   return <div class="rounded-[var(--radius-card)] bg-c0 border border-line px-3 py-2.5 flex flex-col">
     <div class="flex items-center gap-2.5 -mx-3 -mt-2.5 px-3 py-2.5 rounded-t-[var(--radius-card)]" style={{ background: hex, color: lightHex(hex) ? "#1a1a1a" : "#fff" }}>
       <span class="w-9 h-5 rounded-md border border-current/30 shrink-0" style={{ background: hex }} />
-      <div class="min-w-0 flex-1"><div class="font-semibold text-[13px] leading-tight truncate">{h.colour || h.material}</div><div class="text-[11px] opacity-75 truncate">{h.brand || "—"}</div></div>
-      {isOwner() ? <button class="text-[10px] font-bold px-1.5 py-0.5 !min-h-0 rounded-md bg-c0 cursor-pointer" style={{ color: mc, outline: hexOpen ? "2px solid var(--acc)" : undefined }} onClick={() => setHexOpen(!hexOpen)} title="Edit colour for this card">{h.material}</button>
-        : <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-c0" style={{ color: mc }}>{h.material}</span>}
+      <div class="min-w-0 flex-1"><div class="font-semibold text-[14px] leading-tight truncate">{h.colour || h.material}</div><div class="text-[12px] opacity-75 truncate">{h.brand || "—"}</div></div>
+      {isOwner() ? <button class="text-[12px] font-bold px-1.5 py-0.5 !min-h-0 rounded-md bg-c0 cursor-pointer" style={{ color: mc, outline: hexOpen ? "2px solid var(--acc)" : undefined }} onClick={() => setHexOpen(!hexOpen)} title="Edit colour for this card">{h.material}</button>
+        : <span class="text-[12px] font-bold px-1.5 py-0.5 rounded-md bg-c0" style={{ color: mc }}>{h.material}</span>}
     </div>
     {hexOpen && <CardEdit list={list} hex={hex} done={() => setHexOpen(false)} />}
     <div class="mt-2 flex flex-col">
       {false && <button onClick={() => setShowSealed(true)} class="border-t border-line flex items-center gap-3 py-2 text-left cursor-pointer !min-h-0">
         <span class="text-[20px] font-extrabold num leading-none min-w-7 shrink-0">{sealed.length}×</span>
-        <span class="flex-1 min-w-0"><span class="block h-1.5 rounded-full" style={{ background: hex, boxShadow: lightHex(hex) ? "inset 0 0 0 1px rgba(0,0,0,.25)" : undefined }} /><span class="flex justify-between mt-1 text-[11px]"><span class="text-c2">Sealed · #{sealed.map((x) => x.slot ?? spN(x.spoolNo)).slice(0, 4).join(", ")}{sealed.length > 4 ? "…" : ""}</span><b class="num">{(sealed.reduce((a, x) => a + x.grams, 0) / 1000).toFixed(1)} kg</b></span></span>
-        <span class="h-7 px-2.5 rounded-lg border border-line text-[11px] font-semibold grid place-items-center">Show</span>
+        <span class="flex-1 min-w-0"><span class="block h-1.5 rounded-full" style={{ background: hex, boxShadow: lightHex(hex) ? "inset 0 0 0 1px rgba(0,0,0,.25)" : undefined }} /><span class="flex justify-between mt-1 text-[12px]"><span class="text-c2">Sealed · #{sealed.map((x) => x.slot ?? spN(x.spoolNo)).slice(0, 4).join(", ")}{sealed.length > 4 ? "…" : ""}</span><b class="num">{(sealed.reduce((a, x) => a + x.grams, 0) / 1000).toFixed(1)} kg</b></span></span>
+        <span class="h-7 px-2.5 rounded-lg border border-line text-[12px] font-semibold grid place-items-center">Show</span>
       </button>}
       {rows.map((s) => <div key={s.id} class="border-t border-line">
         <div class="flex items-center gap-3 py-2">
           <span class={`text-[20px] font-extrabold num leading-none min-w-7 shrink-0 ${clash.has(s.id) ? "text-warn underline decoration-wavy" : ""}`} title={clash.has(s.id) ? "Same number as another spool on this card — tap Edit to set the number written on the spool" : undefined}>{s.slot ?? spN(s.spoolNo)}</span>
           <div class="flex-1 min-w-0">
             <div class="h-1.5 rounded-full bg-c1 overflow-hidden"><div class="h-full rounded-full" style={{ background: hex, boxShadow: lightHex(hex) ? "inset 0 0 0 1px rgba(0,0,0,.25)" : undefined, width: `${Math.max(spoolPct(s), s.grams > 0 ? 2 : 0)}%` }} /></div>
-            <div class="flex justify-between mt-1 text-[11px]"><span class="text-c2">Net <b class="num text-c4">{s.grams.toLocaleString("en-IN")} g</b></span><span class="text-c2">Gross <b class="num text-c4">{spoolGross(s).toLocaleString("en-IN")} g</b></span></div>
+            <div class="flex justify-between mt-1 text-[12px]"><span class="text-c2">Net <b class="num text-c4">{s.grams.toLocaleString("en-IN")} g</b></span><span class="text-c2">Gross <b class="num text-c4">{spoolGross(s).toLocaleString("en-IN")} g</b></span></div>
           </div>
-          <button class={`h-7 !min-h-0 px-2.5 rounded-lg border text-[11px] font-semibold ${ed === s.id ? "bg-acc text-on-acc border-acc" : "border-line"}`} onClick={() => setEd(ed === s.id ? null : s.id)}>{ed === s.id ? "Done" : "Edit"}</button>
+          <button class={`h-7 !min-h-0 px-2.5 rounded-lg border text-[12px] font-semibold ${ed === s.id ? "bg-acc text-on-acc border-acc" : "border-line"}`} onClick={() => setEd(ed === s.id ? null : s.id)}>{ed === s.id ? "Done" : "Edit"}</button>
         </div>
         {ed === s.id && <SpoolEdit s={s} done={() => setEd(null)} />}
       </div>)}
@@ -258,7 +259,7 @@ const sFields: FDef<Spool>[] = [
   { k: "brand", group: "Essentials", label: "Brand", type: "select", options: brandsFor, then: (v, r) => { const b = defaultBody(String(v)), t = bodyTare(b); return { slot: nextSlot(r), spoolMat: b, ...(t != null ? { tare: t } : {}) }; } },
   { k: "spoolMat", group: "Essentials", label: "Spool material", type: "select", options: () => filMasterSig.value.bodies.map((b) => b.name).sort(abc), then: (v) => (bodyTare(String(v)) != null ? { tare: bodyTare(String(v))! } : {}) },
   { k: "slot", group: "Essentials", label: "Spool number", type: "number", when: (r) => r.copies == null },
-  { k: "slot", group: "Essentials", label: "Spool number (auto)", when: (r) => r.copies != null, view: (r) => <span class="text-[22px] font-extrabold num">#{(r.copies ?? 1) > 1 ? freeSlots(r, r.copies).join(", #") : r.slot ?? nextSlot(r)}</span> },
+  { k: "slot", group: "Essentials", label: "Spool number (auto)", when: (r) => r.copies != null, view: (r) => <span class="text-[20px] font-extrabold num">#{(r.copies ?? 1) > 1 ? freeSlots(r, r.copies).join(", #") : r.slot ?? nextSlot(r)}</span> },
   { k: "copies", group: "Essentials", label: "Add multiple spools", type: "count", when: (r) => r.copies != null },
   { k: "hex", when: (r) => r.copies == null, group: "Essentials", label: "Colour swatch", type: "color" },
   { k: "diameter", when: (r) => r.copies == null, group: "Spec", label: "Diameter (mm)", type: "select", options: () => filMasterSig.value.diameters.map(String) }, 
@@ -316,13 +317,13 @@ export function Filament() {
       if (isNew) { const t = bodyTare(s.spoolMat), c = masterMat(s.material)?.costKg; if (t != null || c) spoolsSig.value = spoolsSig.value.map((x) => x.id === s.id ? { ...x, ...(t != null ? { tare: t } : {}), ...(c && x.costKg === filMasterSig.value.costKg ? { costKg: c } : {}) } : x); }
       if (isNew) movesSig.value = [{ id: uid(), date: today(), cat: "filament", item: `${s.material} ${s.colour} · ${s.spoolNo}`, dir: "in", qty: s.grams, unit: "g", unitCost: (s.costKg ?? 0) / 1000, vendor: s.vendor ?? "", colour: s.colour, brand: s.brand, notes: "New spool", by: who() }, ...movesSig.value]; }),
     facts: (s) => [
-      ["Net remaining", <span class="text-lg font-extrabold num">{s.grams.toLocaleString("en-IN")} g</span>], ["Remaining", <span class="flex items-center gap-2"><span class="num">{spoolPct(s)}%</span><span class="flex-1"><Progress value={spoolPct(s)} /></span></span>],
+      ["Net remaining", <span class="text-[20px] font-extrabold num">{s.grams.toLocaleString("en-IN")} g</span>], ["Remaining", <span class="flex items-center gap-2"><span class="num">{spoolPct(s)}%</span><span class="flex-1"><Progress value={spoolPct(s)} /></span></span>],
       ["Gross · tare", `${spoolGross(s).toLocaleString("en-IN")} g · ${s.tare ?? 0} g`], ["Value left", inr(spoolValue(s))],
       ["Committed to queued jobs", `${committed(s).toLocaleString("en-IN")} g`], ["Expected after queue", <span class="num">{(s.grams - committed(s)).toLocaleString("en-IN")} g</span>],
       ["Cost per gram", `₹${((s.costKg ?? 0) / 1000).toFixed(2)}`], ["State", spTone(s)],
     ],
     actions: (s, put) => <>
-      <select class="h-9 md:h-10 pl-4 pr-3 rounded-[10px] border border-line bg-c0 text-[13px] md:text-sm font-semibold cursor-pointer" value={s.status === "loaded" ? s.printer ?? "" : ""} aria-label="Load on printer"
+      <select class="h-9 md:h-10 pl-4 pr-3 rounded-[10px] border border-line bg-c0 text-[14px] font-semibold cursor-pointer" value={s.status === "loaded" ? s.printer ?? "" : ""} aria-label="Load on printer"
         onChange={(e) => { const p = (e.target as HTMLSelectElement).value; put(p ? { status: "loaded", printer: p, opened: s.opened || today() } : { status: s.grams > 0 ? "open" : "empty", printer: "" }, p ? `Loaded on ${p}` : "Unloaded"); }}>
         <option value="">Not loaded</option>{sortAbc(printersSig.value.filter((p) => p.active !== false), (p) => p.name).map((p) => <option key={p.id} value={p.name}>Load on {p.name}</option>)}
       </select>
@@ -333,7 +334,7 @@ export function Filament() {
       return <>
         <WeighIn s={s} put={put} />
         <PaneSection title={`Usage · ${use.length}`}>
-          {use.length ? use.map((c) => <div key={c.id} class="flex justify-between gap-2 text-sm border-t border-line first:border-0 py-1"><span class="min-w-0">{c.orderNo ?? "Store"} · <span class="capitalize">{c.kind}</span><span class="block text-xs text-c3">{c.at} · {c.who}</span></span><b class="num whitespace-nowrap">{c.qty} g</b></div>) : <p class="text-sm text-c3">No consumption logged against this spool.</p>}
+          {use.length ? use.map((c) => <div key={c.id} class="flex justify-between gap-2 text-[14px] border-t border-line first:border-0 py-1"><span class="min-w-0">{c.orderNo ?? "Store"} · <span class="capitalize">{c.kind}</span><span class="block text-[12px] text-c3">{c.at} · {c.who}</span></span><b class="num whitespace-nowrap">{c.qty} g</b></div>) : <p class="text-[14px] text-c3">No consumption logged against this spool.</p>}
           <ConsumeForm />
         </PaneSection>
       </>;
@@ -347,7 +348,7 @@ export function Filament() {
   return (
     <Shell sub="Every spool — weight, colour, brand, cost, storage · tap a spool for weigh-in and history" actions={<><Button variant="outline" icon="settings" onClick={() => setSet(true)}>Filament settings</Button><Button variant="outline" icon="in" onClick={() => navigate("/workshop/movements")}>Log movement</Button><Button icon="plus" onClick={() => r.add()}>Add spool</Button></>}
       strip={(() => { const ms = (mat === "all" ? mats : [mat]).filter((m) => shown.some((s) => s.material === m)); const c = cur && ms.includes(cur) ? cur : null; return <div ref={stripRef} class="min-w-0 relative">
-        {ms.length > 1 && <nav class="flex gap-1.5 overflow-x-auto pt-1">{ms.map((m) => <button key={m} class={`shrink-0 inline-flex items-center gap-1.5 h-7 !min-h-0 px-2.5 rounded-full border text-[12px] font-semibold ${m === c ? "bg-c1 border-c3" : "bg-c0 border-line"}`} onClick={() => document.getElementById(matId(m))?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+        {ms.length > 1 && !isPhone.value && <nav aria-label="Jump to material" class="flex flex-wrap gap-1.5 pt-1">{ms.map((m) => <button key={m} class={`shrink-0 inline-flex items-center gap-1.5 h-7 !min-h-0 px-2.5 rounded-full border text-[12px] font-semibold ${m === c ? "bg-c1 border-c3" : "bg-c0 border-line"}`} onClick={() => document.getElementById(matId(m))?.scrollIntoView({ behavior: "smooth", block: "start" })}>
           <i class="w-2 h-2 rounded-full" style={{ background: matC(m) }} />{m}<span class="text-c2 font-medium">{shown.filter((s) => s.material === m).length}</span></button>)}</nav>}
         {c && (() => { const k = c; const g = tot.filter((s) => s.material === k).reduce((s, x) => s + x.grams, 0); return <div class="absolute left-0 right-0 top-full mt-2 md:mt-2.5 z-20 bg-canvas flex items-center gap-2 pb-2 shadow-[0_6px_8px_-4px_rgba(0,0,0,.6)]" style={{ borderBottom: `2px solid ${matC(k)}` }}>
           <b class="text-[14px] " style={{ color: matC(k) }}>{k}</b><span class="t-meta">{shown.filter((s) => s.material === k).length} spools</span>
@@ -374,14 +375,14 @@ export function Filament() {
             <div class="flex items-center gap-2 pb-2" style={{ borderBottom: `2px solid ${mc}` }}>
               <b class="text-[14px] " style={{ color: mc }}>{m}</b>
               <span class="t-meta">{sp.length} spools</span>
-              {g <= (filMasterSig.value.reorderG || REORDER_G) && <span class="text-[11px] font-semibold px-1.5 rounded bg-warn/15">{g <= 0 ? "Out" : "Reorder"}</span>}
+              {g <= (filMasterSig.value.reorderG || REORDER_G) && <span class="text-[12px] font-semibold px-1.5 rounded bg-warn/15">{g <= 0 ? "Out" : "Reorder"}</span>}
               <span class="ml-auto t-meta num whitespace-nowrap">{(g / 1000).toFixed(2)} kg net · {inr(tot.filter((s) => s.material === m).reduce((s, x) => s + spoolValue(x), 0))}</span>
             </div>
             <MatCards cols={cols} groups={groupSpools(sp)} />
           </section>
         );
       })}
-      {!shown.length && <Card><p class="text-sm text-c3 text-center py-6">No spools match these filters.</p></Card>}
+      {!shown.length && <Card><p class="text-[14px] text-c3 text-center py-6">No spools match these filters.</p></Card>}
       {set && <FilSettings close={() => setSet(false)} />}
     </Shell>
   );
@@ -403,7 +404,7 @@ function HexBox({ v, on, label }: { v?: string; on: (h: string) => void; label: 
     <label class="relative w-8 h-8 rounded-lg border border-line cursor-pointer shrink-0" style={{ background: ok ? v : "repeating-conic-gradient(#ccc 0 25%, #fff 0 50%) 0 0/8px 8px" }} title="Pick visually">
       <input type="color" class="absolute inset-0 opacity-0 cursor-pointer" value={ok ? v : "#888888"} onChange={(e) => { const h = (e.target as HTMLInputElement).value; setT(h); on(h); }} aria-label={`${label} picker`} />
     </label>
-    <input class="h-8 !min-h-0 w-[92px] rounded-lg border border-line bg-c0 px-2 text-[13px] font-mono" value={t} placeholder="#RRGGBB" maxLength={7} aria-label={`${label} hex`}
+    <input class="h-8 !min-h-0 w-[104px] rounded-lg border border-line bg-c0 px-2 text-[14px] font-mono" value={t} placeholder="#RRGGBB" maxLength={7} aria-label={`${label} hex`}
       onInput={(e) => { let h = (e.target as HTMLInputElement).value.trim(); if (h && !h.startsWith("#")) h = `#${h}`; setT(h); if (/^#[0-9a-f]{6}$/i.test(h)) on(h.toLowerCase()); }} />
   </div>;
 }
@@ -429,11 +430,11 @@ function FilSettings({ close }: { close: () => void }) {
     else put({ brands: [...M.brands, v] });
     setNw(""); setNwN(""); };
   const TABS: [typeof tab, string][] = [["materials", "Types"], ["colours", "Colours"], ["brands", "Brands"], ["bodies", "Spool types"], ["sizes", "Sizes & diameter"], ["defaults", "Defaults"]];
-  const sm = "h-8 !min-h-0 rounded-lg border border-line bg-c0 px-2 text-[13px] min-w-0";
+  const sm = "h-8 !min-h-0 rounded-lg border border-line bg-c0 px-2 text-[14px] min-w-0";
   const numIn = (v: number | undefined, on: (n: number) => void, w: string, ph: string, label: string) => <input class={`${sm} ${w} num text-right`} inputMode="decimal" placeholder={ph} value={v ?? ""} onInput={(e) => on(Number((e.target as HTMLInputElement).value) || 0)} aria-label={label} />;
-  const H = ({ cols }: { cols: string[] }) => <div class="flex items-center gap-2 px-0.5 pb-1 t-meta !text-[10px]">{cols.map((c, i) => <span key={i} class={c.startsWith("~") ? "flex-1" : ""} style={c.startsWith("~") ? undefined : { width: c.split("|")[1] }}>{c.replace(/^~/, "").split("|")[0]}</span>)}</div>;
+  const H = ({ cols }: { cols: string[] }) => <div class="hidden sm:flex items-center gap-2 px-0.5 pb-1 t-meta !text-[12px]">{cols.map((c, i) => <span key={i} class={c.startsWith("~") ? "flex-1" : ""} style={c.startsWith("~") ? undefined : { width: c.split("|")[1] }}>{c.replace(/^~/, "").split("|")[0]}</span>)}</div>;
   const chips = (k: "sizes" | "diameters", unit: string) => { const L = M[k]; return <div>
-    <div class="flex flex-wrap gap-1.5">{L.map((v) => <span key={v} class="inline-flex items-center gap-1 h-8 pl-3 pr-1 rounded-full border border-line text-[13px] font-semibold num">{k === "sizes" && v >= 1000 ? `${v / 1000} kg` : `${v} ${unit}`}
+    <div class="flex flex-wrap gap-1.5">{L.map((v) => <span key={v} class="inline-flex items-center gap-1 h-8 pl-3 pr-1 rounded-full border border-line text-[14px] font-semibold num">{k === "sizes" && v >= 1000 ? `${v / 1000} kg` : `${v} ${unit}`}
       <button class="w-6 h-6 !min-h-0 grid place-items-center rounded-full hover:bg-c1" onClick={() => put({ [k]: L.filter((x) => x !== v) } as Partial<FilMaster>)} aria-label={`Remove ${v}`}><Icon name="close" size={12} /></button></span>)}</div>
     <form class="flex items-center gap-2 mt-2" onSubmit={(e) => { e.preventDefault(); const f = e.target as HTMLFormElement, i = f.elements[0] as HTMLInputElement; const n = Number(i.value); if (n > 0 && !L.includes(n)) put({ [k]: [...L, n].sort((a, b) => a - b) } as Partial<FilMaster>); i.value = ""; }}>
       <input class={`${sm} w-40`} inputMode="decimal" placeholder={k === "sizes" ? "Add size in g" : "Add diameter mm"} /><Button icon="plus" variant="outline">Add</Button></form>
@@ -441,10 +442,10 @@ function FilSettings({ close }: { close: () => void }) {
   const list = tab !== "sizes" && tab !== "defaults" ? tab : null;
   const sugg = list ? SUGGEST[list].filter((x) => !names(list).some((n) => n.toLowerCase() === x.toLowerCase())) : [];
   return <Sheet wide onClose={close} title="Filament settings" footer={<div class="flex justify-end"><Button onClick={close}>Done</Button></div>}>
-    <nav class="sticky top-0 z-10 bg-c0 flex gap-1.5 overflow-x-auto pb-3">{TABS.map(([k, l]) => <button key={k} onClick={() => { setTab(k); setNw(""); setNwN(""); }} class={`shrink-0 h-8 !min-h-0 px-3 rounded-full border text-[13px] font-semibold ${tab === k ? "bg-acc text-on-acc border-acc" : "border-line"}`}>{l}</button>)}</nav>
+    <nav class="sticky top-0 z-10 bg-c0 flex flex-wrap gap-1.5 pb-3">{TABS.map(([k, l]) => <button key={k} onClick={() => { setTab(k); setNw(""); setNwN(""); }} class={`shrink-0 h-8 !min-h-0 px-3 rounded-full border text-[14px] font-semibold ${tab === k ? "bg-acc text-on-acc border-acc" : "border-line"}`}>{l}</button>)}</nav>
     {tab === "sizes" ? <div class="flex flex-col gap-5">
-      <section><b class="text-sm">Spool sizes (net filament)</b><div class="mt-2">{chips("sizes", "g")}</div></section>
-      <section><b class="text-sm">Filament diameters</b><div class="mt-2">{chips("diameters", "mm")}</div></section>
+      <section><b class="text-[14px]">Spool sizes (net filament)</b><div class="mt-2">{chips("sizes", "g")}</div></section>
+      <section><b class="text-[14px]">Filament diameters</b><div class="mt-2">{chips("diameters", "mm")}</div></section>
     </div> : tab === "defaults" ? <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <Field label="New spool size"><select class={inputCls} value={M.size} onChange={(e) => put({ size: Number((e.target as HTMLSelectElement).value) })}>{M.sizes.map((v) => <option key={v} value={v}>{v >= 1000 ? `${v / 1000} kg` : `${v} g`}</option>)}</select></Field>
       <Field label="New spool type"><select class={inputCls} value={M.body} onChange={(e) => put({ body: (e.target as HTMLSelectElement).value })}>{sortAbc(M.bodies, (b) => b.name).map((b) => <option key={b.name}>{b.name}</option>)}</select></Field>
@@ -453,20 +454,20 @@ function FilSettings({ close }: { close: () => void }) {
       <Field label="Spool is low below (g)"><input class={inputCls} inputMode="numeric" value={M.lowG} onInput={(e) => put({ lowG: Number((e.target as HTMLInputElement).value) || 0 })} /></Field>
       <Field label="Reorder a type below (g)"><input class={inputCls} inputMode="numeric" value={M.reorderG} onInput={(e) => put({ reorderG: Number((e.target as HTMLInputElement).value) || 0 })} /></Field>
     </div> : list && <div class="flex flex-col gap-1.5">
-      {list === "materials" && <H cols={["Tab colour|130px", "~Type", "Nozzle °C|64px", "Bed °C|56px", "₹ / kg|76px", "Spools|44px", "|32px"]} />}
-      {list === "colours" && <H cols={["Hex|130px", "~Colour", "Spools|44px", "|32px"]} />}
+      {list === "materials" && <H cols={["Tab colour|142px", "~Type", "Nozzle °C|64px", "Bed °C|56px", "₹ / kg|76px", "Spools|44px", "|32px"]} />}
+      {list === "colours" && <H cols={["Hex|142px", "~Colour", "Spools|44px", "|32px"]} />}
       {list === "bodies" && <H cols={["~Spool type", "Empty weight g|110px", "Spools|44px", "|32px"]} />}
       {list === "brands" && <H cols={["~Brand", "Spools|44px", "|32px"]} />}
-      {names(list).map((n, i) => { const used = use(list, n); return <div key={`${list}-${i}-${n}`} class="flex items-center gap-2">
+      {names(list).map((n, i) => { const used = use(list, n); return <div key={`${list}-${i}-${n}`} class="flex items-center gap-2 max-sm:flex-wrap max-sm:border-b max-sm:border-line max-sm:pb-2">
         {list === "colours" && <HexBox v={M.colours[i].hex} on={(h) => setAt("colours", i, { hex: h })} label={n} />}
-        {list === "materials" && <span class="w-[130px] shrink-0"><HexBox v={M.materials[i].hex} on={(h) => setAt("materials", i, { hex: h })} label={`${n} tab`} /></span>}
-        <input class={`${sm} flex-1`} defaultValue={n} onBlur={(e) => rename(list, i, (e.target as HTMLInputElement).value)} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} aria-label="Name" />
+        {list === "materials" && <span class="w-[142px] shrink-0"><HexBox v={M.materials[i].hex} on={(h) => setAt("materials", i, { hex: h })} label={`${n} tab`} /></span>}
+        <input class={`${sm} flex-1 ${list === "materials" ? "max-sm:basis-[calc(100%-152px)]" : ""}`} defaultValue={n} onBlur={(e) => rename(list, i, (e.target as HTMLInputElement).value)} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} aria-label="Name" />
         {list === "materials" && <>
-          <input class={`${sm} w-16`} placeholder="—" value={M.materials[i].nozzle ?? ""} onInput={(e) => setAt("materials", i, { nozzle: (e.target as HTMLInputElement).value })} aria-label="Nozzle temp" />
-          <input class={`${sm} w-14`} placeholder="—" value={M.materials[i].bed ?? ""} onInput={(e) => setAt("materials", i, { bed: (e.target as HTMLInputElement).value })} aria-label="Bed temp" />
+          <input class={`${sm} w-16`} placeholder={isPhone.value ? "Noz" : "—"} value={M.materials[i].nozzle ?? ""} onInput={(e) => setAt("materials", i, { nozzle: (e.target as HTMLInputElement).value })} aria-label="Nozzle temp" />
+          <input class={`${sm} w-16 sm:w-14`} placeholder={isPhone.value ? "Bed" : "—"} value={M.materials[i].bed ?? ""} onInput={(e) => setAt("materials", i, { bed: (e.target as HTMLInputElement).value })} aria-label="Bed temp" />
           {numIn(M.materials[i].costKg, (c) => setAt("materials", i, { costKg: c }), "w-[76px]", String(M.costKg), "Cost per kg")}</>}
         {list === "bodies" && numIn(M.bodies[i].tare, (t) => setAt("bodies", i, { tare: t }), "w-[110px]", "g", "Empty spool weight")}
-        <span class="t-meta num w-11 text-right shrink-0">{used}</span>
+        <span class="t-meta num w-11 max-sm:ml-auto text-right shrink-0">{used}</span>
         <button class="w-8 h-8 !min-h-0 grid place-items-center rounded-lg border border-line disabled:opacity-30 shrink-0" disabled={used > 0} title={used ? "In use on spools" : "Remove"} onClick={() => del(list, i)} aria-label={`Remove ${n}`}><Icon name="close" size={14} /></button>
       </div>; })}
       <form class="flex items-center gap-2 mt-2 pt-3 border-t border-line" onSubmit={(e) => { e.preventDefault(); add(list); }}>
@@ -485,7 +486,7 @@ function Adjust({ it, cat }: { it: PackItem; cat: string }) {
   return (
     <PaneSection title="Adjust stock">
       <div class="grid grid-cols-2 gap-3">
-        <Field label="Direction"><select class={inputCls} value={d.dir} onChange={(e) => setD({ ...d, dir: (e.target as HTMLSelectElement).value as "in" })}><option value="in">In — bought / returned</option><option value="out">Out — used / written off</option></select></Field>
+        <Field label="Direction"><select class={inputCls} value={d.dir} onChange={(e) => setD({ ...d, dir: (e.target as HTMLSelectElement).value as "in" })}><option value="in">In (bought)</option><option value="out">Out (used)</option></select></Field>
         <Field label={`Qty (${it.unit})`}><input class={inputCls} type="number" value={d.qty || ""} onInput={(e) => setD({ ...d, qty: num(e) })} /></Field>
         {d.dir === "in" && <Field label="Unit cost ₹"><input class={inputCls} type="number" value={d.cost} onInput={(e) => setD({ ...d, cost: num(e) })} /></Field>}
         {d.dir === "in" && <Field label="Vendor"><input class={inputCls} value={d.vendor} onInput={(e) => setD({ ...d, vendor: val(e) })} /></Field>}
@@ -519,7 +520,7 @@ const iFields = (part: boolean): FDef<PackItem>[] => [
   { k: "notes", label: "Notes", type: "textarea" },
 ];
 const iCols = (): Col<PackItem>[] => [
-  { key: "n", label: "Item", render: (p) => <span>{p.name}{p.active === false && <span class="ml-2 text-xs text-c3 font-normal">retired</span>}</span> },
+  { key: "n", label: "Item", render: (p) => <span>{p.name}{p.active === false && <span class="ml-2 text-[12px] text-c3 font-normal">retired</span>}</span> },
   { key: "q", label: "Stock", align: "right", render: (p) => <QuickCount p={p} /> },
   { key: "r", label: "Reorder at", align: "right", render: (p) => p.reorderAt },
   { key: "c", label: "Unit cost", align: "right", render: (p) => inr(p.cost) },
@@ -531,19 +532,19 @@ function useItems(sig: Signal<PackItem[]>, kind: string, cat: (p: PackItem) => s
   return useRecord<PackItem>({
     sig, kind, title: (p) => p.name, fields: iFields(false),
     blank: () => ({ id: uid(), name: "", unit: "pcs", qty: 0, reorderAt: 0, cost: 0, vendor: "", active: true, cat: blankCat }),
-    facts: (p) => [["In stock", <span class="text-lg font-extrabold num">{p.qty} {p.unit}</span>], ["State", stockTone(p.qty, p.reorderAt)], ["Value", inr(p.qty * p.cost)], ["Reorder at", `${p.reorderAt} ${p.unit}`]],
+    facts: (p) => [["In stock", <span class="text-[20px] font-extrabold num">{p.qty} {p.unit}</span>], ["State", stockTone(p.qty, p.reorderAt)], ["Value", inr(p.qty * p.cost)], ["Reorder at", `${p.reorderAt} ${p.unit}`]],
     extra: (p) => {
       const mv = movesSig.value.filter((m) => m.item === p.name);
       const used = consSig.value.filter((c) => c.item === p.name);
       return <>
-        {part(p) && <PaneSection title="Fits machine"><p class="text-sm">{p.machine || "Any machine"}</p></PaneSection>}
+        {part(p) && <PaneSection title="Fits machine"><p class="text-[14px]">{p.machine || "Any machine"}</p></PaneSection>}
         <Adjust it={p} cat={cat(p)} />
         <PaneSection title={`History · ${mv.length + used.length}`}>
           {[...mv.map((m) => ({ id: m.id, d: m.date, t: `${m.dir === "in" ? "+" : "−"}${m.qty} ${m.unit}`, w: m.notes || m.vendor || (m.dir === "in" ? "Received" : "Used"), by: m.by })),
             ...used.map((c) => ({ id: c.id, d: c.at.slice(0, 10), t: `−${c.qty} ${c.unit}`, w: `Used on ${c.orderNo ?? "store"}`, by: c.who }))].sort((a, b) => b.d.localeCompare(a.d)).map((h) => (
-            <div key={h.id} class="flex justify-between gap-2 text-sm py-1 border-t border-line first:border-0"><span class="min-w-0">{h.w}<span class="block text-xs text-c3">{shortDate(h.d)} · {h.by}</span></span><b class="num whitespace-nowrap">{h.t}</b></div>
+            <div key={h.id} class="flex justify-between gap-2 text-[14px] py-1 border-t border-line first:border-0"><span class="min-w-0">{h.w}<span class="block text-[12px] text-c3">{shortDate(h.d)} · {h.by}</span></span><b class="num whitespace-nowrap">{h.t}</b></div>
           ))}
-          {!mv.length && !used.length && <p class="text-sm text-c3">No movements yet.</p>}
+          {!mv.length && !used.length && <p class="text-[14px] text-c3">No movements yet.</p>}
         </PaneSection>
       </>;
     },
@@ -596,11 +597,11 @@ export function Movements() {
   const names = stockNames(d.cat);
   const detail = form ? (
     <div>
-      <div class="flex items-center justify-between gap-2 mb-3"><h2 class="text-base md:text-xl font-extrabold tracking-tight">Log movement</h2><Button variant="ghost" icon="close" onClick={() => setForm(false)}>Close</Button></div>
+      <div class="flex items-center justify-between gap-2 mb-3"><h2 class="text-[16px] md:text-[20px] font-extrabold tracking-tight">Log movement</h2><Button variant="ghost" icon="close" onClick={() => setForm(false)}>Close</Button></div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Field label="Category"><select class={inputCls} value={d.cat} onChange={(e) => { const c = (e.target as HTMLSelectElement).value; set({ cat: c, item: stockNames(c)[0] ?? "", unit: c === "filament" ? "g" : "pcs" }); }}>{CATS.map((c) => <option key={c}>{c}</option>)}</select></Field>
-        <Field label="Item"><select class={inputCls} value={d.item} onChange={(e) => set({ item: (e.target as HTMLSelectElement).value })}>{names.map((n) => <option key={n} value={n}>{itemLabel(n)}</option>)}</select></Field>
-        <Field label="Direction"><select class={inputCls} value={d.dir} onChange={(e) => set({ dir: (e.target as HTMLSelectElement).value as "in" })}><option value="in">In — purchase / return</option><option value="out">Out — manual use / write-off</option></select></Field>
+        <div class="sm:col-span-2"><Field label="Item"><select class={inputCls} value={d.item} onChange={(e) => set({ item: (e.target as HTMLSelectElement).value })}>{names.map((n) => <option key={n} value={n}>{itemLabel(n)}</option>)}</select></Field></div>
+        <Field label="Direction"><select class={inputCls} value={d.dir} onChange={(e) => set({ dir: (e.target as HTMLSelectElement).value as "in" })}><option value="in">In (purchase)</option><option value="out">Out (manual use)</option></select></Field>
         <Field label={`Quantity (${d.unit})`}><input class={inputCls} type="number" value={d.qty || ""} onInput={(e) => set({ qty: num(e) })} /></Field>
         <Field label="Unit cost ₹ (at this time)"><input class={inputCls} type="number" step="0.01" value={d.unitCost || ""} onInput={(e) => set({ unitCost: num(e) })} /></Field>
         <Field label="Vendor"><input class={inputCls} value={d.vendor} onInput={(e) => set({ vendor: val(e) })} /></Field>
@@ -651,7 +652,7 @@ export function ConsumptionLog() {
         <Stat value={inr(consSig.value.reduce((s, c) => s + c.cost, 0))} label="Total" />
         {["filament", "machine", "packing", "labour", "scrap"].map((x) => <Stat key={x} value={inr(by(x))} label={x} />)}
       </div>
-      <Card><div class="text-sm font-bold mb-2">Log consumption <span class="font-normal text-c3">— no order = store use</span></div><ConsumeForm /></Card>
+      <Card><div class="text-[14px] font-bold mb-2">Log consumption <span class="font-normal text-c3">— no order = store use</span></div><ConsumeForm /></Card>
       <Card class="!py-1">
         <Table rows={rows} rowKey={(c) => c.id} onRow={setOpen} cols={[
           { key: "i", label: "Item", render: (c) => itemLabel(c.item) },
@@ -675,10 +676,10 @@ export function Prices() {
   const baseKey = (n: string) => ["pla", "petg", "tpu", "abs"].find((k) => k === n.trim().toLowerCase());
   const setMat = (name: string, costKg: number) => { filMasterSig.value = { ...m, materials: m.materials.map((x) => (x.name === name ? { ...x, costKg } : x)) }; const k = baseKey(name); if (k) setRate(k, costKg); };
   const setCost = (sig: Signal<PackItem[]>, id: string, cost: number) => (sig.value = sig.value.map((x) => (x.id === id ? { ...x, cost } : x)));
-  const cell = "h-8 w-28 px-2 rounded-lg border border-line bg-c0 text-[13px] num text-right";
+  const cell = "h-8 w-28 px-2 rounded-lg border border-line bg-c0 text-[14px] num text-right";
   const row = (name: string, sub: string, v: number, on: (n: number) => void, unit: string) => (
     <div key={name} class="flex items-center gap-3 py-1.5 border-t border-line first:border-0 min-w-0">
-      <span class="flex-1 min-w-0"><span class="block text-[13px] font-semibold truncate">{name}</span><span class="block t-meta truncate">{sub}</span></span>
+      <span class="flex-1 min-w-0"><span class="block text-[14px] font-semibold truncate">{name}</span><span class="block t-meta truncate">{sub}</span></span>
       <label class="flex items-center gap-1.5 text-[12px] text-c3">₹<input class={cell} type="number" inputMode="decimal" min="0" value={v || ""} onInput={(e) => on(num(e))} aria-label={`${name} price`} /> {unit}</label>
     </div>
   );
@@ -686,22 +687,22 @@ export function Prices() {
     <Shell sub="Enter every price here once. Order costs, margins, quotations, stock value and the cost of each print are calculated from these.">
       <div class="grid gap-3 md:grid-cols-2 items-start">
         <Card>
-          <div class="text-[15px] font-bold mb-1">Filament by material</div>
+          <div class="text-[16px] font-bold mb-1">Filament by material</div>
           <p class="t-meta mb-2">Used for any print where the spool has no price of its own. A spool's own ₹/kg (set on the spool) always wins.</p>
           {m.materials.length ? m.materials.map((x) => row(x.name, `${masterUse("material", x.name)} spools in stock`, x.costKg || (baseKey(x.name) ? ratesSig.value[baseKey(x.name)!] : 0), (n) => setMat(x.name, n), "/kg")) : <p class="t-meta">Materials appear here as spools are added.</p>}
         </Card>
         {groups.map((g) => (
           <Card key={g}>
-            <div class="text-[15px] font-bold mb-1">{g}</div>
+            <div class="text-[16px] font-bold mb-1">{g}</div>
             {RATE_DEFS.filter((r) => r.group === g && !["pla", "petg", "tpu", "abs"].includes(r.key)).map((r) => row(r.label, "", ratesSig.value[r.key], (n) => setRate(r.key, n), r.unit.replace("₹", "")))}
           </Card>
         ))}
         <Card>
-          <div class="text-[15px] font-bold mb-1">Packing materials</div>
+          <div class="text-[16px] font-bold mb-1">Packing materials</div>
           {packSig.value.filter((p) => p.active !== false).length ? packSig.value.filter((p) => p.active !== false).map((p) => row(p.name, `${p.qty} ${p.unit} in stock`, p.cost, (n) => setCost(packSig, p.id, n), `/${p.unit}`)) : <p class="t-meta">No packing items yet.</p>}
         </Card>
         <Card>
-          <div class="text-[15px] font-bold mb-1">Accessories & parts</div>
+          <div class="text-[16px] font-bold mb-1">Accessories & parts</div>
           {itemsSig.value.filter((p) => p.active !== false).length ? itemsSig.value.filter((p) => p.active !== false).map((p) => row(p.name, `${p.qty} ${p.unit} in stock`, p.cost, (n) => setCost(itemsSig, p.id, n), `/${p.unit}`)) : <p class="t-meta">No parts yet.</p>}
         </Card>
       </div>

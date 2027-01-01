@@ -30,7 +30,7 @@ export function QuickCreate({ onClose }: { onClose: () => void }) {
       <div class="col-span-2"><div class="text-[12px] text-c2 mb-1">Colours in this part · tap to add or remove</div>
         <div class="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto">{cols.map((x) => { const on = d.colours.includes(x), hex = filMasterSig.value.colours.find((c) => c.name === x)?.hex;
           return <button key={x} type="button" aria-pressed={on} onClick={() => setD({ ...d, colours: on ? d.colours.filter((c) => c !== x) : [...d.colours, x] })} class={`h-8 px-2.5 !min-h-0 rounded-full flex items-center gap-1.5 text-[12px] cursor-pointer border ${on ? "bg-acc text-on-acc border-acc font-semibold" : "border-line bg-c0"}`}><span class="w-3.5 h-3.5 rounded-full shadow-[inset_0_0_0_1px_rgb(0_0_0/0.2)]" style={{ background: hex ?? "var(--c-1)" }} />{x}</button>; })}</div></div>
-      <div class="col-span-2">{L("Photo (optional)", <input type="file" accept="image/*" class="text-[13px]" onChange={(e) => attach((e.target as HTMLInputElement).files?.[0])} />)}</div>
+      <div class="col-span-2">{L("Photo (optional)", <input type="file" accept="image/*" class="text-[14px]" onChange={(e) => attach((e.target as HTMLInputElement).files?.[0])} />)}</div>
     </div></Sheet>;
 }
 const DEFECTS = sortAbc(["Warping", "Layer shift", "Stringing", "Dimension off", "Surface defect", "Broken / weak"]);
@@ -52,7 +52,7 @@ export function InHouseCard({ o, onOpen }: { o: Order; onOpen: (o: Order) => voi
   return <div class="border-t border-line first:border-0 px-4 py-3">
     <div class="flex items-center gap-3 mb-2">
       <button type="button" class="min-w-0 flex-1 text-left cursor-pointer !min-h-0" onClick={() => onOpen(cur)}><span class="t-meta font-mono">{cur.no}</span></button>
-      {wasted > 0 && <span class="text-[11px] font-semibold text-red">{wasted} wasted</span>}
+      {wasted > 0 && <span class="text-[12px] font-semibold text-red">{wasted} wasted</span>}
       <StagePill o={cur} />
     </div>
     <ul class="grid gap-1.5">{rows.map(({ i, k, p, run, runs }) => <li key={k} class={`flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-line px-3 py-2 ${p.pending === 0 && !run ? "bg-c1 text-c2 [&_img]:grayscale" : "bg-c0"}`}>
@@ -62,13 +62,13 @@ export function InHouseCard({ o, onOpen }: { o: Order; onOpen: (o: Order) => voi
       <div class="flex items-center gap-3 max-[560px]:w-full max-[560px]:justify-between">
       <select value={i.purpose ?? ""} aria-label="Purpose" onChange={(e) => patchOrder(cur, { items: cur.items.map((x, j) => (j === k ? { ...x, purpose: (e.target as HTMLSelectElement).value } : x)) })} class="h-8 px-2 rounded-lg border border-line bg-c1 text-[12px] cursor-pointer max-w-[120px] max-md:max-w-none max-md:min-w-0 max-md:flex-1"><option value="">Purpose…</option>{PURPOSES.map((x) => <option key={x}>{x}</option>)}</select>
       <div class="num text-[12px] text-right whitespace-nowrap"><b class="text-grn">{Math.min(p.printed, i.qty)}</b><span class="text-c3">/{i.qty}</span>{p.failed > 0 && <span class="text-red"> · {p.failed} wasted</span>}</div>
-      <div class="flex flex-wrap items-center justify-end gap-1.5">{runs.map((r) => <button key={r.id} type="button" onClick={() => setGo({ k, run: r })} class="h-9 px-4 !min-h-0 rounded-lg bg-amb text-c0 text-[13px] font-bold cursor-pointer whitespace-nowrap">■ Finish{r.printer ? ` · ${r.printer}` : ""}{r.part ? ` · ${r.part}` : ""}</button>)}
-        {p.pending > 0 || runs.length ? <button type="button" onClick={() => setGo({ k })} class={`h-9 px-4 !min-h-0 rounded-lg text-[13px] font-bold cursor-pointer ${runs.length ? "bg-c1 text-c4" : "bg-acc text-on-acc"}`}>{runs.length ? "+ Machine" : "Start"}</button>
+      <div class="flex flex-wrap items-center justify-end gap-1.5">{runs.map((r) => <button key={r.id} type="button" onClick={() => setGo({ k, run: r })} class="h-9 px-4 !min-h-0 rounded-lg bg-amb text-c0 text-[14px] font-bold cursor-pointer whitespace-nowrap">■ Finish{r.printer ? ` · ${r.printer}` : ""}{r.part ? ` · ${r.part}` : ""}</button>)}
+        {p.pending > 0 || runs.length ? <button type="button" onClick={() => setGo({ k })} class={`h-9 px-4 !min-h-0 rounded-lg text-[14px] font-bold cursor-pointer ${runs.length ? "bg-c1 text-c4" : "bg-acc text-on-acc"}`}>{runs.length ? "+ Machine" : "Start"}</button>
           : <span class="text-[12px] font-semibold px-2">Done ✓</span>}</div>
       </div>
     </li>)}</ul>
     {allDone && cur.stage !== "archived" && <div class="mt-2 flex flex-wrap items-center justify-end gap-2"><span class="t-meta">QC</span>
-      <select value={qc} onChange={(e) => setQc((e.target as HTMLSelectElement).value)} aria-label="QC result" class="h-9 px-2 rounded-lg border border-line bg-c0 text-[13px] cursor-pointer">
+      <select value={qc} onChange={(e) => setQc((e.target as HTMLSelectElement).value)} aria-label="QC result" class="h-9 px-2 rounded-lg border border-line bg-c0 text-[14px] cursor-pointer">
         <option>Pass</option>{["Rework", "Scrap"].map((r) => DEFECTS.map((d) => <option key={r + d}>{`${r} · ${d}`}</option>))}</select>
       <Button onClick={close}>Complete</Button></div>}
     {go && !go.run && <StartPrint simple o={cur} k={go.k} onClose={() => setGo(null)} />}

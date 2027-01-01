@@ -21,7 +21,7 @@ export function UploadDock() {
     <section aria-label="Uploads" class="fixed z-40 right-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-4 md:right-auto md:left-[17.5rem] w-[min(380px,calc(100vw-1.5rem))] rounded-2xl bg-c0 shadow-2xl border border-line overflow-hidden">
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} class="w-full flex items-center gap-2.5 px-3.5 py-3 text-left cursor-pointer !min-h-0">
         <span class={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${left ? "bg-c4 text-c0" : failed ? "bg-amb-bg text-amb" : "bg-grn-bg text-grn"}`}><Icon name={left ? "in" : failed ? "alert" : "check"} size={14} /></span>
-        <span class="min-w-0 flex-1"><b class="block text-[13px] font-semibold break-words">{head}</b><span class="block t-meta num">{mb(sent)} of {mb(total)}{left ? ` · ${pct}%` : ""}</span></span>
+        <span class="min-w-0 flex-1"><b class="block text-[14px] font-semibold break-words">{head}</b><span class="block t-meta num">{mb(sent)} of {mb(total)}{left ? ` · ${pct}%` : ""}</span></span>
         <span class={`text-c3 inline-flex ${open ? "" : "rotate-180"}`}><Icon name="down" size={14} /></span></button>
       {left > 0 && <div class="h-1 bg-c1"><div class="h-full bg-acc transition-[width]" style={{ width: `${pct}%` }} /></div>}
       {open && <div class="max-h-[min(320px,45dvh)] overflow-y-auto overscroll-contain border-t border-line p-2 grid gap-1.5">
@@ -30,7 +30,7 @@ export function UploadDock() {
           return (
             <div key={j.id} class="rounded-xl bg-c1/60 px-2.5 py-2">
               <div class="flex items-start gap-2">
-                <span class="min-w-0 flex-1"><b class="block text-[12.5px] font-medium break-all">{j.name}</b><span class="block t-meta break-words">{j.designName} · {mb(j.size)}</span></span>
+                <span class="min-w-0 flex-1"><b class="block text-[12px] font-medium break-all">{j.name}</b><span class="block t-meta break-words">{j.designName} · {mb(j.size)}</span></span>
                 {j.state === "fail" && <button type="button" onClick={() => retryJob(j.id)} class="h-7 px-2.5 !min-h-0 rounded-full border border-line bg-c0 text-[12px] font-semibold cursor-pointer">Retry</button>}
                 {j.state === "done" ? <button type="button" aria-label="Dismiss" onClick={() => dismissJob(j.id)} class="w-7 h-7 !min-h-0 rounded-full grid place-items-center text-grn cursor-pointer"><Icon name="check" size={14} /></button>
                   : <button type="button" aria-label={`Stop ${j.name}`} onClick={() => stop(j.id, run)} class="w-7 h-7 !min-h-0 rounded-full grid place-items-center text-c3 cursor-pointer"><Icon name="close" size={13} /></button>}

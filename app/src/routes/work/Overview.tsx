@@ -47,17 +47,17 @@ function RowMenu({ o, c, onOpen, onEdit }: { o: Order; c?: Client; onOpen: (o: O
     m.style.top = `${r.bottom + 4 + h > innerHeight - 8 ? Math.max(8, r.top - h - 4) : r.bottom + 4}px`;
     return () => { try { m.hidePopover(); } catch { /* already closed */ } };
   }, [on]);
-  const it = "w-full text-left px-3 h-9 !min-h-0 text-[13px] hover:bg-c1 cursor-pointer flex items-center gap-2";
+  const it = "w-full text-left px-3 h-9 !min-h-0 text-[14px] hover:bg-c1 cursor-pointer flex items-center gap-2";
   return (
     <div class="relative" onClick={(e) => e.stopPropagation()}>
       <button ref={btn} aria-label="More" onClick={() => setOn(!on)} class="w-8 h-8 !min-h-0 rounded-lg grid place-items-center hover:bg-c1 cursor-pointer"><Icon name="more" size={16} /></button>
       {on && (
         <div ref={pop} {...({ popover: "manual" } as object)} onClick={(e) => e.stopPropagation()} class="fixed m-0 inset-auto w-64 max-h-[calc(100dvh-16px)] overflow-y-auto overscroll-contain rounded-xl bg-c0 text-c4 border border-line shadow-lg py-1">
           <div class="px-3 py-2 border-b border-line text-[12px]">
-            <div class="font-semibold text-[13px]">{o.customer}</div>
+            <div class="font-semibold text-[14px]">{o.customer}</div>
             {c ? <div class="text-c3">{[c.phone, c.email, c.city].filter(Boolean).join(" · ") || "No contact saved"}{c.gstin && <span class="block">GSTIN {c.gstin}</span>}{c.address && <span class="block">{c.address}</span>}</div> : <div class="text-c3">Not in clients list</div>}
           </div>
-          <div class="px-3 py-2 border-b border-line flex justify-between text-[13px]"><span class="text-c3">Order value</span><b class="num">{o.type === "inhouse" ? "Internal" : inr(orderTotal(o))}</b></div>
+          <div class="px-3 py-2 border-b border-line flex justify-between text-[14px]"><span class="text-c3">Order value</span><b class="num">{o.type === "inhouse" ? "Internal" : inr(orderTotal(o))}</b></div>
           <div class="px-3 py-1.5 border-b border-line flex justify-between text-[12px] text-c3"><span>Order no.</span><span class="font-mono">{o.no}</span></div>
           <div class="px-3 py-1.5 border-b border-line flex justify-between text-[12px] text-c3"><span>Payment</span><span>{o.paid ? "Paid" : "Unpaid"}{o.invoiced ? " · invoiced" : ""}</span></div>
           <button class={it} onClick={() => { setOn(false); onOpen(o); }}><Icon name="right" size={14} />Open details</button>
@@ -78,46 +78,46 @@ const KIND_HUE = (k: string) => (k.startsWith("B2B") ? "#6B8DB5" : k === "Bulk" 
 const tint = (h: string) => ({ color: `color-mix(in oklab, ${h} 55%, var(--c-4))`, background: `color-mix(in srgb, ${h} 13%, transparent)` });
 
 /* ——— Per-tab layouts. Each production tab shows the columns that matter to it. ——— */
-const HEAD = "hidden @lg:grid gap-x-4 px-4 h-10 items-center border-b border-line text-[12px] font-medium text-c2";
+const HEAD = "hidden @2xl:grid gap-x-4 px-4 h-10 items-center border-b border-line text-[12px] font-medium text-c2";
 const ROW = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 py-3 px-4 border-t border-line first:border-0 hover:bg-c1/60 cursor-pointer !min-h-0";
 const SEG_COLS: Record<Segment, { cols: string; head: string[] }> = {
-  client: { cols: "@lg:grid-cols-[minmax(120px,1.1fr)_minmax(140px,1.5fr)_92px_108px_72px_116px_28px] !gap-x-3", head: ["Client", "Items", "Amount", "Stage", "Deadline", "Next step", ""] },
-  bulk: { cols: "@lg:grid-cols-[minmax(110px,0.7fr)_minmax(110px,1.2fr)_minmax(90px,2fr)_84px_136px]", head: ["Type", "Client", "Print progress", "Deadline", ""] },
-  inhouse: { cols: "@lg:grid-cols-[minmax(150px,1.3fr)_minmax(170px,1.6fr)_minmax(120px,0.9fr)_120px_84px_28px]", head: ["Build", "Items", "Machine", "Stage", "Due", ""] },
+  client: { cols: "@2xl:grid-cols-[minmax(90px,1fr)_minmax(148px,1.6fr)_66px_102px_60px_104px_24px] !gap-x-2", head: ["Client", "Items", "Amount", "Stage", "Deadline", "Next step", ""] },
+  bulk: { cols: "@2xl:grid-cols-[minmax(110px,0.7fr)_minmax(110px,1.2fr)_minmax(90px,2fr)_84px_136px]", head: ["Type", "Client", "Print progress", "Deadline", ""] },
+  inhouse: { cols: "@2xl:grid-cols-[minmax(150px,1.3fr)_minmax(170px,1.6fr)_minmax(120px,0.9fr)_120px_84px_28px]", head: ["Build", "Items", "Machine", "Stage", "Due", ""] },
 };
 function Items({ o, seg, all, setAll }: { o: Order; seg?: Segment; all?: boolean; setAll?: (v: boolean) => void }) {
   const [more, setMore] = useState(false);
   const bulk = seg === "bulk", open = bulk ? !!all : more;
   const shown = open && !bulk ? o.items : o.items.slice(0, 2);
-  return <ul class="min-w-0 @max-lg:col-span-2 @max-lg:row-start-2 text-[13px] leading-[1.5]">
+  return <ul class="min-w-0 @max-2xl:col-span-2 @max-2xl:row-start-2 text-[14px] leading-[1.5]">
     {shown.map((i, k) => <li key={k} class="flex items-center gap-2 min-w-0"><span class="num font-semibold text-c4 w-10 shrink-0 text-right">{i.qty}×</span><Thumb thumb={i.thumb} full={i.img} alt={i.name} class="w-7 h-7 !rounded-md" /><span class="min-w-0 text-c3 truncate">{i.name}</span></li>)}
     {(o.items.length > 2 || bulk) && <li class="pl-[48px]"><button class={`cursor-pointer !min-h-0 ${bulk ? `mt-1 h-7 px-2.5 rounded-md text-[12px] font-semibold ${open ? "bg-acc text-on-acc" : "bg-c1 text-c4"}` : "t-meta underline"}`} onClick={(e) => { e.stopPropagation(); bulk ? setAll?.(!open) : setMore(!more); }} aria-expanded={open}>
       {bulk ? (open ? "Close print desk" : `${o.items.length > 2 ? `All ${o.items.length} items · ` : ""}Log printing ▾`) : more ? "Show less" : `+${o.items.length - 2} more — show all`}</button></li>}
   </ul>;
 }
-export const StagePill = ({ o }: { o: Order }) => { const st = o.blocked ? "blocked" : o.stage; return <div class="@max-lg:hidden"><span class="inline-flex items-center gap-1.5 px-2 h-6 rounded-md text-[12px] font-semibold whitespace-nowrap" style={tint(STAGE_HUE[st])}><span class="w-1.5 h-1.5 rounded-full" style={{ background: STAGE_HUE[st] }} />{o.blocked ? "Blocked" : STAGE_LABEL[o.stage]}</span></div>; };
-const Due = ({ o }: { o: Order }) => { const d = left(o.due); return <div class="text-right @lg:text-left @max-lg:col-start-2 @max-lg:row-start-1">
-  <div class="text-[13px] font-semibold whitespace-nowrap">{shortDate(o.due)}</div>
-  <div class="text-[11px] whitespace-nowrap font-medium" style={{ color: d < 0 ? "var(--red)" : d <= 2 ? "var(--amb)" : "var(--c-3)" }}>{leftLabel(d)}</div></div>; };
+export const StagePill = ({ o }: { o: Order }) => { const st = o.blocked ? "blocked" : o.stage; return <div class="@max-2xl:hidden"><span class="inline-flex items-center gap-1.5 px-2 h-6 rounded-md text-[12px] font-semibold whitespace-nowrap" style={tint(STAGE_HUE[st])}><span class="w-1.5 h-1.5 rounded-full" style={{ background: STAGE_HUE[st] }} />{o.blocked ? "Blocked" : STAGE_LABEL[o.stage]}</span></div>; };
+const Due = ({ o }: { o: Order }) => { const d = left(o.due); return <div class="text-right @2xl:text-left @max-2xl:col-start-2 @max-2xl:row-start-1">
+  <div class="text-[14px] font-semibold whitespace-nowrap">{shortDate(o.due)}</div>
+  <div class="text-[12px] whitespace-nowrap font-medium" style={{ color: d < 0 ? "var(--red)" : d <= 2 ? "var(--amb)" : "var(--c-3)" }}>{leftLabel(d)}</div></div>; };
 function Pace({ o }: { o: Order }) {
   const p = orderPace(o); if (!p) return null;
   if (p.finish === null && p.late === 0) return null;
   const bad = p.late > 0;
-  return <div class={`text-[11px] font-semibold whitespace-nowrap ${bad ? "text-red" : "text-grn"}`} title={`About ${Math.round(p.rate)} good pieces a day so far`}>
+  return <div class={`text-[12px] font-semibold whitespace-nowrap ${bad ? "text-red" : "text-grn"}`} title={`About ${Math.round(p.rate)} good pieces a day so far`}>
     {p.late === Infinity ? "No pace yet" : bad ? `${p.late}d late at this pace` : `On track · ${shortDate(p.finish!)}`}</div>;
 }
 function Progress({ o }: { o: Order }) {
   const t = orderProgress(o), pct = t.qty ? Math.min(100, (t.printed / t.qty) * 100) : 0, wp = t.qty ? Math.min(100 - pct, (t.failed / t.qty) * 100) : 0;
-  return <div class="@max-lg:col-span-2 min-w-0">
+  return <div class="@max-2xl:col-span-2 min-w-0">
     <div class="flex h-2 rounded-full bg-c1 overflow-hidden"><span class="bg-grn" style={{ width: `${pct}%` }} /><span class="bg-red" style={{ width: `${wp}%` }} /></div>
-    <div class="text-[11px] font-medium mt-1 whitespace-nowrap"><span class="text-grn">{t.printed}</span><span class="text-c3">/{t.qty} printed</span>{t.failed > 0 && <span class="text-red"> · {t.failed} wasted</span>}</div>
+    <div class="text-[12px] font-medium mt-1 whitespace-nowrap"><span class="text-grn">{t.printed}</span><span class="text-c3">/{t.qty} printed</span>{t.failed > 0 && <span class="text-red"> · {t.failed} wasted</span>}</div>
   </div>;
 }
 function SegRow({ seg, o, onOpen, onEdit, onFloor, onQuote }: { seg: Segment; o: Order; onOpen: (o: Order) => void; onEdit: (o: Order) => void; onFloor: (o: Order) => void; onQuote: (o: Order) => void }) {
   const c = clientsSig.value.find((x) => x.name.trim().toLowerCase() === o.customer.trim().toLowerCase());
   const kind = kindOf(o, c);
   const open = { role: "button" as const, tabIndex: 0, onClick: () => onOpen(o), onKeyDown: (e: KeyboardEvent) => e.key === "Enter" && onOpen(o), class: `${ROW} ${SEG_COLS[seg].cols}` };
-  const menu = <div class="@max-lg:hidden"><RowMenu o={o} c={c} onOpen={onOpen} onEdit={onEdit} /></div>;
+  const menu = <div class="@max-2xl:hidden"><RowMenu o={o} c={c} onOpen={onOpen} onEdit={onEdit} /></div>;
   if (seg === "client") {
     const q = quoteOf(o), p = orderProgress(o), prod = o.stage === "production";
     const act = o.stage === "quotation"
@@ -126,33 +126,33 @@ function SegRow({ seg, o, onOpen, onEdit, onFloor, onQuote }: { seg: Segment; o:
     return <div {...open}>
       <div class="min-w-0"><div class="text-[14px] font-semibold leading-snug break-words">{o.customer}</div><div class="t-meta break-words">{[c?.city, c?.phone || o.medium].filter(Boolean).join(" · ")}</div></div>
       <Items o={o} seg={seg} />
-      <span class="@max-lg:hidden"><span class="block num text-[13px] font-semibold">{inr(orderTotal(o))}</span><span class="block text-[11px] font-semibold" style={{ color: o.paid ? "var(--grn)" : "var(--amb)" }}>{o.paid ? "Paid" : "Unpaid"}</span></span>
+      <span class="@max-2xl:hidden"><span class="block num text-[14px] font-semibold">{inr(orderTotal(o))}</span><span class="block text-[12px] font-semibold" style={{ color: o.paid ? "var(--grn)" : "var(--amb)" }}>{o.paid ? "Paid" : "Unpaid"}</span></span>
       <StagePill o={o} /><Due o={o} />
-      <div class="@max-lg:col-span-2">{act && <button type="button" onClick={(e) => { e.stopPropagation(); act.run(); }} class={`w-full !min-h-0 rounded-[10px] py-1.5 px-2.5 text-center cursor-pointer hover:brightness-110 ${act.cls}`}><span class="block text-[13px] font-semibold leading-tight">{act.label}</span><span class="block text-[11px] opacity-90 leading-tight">{act.sub}</span></button>}</div>
+      <div class="@max-2xl:col-span-2">{act && <button type="button" onClick={(e) => { e.stopPropagation(); act.run(); }} class={`w-full !min-h-0 rounded-[10px] py-1.5 px-2.5 text-center cursor-pointer hover:brightness-110 ${act.cls}`}><span class="block text-[14px] font-semibold leading-tight">{act.label}</span><span class="block text-[12px] opacity-90 leading-tight">{act.sub}</span></button>}</div>
       {menu}
     </div>;
   }
   if (seg === "inhouse") { const ms = [...new Set(o.items.flatMap((i) => lineMachines(o, i).map((m) => m.name)))]; return <div {...open}>
     <div class="min-w-0"><div class="text-[14px] font-semibold leading-snug truncate">{o.customer}</div><div class="t-meta font-mono">{o.no}</div></div>
     <Items o={o} seg={seg} />
-    <span class="@max-lg:hidden text-[13px] text-c3 truncate">{ms.join(", ") || "—"}</span>
+    <span class="@max-2xl:hidden text-[14px] text-c3 truncate">{ms.join(", ") || "—"}</span>
     <StagePill o={o} /><Due o={o} />{menu}
   </div>; }
   return <div {...open}>
-    <div class="@max-lg:hidden flex flex-wrap gap-1.5"><span class="inline-flex px-2 h-6 items-center rounded-md text-[12px] font-semibold whitespace-nowrap" style={tint(KIND_HUE(kind))}>{kind}</span>{canSwitchMode() && booksModeSig.value === "both" && <span class=" inline-flex px-1.5 h-6 items-center rounded-md text-[11px] font-bold" style={tint(o.pay === "beta" ? "#B39567" : "#6B8DB5")}>{o.pay === "beta" ? "β" : "α"}</span>}</div>
-    <div class="min-w-0 text-[15px] font-semibold leading-snug">{o.customer}</div>
+    <div class="@max-2xl:hidden flex flex-wrap gap-1.5"><span class="inline-flex px-2 h-6 items-center rounded-md text-[12px] font-semibold whitespace-nowrap" style={tint(KIND_HUE(kind))}>{kind}</span>{canSwitchMode() && booksModeSig.value === "both" && <span class=" inline-flex px-1.5 h-6 items-center rounded-md text-[12px] font-bold" style={tint(o.pay === "beta" ? "#B39567" : "#6B8DB5")}>{o.pay === "beta" ? "β" : "α"}</span>}</div>
+    <div class="min-w-0 text-[16px] font-semibold leading-snug">{o.customer}</div>
     <Progress o={o} />
-    <div class="@max-lg:col-start-2 @max-lg:row-start-1"><Due o={o} /><Pace o={o} /></div>
-    <button type="button" onClick={(e) => { e.stopPropagation(); onFloor(o); }} class="@max-lg:col-span-2 h-10 max-md:h-11 rounded-[10px] bg-acc text-on-acc px-4 inline-flex items-center justify-center gap-2 text-[14px] font-semibold cursor-pointer hover:brightness-110"><Icon name="printer" size={16} />Print floor</button>
+    <div class="@max-2xl:col-start-2 @max-2xl:row-start-1"><Due o={o} /><Pace o={o} /></div>
+    <button type="button" onClick={(e) => { e.stopPropagation(); onFloor(o); }} class="@max-2xl:col-span-2 h-10 max-md:h-11 rounded-[10px] bg-acc text-on-acc px-4 inline-flex items-center justify-center gap-2 text-[14px] font-semibold cursor-pointer hover:brightness-110"><Icon name="printer" size={16} />Print floor</button>
   </div>;
 }
 /** Key numbers in one quiet strip; the stages under it are the filter. */
 function Summary({ kpis, list, active, onPick, stages }: { kpis: [string, string | number, string?][]; list: Order[]; active: string; onPick: (k: string) => void; stages: typeof STAGES }) {
   return <div class="flex flex-col gap-3">
-    <dl class={`strip grid grid-cols-2 ${kpis.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-4"}`}>{kpis.map(([k, v, cl]) => <div key={k} class="px-4 py-3 min-w-0"><dt class="t-meta">{k}</dt><dd class={`num text-[20px] font-semibold leading-tight ${v === 0 ? "text-c2" : cl ?? ""}`}>{v}</dd></div>)}</dl>
-    <div role="group" aria-label="Filter by stage" class="max-md:-mx-3 max-md:px-3 flex md:flex-wrap gap-1.5 overflow-x-auto hide-scroll [&>*]:shrink-0">
-      {[{ key: "", label: "All" }, ...stages].map((s) => { const n = s.key ? list.filter((o) => o.stage === s.key).length : list.length, on = active === s.key; return (
-        <button key={s.key} type="button" onClick={() => onPick(on ? "" : s.key)} aria-pressed={on} class={`h-9 max-md:h-10 px-3 rounded-[10px] border inline-flex items-center gap-1.5 text-[13.5px] whitespace-nowrap cursor-pointer ${on ? "bg-acc text-on-acc border-transparent font-semibold" : `bg-c0 border-line font-medium hover:border-c2 ${n ? "text-c4" : "text-c2"}`}`}>{s.label}<span class="num">{n}</span></button>); })}
+    <dl class={`strip grid ${kpis.length === 3 ? "grid-cols-3" : "grid-cols-2 sm:grid-cols-4"}`}>{kpis.map(([k, v, cl]) => <div key={k} class="px-4 py-3 min-w-0"><dt class="t-meta">{k}</dt><dd class={`num text-[20px] font-semibold leading-tight ${v === 0 ? "text-c2" : cl ?? ""}`}>{v}</dd></div>)}</dl>
+    <div role="group" aria-label="Filter by stage" class="flex flex-wrap gap-1.5">
+      {[{ key: "", label: "All" }, ...stages].map((s) => { const n = s.key ? list.filter((o) => o.stage === s.key).length : list.length, on = active === s.key; return (!!n || on || !s.key) && (
+        <button key={s.key} type="button" onClick={() => onPick(on ? "" : s.key)} aria-pressed={on} class={`h-9 max-md:h-10 px-3 rounded-[10px] border inline-flex items-center gap-1.5 text-[14px] whitespace-nowrap cursor-pointer ${on ? "bg-acc text-on-acc border-transparent font-semibold" : `bg-c0 border-line font-medium hover:border-c2 ${n ? "text-c4" : "text-c2"}`}`}>{s.label.split(" &")[0]}<span class="num">{n}</span></button>); })}
     </div>
   </div>;
 }
@@ -160,7 +160,7 @@ function Summary({ kpis, list, active, onPick, stages }: { kpis: [string, string
 /** Quick edit of the order header and line quantities. */
 function EditOrder({ order, onDone }: { order: Order; onDone: (o: Order | null) => void }) {
   const [o, setO] = useState<Order>({ ...order, items: order.items.map((i) => ({ ...i })) });
-  const f = "h-9 px-2 rounded-lg border border-line bg-c1 text-[13px] w-full min-w-0";
+  const f = "h-9 px-2 rounded-lg border border-line bg-c1 text-[14px] w-full min-w-0";
   const put = (k: number, patch: Partial<Order["items"][number]>) => setO((cur) => ({ ...cur, items: cur.items.map((x, j) => (j === k ? { ...x, ...patch } : x)) }));
   const attach = async (k: number, file?: File | null) => {
     if (!file || !file.type.startsWith("image/")) return;
@@ -171,7 +171,7 @@ function EditOrder({ order, onDone }: { order: Order; onDone: (o: Order | null) 
   const save = () => { const items = o.items.filter((i) => i.name.trim()); const next = { ...o, items }; ordersSig.value = ordersSig.value.map((x) => (x.id === next.id ? next : x)); log("Edited order", next.no); onDone(next); };
   const num = (v: string) => Math.max(0, Number(v) || 0);
   const tot = orderProgress(o);
-  const th = "text-left text-[11px] font-semibold tracking-wide text-c3 px-1.5 py-2 whitespace-nowrap";
+  const th = "text-left text-[12px] font-semibold tracking-wide text-c3 px-1.5 py-2 whitespace-nowrap";
   return (
     <Sheet huge open onClose={() => onDone(null)} title={`Edit order · ${order.customer}`}
       footer={<><Button variant="outline" onClick={() => onDone(null)}>Cancel</Button><Button onClick={save}>Save changes</Button></>}>
@@ -185,12 +185,12 @@ function EditOrder({ order, onDone }: { order: Order; onDone: (o: Order | null) 
         <label>Medium<input class={f} value={o.medium} onInput={(e) => setO({ ...o, medium: (e.target as HTMLInputElement).value })} /></label>
       </div>
       <div class="flex flex-wrap items-center gap-x-5 gap-y-1 mt-5 mb-2">
-        <h3 class="font-semibold text-sm mr-auto">Items · {o.items.length}</h3>
+        <h3 class="font-semibold text-[14px] mr-auto">Items · {o.items.length}</h3>
         <span class="text-[12px]">Ordered <b class="num">{tot.qty}</b></span>
         <span class="text-[12px] text-grn">Printed <b class="num">{tot.printed}</b></span>
         <span class="text-[12px] text-red">Wasted <b class="num">{tot.failed}</b></span>
         <span class="text-[12px]">Pending <b class="num">{tot.pending}</b></span>
-        <span class="text-[13px] font-semibold num">Total {inr(orderTotal(o))}</span>
+        <span class="text-[14px] font-semibold num">Total {inr(orderTotal(o))}</span>
       </div>
       <div class="overflow-x-auto rounded-xl border border-line">
         <table class="w-full min-w-[920px] border-collapse">
@@ -205,7 +205,7 @@ function EditOrder({ order, onDone }: { order: Order; onDone: (o: Order | null) 
                 onPaste={(e) => { const fl = [...(e.clipboardData?.files ?? [])][0]; if (fl) { e.preventDefault(); attach(k, fl); } }}>
                 <td class="px-1.5 py-1.5"><div class="flex items-center gap-1.5">
                   <Thumb thumb={i.thumb} full={i.img} alt={i.name || "Item"} onAdd={(fl) => attach(k, fl)} />
-                  <div class="flex flex-col text-[11px] leading-tight">
+                  <div class="flex flex-col text-[12px] leading-tight">
                     <label class="underline cursor-pointer whitespace-nowrap">{i.img || i.thumb ? "Replace" : "Upload"}<input type="file" accept="image/*" class="sr-only" onChange={(e) => { attach(k, (e.target as HTMLInputElement).files?.[0]); (e.target as HTMLInputElement).value = ""; }} /></label>
                     {(i.img || i.thumb) && <button type="button" class="underline text-red cursor-pointer !min-h-0 text-left" onClick={() => put(k, { img: undefined, thumb: undefined })}>Remove</button>}
                   </div></div></td>
@@ -216,8 +216,8 @@ function EditOrder({ order, onDone }: { order: Order; onDone: (o: Order | null) 
                 <td class="px-1.5 w-[90px]"><input class={f} type="number" min={0} value={i.price} onInput={(e) => put(k, { price: num((e.target as HTMLInputElement).value) })} /></td>
                 <td class="px-1.5 w-[80px]"><input class={f} type="number" min={0} value={p.printed} onInput={(e) => put(k, { printed: num((e.target as HTMLInputElement).value) })} /></td>
                 <td class="px-1.5 w-[80px]"><input class={f} type="number" min={0} value={p.failed} onInput={(e) => put(k, { failed: num((e.target as HTMLInputElement).value) })} /></td>
-                <td class="px-1.5 w-[70px] num text-[13px] font-semibold">{p.pending}</td>
-                <td class="px-1.5 w-[90px] num text-[13px] whitespace-nowrap">{inr(i.qty * i.price)}</td>
+                <td class="px-1.5 w-[70px] num text-[14px] font-semibold">{p.pending}</td>
+                <td class="px-1.5 w-[90px] num text-[14px] whitespace-nowrap">{inr(i.qty * i.price)}</td>
                 <td class="px-1.5 w-[40px]"><button type="button" aria-label="Remove line" class="h-9 w-9 !min-h-0 rounded-lg hover:bg-c1 grid place-items-center cursor-pointer" onClick={() => setO({ ...o, items: o.items.filter((_, j) => j !== k) })}><Icon name="close" size={14} /></button></td>
               </tr>); })}
           </tbody>
@@ -243,7 +243,7 @@ export default function Overview({ seg = "client" }: { seg?: Segment }) {
   const wantQuote = openQuoteSig.value;
   useEffect(() => { if (!wantQuote) return; const o = ordersSig.value.find((x) => x.id === wantQuote); openQuoteSig.value = null; if (o && segmentOf(o) === seg) { setQuote(o); setOpen(o); } }, [wantQuote]);
   /* Filament stock drawer: same on Client, Bulk & B2B and In-house. Open state is remembered on this device. */
-  const [stock, setStock] = useState(() => { try { return localStorage.getItem("emerald:stock:drawer") === "1"; } catch { return false; } });
+  const [stock, setStock] = useState(() => { try { return innerWidth >= 1700 /* below this it covers the orders, so it only opens when asked */ && localStorage.getItem("emerald:stock:drawer") === "1"; } catch { return false; } });
   const flipStock = () => { const v = !stock; setStock(v); try { localStorage.setItem("emerald:stock:drawer", v ? "1" : "0"); } catch {} };
   const [n, setN] = useState(PAGE);
   const [st, setSt] = useState("");
@@ -278,19 +278,19 @@ export default function Overview({ seg = "client" }: { seg?: Segment }) {
 
       <Section title={st ? `${STAGES.find((x) => x.key === st)?.label} orders` : "Live orders"} note={String(live.length)} action={st ? <button class="t-meta underline cursor-pointer !min-h-0" onClick={() => setSt("")}>Show all live</button> : undefined}>
           <div class="flex flex-wrap items-center gap-2 mb-2">
-            <input type="search" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} placeholder="Search orders" aria-label="Search live orders" class="h-9 px-3 rounded-lg border border-line bg-c0 text-[13px] flex-1 min-w-[180px] max-md:basis-full" />
-            <select value={sort} onChange={(e) => setSort((e.target as HTMLSelectElement).value as typeof sort)} aria-label="Sort live orders" class="h-9 px-2 rounded-lg border border-line bg-c0 text-[13px] cursor-pointer">
+            <input type="search" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} placeholder="Search orders" aria-label="Search live orders" class="h-9 px-3 rounded-lg border border-line bg-c0 text-[14px] flex-1 min-w-0" />
+            <select value={sort} onChange={(e) => setSort((e.target as HTMLSelectElement).value as typeof sort)} aria-label="Sort live orders" class="h-9 px-2 rounded-lg border border-line bg-c0 text-[14px] cursor-pointer">
               <option value="due">{seg === "inhouse" ? "Sort: newest" : "Sort: deadline"}</option>{seg !== "client" && <option value="done">Sort: most done</option>}{seg !== "client" && <option value="pending">Sort: most pending</option>}
             </select>
           </div>
           <div class="@container rounded-[var(--radius-card)] bg-c0 border border-line overflow-x-auto">
             {seg !== "inhouse" && <div class={`${HEAD} ${SEG_COLS[seg].cols}`}>{SEG_COLS[seg].head.map((h, i) => <span key={i}>{h}</span>)}</div>}
             {live.slice(0, n).map((o) => seg === "inhouse" ? <InHouseCard key={o.id} o={o} onOpen={(x) => { setEdit(null); setOpen(x); }} /> : <SegRow key={o.id} seg={seg} o={o} onOpen={(x) => { setEdit(null); setOpen(x); }} onEdit={(x) => setEdit(x)} onFloor={(x) => setFloor(x)} onQuote={(x) => setQuote(x)} />)}
-            {live.length > n && <button onClick={() => setN(n + PAGE)} class="w-full h-9 border-t border-line text-[13px] font-medium text-c3 hover:bg-c1/60 cursor-pointer">Show {Math.min(PAGE, live.length - n)} more</button>}
+            {live.length > n && <button onClick={() => setN(n + PAGE)} class="w-full h-9 border-t border-line text-[14px] font-medium text-c3 hover:bg-c1/60 cursor-pointer">Show {Math.min(PAGE, live.length - n)} more</button>}
           </div>
         </Section>
 
-      {seg !== "client" && activeFleet.length > 0 && <Section title="Printing now" note={`${activeFleet.length} of ${fleet.length} machines`} action={<a href="/workshop/printers" class="text-[13px] font-semibold text-acc hover:underline">Printers</a>}>
+      {seg !== "client" && activeFleet.length > 0 && <Section title="Printing now" note={`${activeFleet.length} of ${fleet.length} machines`} action={<a href="/workshop/printers" class="text-[14px] font-semibold text-acc hover:underline">Printers</a>}>
         <Waterfall min={260} max={5} gap="gap-3" items={[
           ...activeFleet.map((p): [number, preact.ComponentChildren] => {
             const j = myJobs.find((x) => x.printer === p.name && x.status === "printing");
@@ -302,24 +302,24 @@ export default function Overview({ seg = "client" }: { seg?: Segment }) {
                 class={`rounded-[var(--radius-card)] p-4 min-w-0 block min-h-[148px] transition-colors ${hot ? "bg-acc-bg border border-transparent hover:border-acc" : "bg-c0 border border-line hover:bg-c1/40"}`}>
                 <div class="flex items-start justify-between gap-2">
                   <div class="min-w-0"><div class="text-[16px] font-bold leading-tight">{p.name}</div><div class={`text-[12px] ${hot ? "opacity-70" : "text-c3"}`}>{p.model}</div></div>
-                  {hot ? <span class="inline-flex items-center gap-1.5 px-2 h-6 rounded-full bg-c0 text-c4 text-[11px] font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-acc animate-pulse" />Printing</span>
+                  {hot ? <span class="inline-flex items-center gap-1.5 px-2 h-6 rounded-full bg-c0 text-c4 text-[12px] font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-acc animate-pulse" />Printing</span>
                     : <Status tone={p.status === "down" ? "blocked" : "idle"}>{p.status}</Status>}
                 </div>
                 {!j && run && ord ? (
                   <div class="mt-3">
-                    <div class="text-[11px] opacity-70">For</div>
-                    <div class="text-[15px] font-semibold leading-snug">{ord.customer}</div>
-                    <div class="text-[13px] opacity-80">{run.units}× {run.name}</div>
+                    <div class="text-[12px] opacity-70">For</div>
+                    <div class="text-[16px] font-semibold leading-snug">{ord.customer}</div>
+                    <div class="text-[14px] opacity-80">{run.units}× {run.name}</div>
                     <div class="text-[12px] opacity-70 mt-1 truncate">{[run.spool, run.by, run.at ? `since ${new Date(run.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : ""].filter(Boolean).join(" · ")}</div>
                   </div>
                 ) : j ? (
                   <div class="mt-3">
-                    <div class="text-[11px] opacity-70">For</div>
-                    <div class="text-[15px] font-semibold leading-snug">{ord?.customer ?? j.orderNo}</div>
-                    <div class="text-[13px] opacity-80">{j.item}</div>
+                    <div class="text-[12px] opacity-70">For</div>
+                    <div class="text-[16px] font-semibold leading-snug">{ord?.customer ?? j.orderNo}</div>
+                    <div class="text-[14px] opacity-80">{j.item}</div>
                     <div class="text-[12px] opacity-70 num mt-1">{j.hours} h · {j.grams} g{j.operator ? ` · ${j.operator}` : ""}</div>
                   </div>
-                ) : <div class={`mt-3 text-[13px] ${hot ? "opacity-70" : "text-c3"}`}>{p.status === "down" ? "Out of service" : hot ? "Busy with another tab’s order" : "Free — nothing printing"}</div>}
+                ) : <div class={`mt-3 text-[14px] ${hot ? "opacity-70" : "text-c3"}`}>{p.status === "down" ? "Out of service" : hot ? "Busy with another tab’s order" : "Free — nothing printing"}</div>}
               </a>];
           }),
         ]} />

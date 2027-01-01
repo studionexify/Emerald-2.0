@@ -1,19 +1,29 @@
-import { NAV, NAV_TOOLS } from "../nav";
+import { NAV_GROUPS, OTHERS, SETTINGS, type NavItem } from "../nav";
 import { can, moduleOf } from "../data";
-import { Icon, Page } from "../ui";
+import { Icon, isPhone, Page } from "../ui";
 import { theme, toggleTheme } from "../frame/theme";
 
-/** Phone launcher: everything that isn't on the dock, one thumb-sized tile each. */
+const DOCKED = ["/", "/work/orders", "/workshop", "/mauny"];
+/** Every page that isn't on the bar in front of you, grouped: "More" on a phone, "Others" beside the sidebar. */
 export default function More() {
-  const docked = ["/", "/work/orders", "/workshop", "/mauny"];
-  const items = [...NAV.filter((n) => !docked.includes(n.href)), NAV_TOOLS.at(-1)!].filter((n) => can(moduleOf(n.href)));
-  const tile = "flex flex-col items-center justify-center gap-2 min-h-24 p-2 rounded-[var(--radius-card)] bg-c0 border border-line text-[14px] font-medium text-center cursor-pointer active:bg-c1";
+  const phone = isPhone.value;
+  const main = NAV_GROUPS.flatMap((g) => g.items).filter((n) => !DOCKED.includes(n.href));
+  const groups = [...(phone ? [{ label: "", items: [...main, { href: "/alerts", label: "Attention", icon: "bell" }] as NavItem[] }] : []), ...OTHERS]
+    .map((g) => ({ ...g, items: g.items.filter((n) => can(moduleOf(n.href))) })).filter((g) => g.items.length);
+  const tile = "flex flex-col items-center justify-center gap-2 min-h-[84px] p-2 rounded-[var(--radius-card)] bg-c0 border border-line hover:border-c2 text-[14px] leading-tight font-medium text-center cursor-pointer active:bg-c1";
+  const face = (icon: string, label: string) => <><span class="text-acc"><Icon name={icon} size={24} /></span>{label}</>;
   return (
-    <Page title="More">
-      <div class="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
-        {items.map((n) => <a key={n.href} href={n.href} class={tile}><span class="text-acc"><Icon name={n.icon} size={24} /></span>{n.label}</a>)}
-        <button onClick={toggleTheme} class={tile}><span class="text-acc"><Icon name={theme.value === "dark" ? "sun" : "moon"} size={24} /></span>{theme.value === "dark" ? "Light" : "Dark"}</button>
-      </div>
+    <Page title={phone ? "More" : "Others"}>
+      {groups.map((g) => (
+        <section key={g.label} class="flex flex-col gap-2">
+          {g.label && <h2 class="t-section">{g.label}</h2>}
+          <div class="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5">
+            {g.items.map((n) => <a key={n.href} href={n.href} class={tile}>{face(n.icon, n.label)}</a>)}
+            {g.label === "App" && <a href={SETTINGS.href} class={tile}>{face(SETTINGS.icon, SETTINGS.label)}</a>}
+            {g.label === "App" && phone && <button onClick={toggleTheme} class={tile}>{face(theme.value === "dark" ? "sun" : "moon", theme.value === "dark" ? "Light" : "Dark")}</button>}
+          </div>
+        </section>
+      ))}
     </Page>
   );
 }

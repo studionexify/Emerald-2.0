@@ -75,7 +75,7 @@ export function Sheet({ open = true, onClose, title, children, footer, full, wid
   };
 
   return (
-    <div class={`fixed inset-0 z-50 flex flex-col justify-end max-md:pt-[calc(env(safe-area-inset-top)+8px)] ${wide || huge ? "md:justify-center" : ""} ${xl || win ? "md:items-center md:justify-center" : ""}`} style={{ paddingBottom: kb.value }}>
+    <div class={`fixed inset-0 z-50 flex flex-col justify-end max-md:pt-[calc(env(safe-area-inset-top)+8px)] ${wide || huge ? "md:justify-center" : ""} ${xl || win ? "md:items-center md:justify-center" : ""}`} style={{ paddingBottom: `${kb.value}px` }}>
       <div class="absolute inset-0 bg-black/40 sheet-fade" onClick={onClose} aria-hidden="true" />
       <div ref={panel} role="dialog" aria-modal="true" tabIndex={-1} aria-label={typeof title === "string" ? title : undefined}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
@@ -84,12 +84,12 @@ export function Sheet({ open = true, onClose, title, children, footer, full, wid
         <div data-sheet-grab class="shrink-0 pt-2 pb-1 flex justify-center cursor-grab" aria-hidden="true"><span class="w-9 h-1.5 rounded-full bg-c1" /></div>
         {title && (
           <div class="shrink-0 flex items-center gap-2 px-4 pb-2">
-            <h2 class="flex-1 min-w-0 text-[17px] font-semibold tracking-tight truncate">{title}</h2>
+            <h2 class="flex-1 min-w-0 text-[16px] font-semibold tracking-tight truncate">{title}</h2>
             <button onClick={onClose} aria-label="Close" class="w-11 h-11 -mr-2 rounded-full flex items-center justify-center cursor-pointer"><span class="w-7 h-7 rounded-full bg-c1 flex items-center justify-center"><Icon name="close" size={14} /></span></button>
           </div>
         )}
         <div data-sheet-body class={`flex-1 min-h-0 ${xl ? "overflow-hidden" : win ? "overflow-y-auto md:overflow-hidden overscroll-contain" : "overflow-y-auto overscroll-contain px-4 pb-4"}`}>{children}</div>
-        {footer && <div class="shrink-0 border-t border-line px-4 pt-2 flex flex-wrap gap-2 [&>*]:flex-1 [&>*]:min-w-fit [&_button]:min-h-12 [&_button]:h-auto" style={{ paddingBottom: kb.value ? 8 : "max(8px, env(safe-area-inset-bottom))" }}>{footer}</div>}
+        {footer && <div class="shrink-0 border-t border-line px-4 pt-2 flex flex-wrap gap-2 [&>*]:flex-1 [&>*]:min-w-fit [&_button]:min-h-12 [&_button]:h-auto" style={{ paddingBottom: kb.value ? "8px" : "max(8px, env(safe-area-inset-bottom))" }}>{footer}</div>}
         {!footer && <div class="shrink-0 h-[env(safe-area-inset-bottom)]" />}
       </div>
     </div>
@@ -122,11 +122,11 @@ export function AskHost() {
   if (!a) return null;
   const btns = (
     <>
-      <button onClick={() => settle(false)} class="h-12 md:h-9 px-4 rounded-[10px] border border-line bg-c0 text-c4 text-[15px] md:text-[13px] font-semibold cursor-pointer">Cancel</button>
-      <button autofocus={!a.input} onClick={() => settle(true)} class="h-12 md:h-9 px-4 rounded-[10px] bg-acc text-on-acc text-[15px] md:text-[13px] font-semibold cursor-pointer">{a.ok}</button>
+      <button onClick={() => settle(false)} class="h-12 md:h-9 px-4 rounded-[10px] border border-line bg-c0 text-c4 text-[16px] md:text-[14px] font-semibold cursor-pointer">Cancel</button>
+      <button autofocus={!a.input} onClick={() => settle(true)} class="h-12 md:h-9 px-4 rounded-[10px] bg-acc text-on-acc text-[16px] md:text-[14px] font-semibold cursor-pointer">{a.ok}</button>
     </>
   );
-  if (isPhone.value) return <Sheet onClose={() => settle(false)} footer={btns}><p class="text-[15px] leading-snug pt-2 pb-2">{a.msg}</p>{field(a)}</Sheet>;
+  if (isPhone.value) return <Sheet onClose={() => settle(false)} footer={btns}><p class="text-[16px] leading-snug pt-2 pb-2">{a.msg}</p>{field(a)}</Sheet>;
   return (
     <div class="fixed inset-0 z-50 flex items-center justify-center p-4" onKeyDown={(e) => e.key === "Escape" && settle(false)}>
       <div class="absolute inset-0 bg-black/30 sheet-fade" onClick={() => settle(false)} aria-hidden="true" />
@@ -144,11 +144,11 @@ export function FilterSheet({ children, label = "Filter & sort", compact }: { ch
   return (
     <>
       {compact
-        ? <button onClick={() => setOpen(true)} aria-label={label} class="shrink-0 h-10 px-3 rounded-[10px] border border-line bg-c0 text-c4 text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"><Icon name="rows" size={14} /> Filter</button>
+        ? <button onClick={() => setOpen(true)} aria-label={label} class="shrink-0 h-10 px-3 rounded-[10px] border border-line bg-c0 text-c4 text-[14px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"><Icon name="rows" size={14} /> Filter</button>
         : <button onClick={() => setOpen(true)} class="h-11 w-full px-3 rounded-lg border border-line bg-c0 text-c4 text-[14px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer">
           <Icon name="rows" size={15} /> {label}
         </button>}
-      <Sheet open={open} onClose={() => setOpen(false)} title={label} footer={<button onClick={() => setOpen(false)} class="rounded-[10px] bg-acc text-on-acc text-[15px] font-semibold cursor-pointer">Done</button>}>
+      <Sheet open={open} onClose={() => setOpen(false)} title={label} footer={<button onClick={() => setOpen(false)} class="rounded-[10px] bg-acc text-on-acc text-[16px] font-semibold cursor-pointer">Done</button>}>
         <div class="flex flex-col items-stretch gap-3 pt-1 [&_select]:w-full [&_label]:w-full [&_label]:block">{children}</div>
       </Sheet>
     </>

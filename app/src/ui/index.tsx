@@ -1,5 +1,6 @@
-import type { ButtonHTMLAttributes, ComponentChildren } from "preact";
-import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { Fragment, type ButtonHTMLAttributes, type ComponentChildren } from "preact";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
+import { can, moduleOf } from "../data/auth";
 import { useLocation } from "../router";
 import { Icon } from "./icon";
 import { FilterSheet, isPhone, Sheet } from "./sheet";
@@ -16,7 +17,7 @@ export function Button({ variant = "primary", icon, children, class: c, ...rest 
     ghost: "bg-transparent text-c4 border-transparent hover:bg-c1",
   }[variant];
   return (
-    <button {...rest} class={`inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-[10px] border text-[13.5px] font-semibold whitespace-nowrap cursor-pointer disabled:opacity-100 disabled:bg-c1 disabled:text-c2 disabled:border-line ${v} ${c ?? ""}`}>
+    <button {...rest} class={`inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-[10px] border text-[14px] font-semibold whitespace-nowrap cursor-pointer disabled:opacity-100 disabled:bg-c1 disabled:text-c2 disabled:border-line ${v} ${c ?? ""}`}>
       {icon && <Icon name={icon} size={14} />}
       {children}
     </button>
@@ -40,7 +41,7 @@ export function CardTitle({ children, action }: { children: ComponentChildren; a
 export function Stat({ value, label }: { value: string | number; label: string; dark?: boolean }) {
   return (
     <div class="rounded-[var(--radius-card)] px-4 py-3 min-w-0 flex flex-col justify-center bg-c0 border border-line">
-      <div class="t-meta truncate">{label}</div>
+      <div class="t-meta truncate first-letter:uppercase">{label}</div>
       <div class="num text-[20px] font-semibold leading-tight mt-0.5">{value}</div>
     </div>
   );
@@ -50,37 +51,35 @@ export function Big({ value, label }: { value: string; label: string }) {
   return (
     <div>
       <div class="num text-3xl md:text-5xl 2xl:text-6xl font-semibold leading-none">{value}</div>
-      <div class="text-xs md:text-sm mt-1.5 opacity-80">{label}</div>
+      <div class="text-[12px] md:text-[14px] mt-1.5 opacity-80">{label}</div>
     </div>
   );
 }
 
 export function Chip({ active, children, onClick }: { active?: boolean; children: ComponentChildren; onClick?: () => void }) {
   return (
-    <button onClick={onClick} aria-pressed={!!active} class={`h-8 px-3 inline-flex items-center rounded-lg text-[13px] cursor-pointer whitespace-nowrap ${active ? "bg-c0 text-c4 font-semibold shadow-[0_1px_2px_rgb(0_0_0/.14),0_0_0_1px_var(--line)]" : "bg-transparent text-c3 font-medium hover:text-c4"}`}>
+    <button onClick={onClick} aria-pressed={!!active} class={`h-8 px-3 inline-flex items-center rounded-lg text-[14px] cursor-pointer whitespace-nowrap ${active ? "bg-c0 text-c4 font-semibold shadow-[0_1px_2px_rgb(0_0_0/.14),0_0_0_1px_var(--line)]" : "bg-transparent text-c3 font-medium hover:text-c4"}`}>
       {children}
     </button>
   );
 }
 
-export type Tab = { href: string; label: string; /** lives under "More", beneath this heading */ group?: string };
-/** Section tabs: as many as fit stay visible, the rest (and every grouped one) open from "More". Same control on every screen size. */
-function SectionTabs({ tabs }: { tabs: Tab[] }) {
+export type Tab = { href: string; label: string; /** similar tabs sit together: a divider on the bar, a heading under "More" */ group?: string; /** only shown beside tabs of the same set */ set?: string };
+/** Section tabs: as many as fit stay visible, the rest open from "More". Same control on every screen size. */
+const split = (l: Tab[], i: number) => i > 0 && l[i].group !== l[i - 1].group;
+function SectionTabs({ tabs: all }: { tabs: Tab[] }) {
   const { path } = useLocation();
-  const current = [...tabs].sort((a, b) => b.href.length - a.href.length).find((t) => path === t.href || path.startsWith(t.href + "/"))?.href;
+  const at = [...all].sort((a, b) => b.href.length - a.href.length).find((t) => path === t.href || path.startsWith(t.href + "/")), current = at?.href;
+  const tabs = useMemo(() => all.filter((t) => t.set === at?.set && can(moduleOf(t.href))), [all, at?.set]);
   const box = useRef<HTMLDivElement>(null), ruler = useRef<HTMLDivElement>(null);
-  const main = tabs.filter((t) => !t.group);
-  const [fit, setFit] = useState(main.length);
+  const [fit, setFit] = useState(tabs.length);
   const [open, setOpen] = useState(false);
   useLayoutEffect(() => {
     const el = box.current; if (!el) return;
     const measure = () => {
-      const w = [...ruler.current!.children].map((c) => (c as HTMLElement).offsetWidth), at = tabs.findIndex((t) => t.href === current);
-      let n = main.length;
-      for (; n > 1; n--) {
-        const more = n < main.length || tabs.length > main.length, hidden = at >= 0 && !main.slice(0, n).includes(tabs[at]);
-        if (main.slice(0, n).reduce((s, t) => s + w[tabs.indexOf(t)], 0) + (more ? 78 : 0) + (hidden ? w[at] : 0) <= el.clientWidth) break;
-      }
+      const w = [...ruler.current!.children].map((c, i) => (c as HTMLElement).offsetWidth + (split(tabs, i) ? 17 : 0)), here = tabs.findIndex((t) => t.href === current);
+      let n = tabs.length;
+      for (; n > 1; n--) if (w.slice(0, n).reduce((a, b) => a + b, 0) + (n < tabs.length ? 84 : 0) + (here >= n ? w[here] : 0) <= el.clientWidth + 24) break;
       setFit(n);
     };
     measure(); const ro = new ResizeObserver(measure); ro.observe(el); document.fonts?.ready.then(measure);
@@ -94,16 +93,17 @@ function SectionTabs({ tabs }: { tabs: Tab[] }) {
     addEventListener("pointerdown", out); addEventListener("keydown", key);
     return () => { removeEventListener("pointerdown", out); removeEventListener("keydown", key); };
   }, [open]);
-  const shown = main.slice(0, fit), here = tabs.find((t) => t.href === current);
+  const shown = tabs.slice(0, fit), here = tabs.find((t) => t.href === current);
   if (here && !shown.includes(here)) shown.push(here);
   const rest = tabs.filter((t) => !shown.includes(t)), groups = [...new Set(rest.map((t) => t.group ?? ""))];
-  const cls = "relative inline-flex items-center h-10 px-3 text-[14px] whitespace-nowrap";
+  const cls = "relative inline-flex items-center h-10 pointer-coarse:h-11 px-3 text-[14px] whitespace-nowrap";
   return (
     <div ref={box} class="relative border-b border-line">
       <div ref={ruler} aria-hidden="true" class="absolute invisible h-0 overflow-hidden flex pointer-events-none">{tabs.map((t) => <span key={t.href} class={`${cls} font-semibold shrink-0`}>{t.label}</span>)}</div>
       <nav aria-label="Sections" class="flex -mx-3">
-        {shown.map((t) => { const on = t.href === current; return (
-          <a key={t.href} href={t.href} aria-current={on ? "page" : undefined} class={`${cls} ${on ? "text-c4 font-semibold" : "text-c2 font-medium hover:text-c4"}`}>{t.label}{on && <span aria-hidden="true" class="absolute inset-x-3 -bottom-px h-0.5 rounded-full bg-acc" />}</a>); })}
+        {shown.map((t, i) => { const on = t.href === current; return (<Fragment key={t.href}>
+          {split(shown, i) && <span aria-hidden="true" class="w-px h-4 mx-2 self-center shrink-0 bg-c2/40" />}
+          <a href={t.href} aria-current={on ? "page" : undefined} class={`${cls} ${on ? "text-c4 font-semibold" : "text-c2 font-medium hover:text-c4"}`}>{t.label}{on && <span aria-hidden="true" class="absolute inset-x-3 -bottom-px h-0.5 rounded-full bg-acc" />}</a></Fragment>); })}
         {rest.length > 0 && <button type="button" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen(!open)} class={`${cls} gap-1 cursor-pointer font-medium ${open ? "text-c4" : "text-c2 hover:text-c4"}`}>More<span class={`inline-flex transition-transform ${open ? "rotate-180" : ""}`}><Icon name="down" size={13} /></span></button>}
       </nav>
       {open && <div class="absolute z-40 top-full mt-1.5 right-0 max-w-full max-h-[60dvh] overflow-y-auto rounded-[14px] bg-c0 shadow-lift p-2 pop-in flex max-md:flex-col md:gap-2">
@@ -114,14 +114,14 @@ function SectionTabs({ tabs }: { tabs: Tab[] }) {
 }
 
 /** Filter control: chips for up to 4 options, a dropdown beyond that. */
-export function Pick<T extends string>({ value, on, items, label, title }: { value: T; on: (v: T) => void; items: readonly T[] | T[]; label?: (v: T) => string; title?: string }) {
+export function Pick<T extends string>({ value, on, items, label, title, menu }: { value: T; on: (v: T) => void; items: readonly T[] | T[]; label?: (v: T) => string; title?: string; /** always a dropdown */ menu?: boolean }) {
   const L = label ?? ((x: T) => x[0].toUpperCase() + x.slice(1));
-  if (items.length <= 4) return <div role="group" aria-label={title} class="inline-flex flex-wrap max-w-full items-center gap-0.5 p-0.5 rounded-[10px] bg-[color-mix(in_oklab,var(--c-2)_14%,transparent)]">{items.map((x) => <Chip key={x} active={value === x} onClick={() => on(x)}>{L(x)}</Chip>)}</div>;
+  if (items.length <= 4 && !menu) return <div role="group" aria-label={title} class="inline-flex flex-wrap max-w-full items-center gap-0.5 p-0.5 rounded-[10px] bg-[color-mix(in_oklab,var(--c-2)_14%,transparent)]">{items.map((x) => <Chip key={x} active={value === x} onClick={() => on(x)}>{L(x).replace(/^./, (c) => c.toUpperCase())}</Chip>)}</div>;
   return (
     <label class="relative inline-block min-w-0">
       <span class="sr-only">{title ?? "Filter"}</span>
       <select value={value} onChange={(e) => on((e.target as HTMLSelectElement).value as T)} aria-label={title ?? "Filter"}
-        class="appearance-none cursor-pointer h-9 pl-3 pr-8 rounded-[10px] bg-c0 border border-line text-[13px] font-medium max-w-full truncate hover:border-c2">
+        class="appearance-none cursor-pointer h-9 pl-3 pr-8 rounded-[10px] bg-c0 border border-line text-[14px] font-medium max-w-full truncate hover:border-c2">
         {items.map((x) => <option key={x} value={x}>{title ? `${title}: ${L(x)}` : L(x)}</option>)}
       </select>
       <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-c3"><Icon name="down" size={12} /></span>
@@ -223,7 +223,7 @@ export function Table<T>({ cols: all, rows, rowKey, onRow, act, expand }: { cols
             <div role={onRow ? "button" : undefined} tabIndex={onRow ? 0 : undefined} onClick={onRow && (() => onRow(r))} onKeyDown={onRow && ((e) => e.key === "Enter" && e.target === e.currentTarget && onRow(r))}
               class={`block -mx-1 px-1 py-2.5 rounded-lg text-[14px] ${onRow ? "cursor-pointer active:bg-c1" : ""}`}>
               <div class="flex items-start gap-2 min-h-6">
-                <div class="flex-1 min-w-0 text-[15px] font-semibold leading-snug break-words">{head.render(r)}</div>
+                <div class="flex-1 min-w-0 text-[16px] font-semibold leading-snug break-words">{head.render(r)}</div>
                 {status.map((c) => <div key={c.key} class="shrink-0">{c.render(r)}</div>)}
                 {onRow && !act && <span class="shrink-0 text-c2 mt-0.5"><Icon name="right" size={14} /></span>}
               </div>
@@ -232,7 +232,7 @@ export function Table<T>({ cols: all, rows, rowKey, onRow, act, expand }: { cols
                 <dl class="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 min-w-0">
                   {body.map((c) => ({ c, v: c.render(r) })).filter(({ v }) => v !== "—" && v !== "" && v != null && v !== "₹0").map(({ c, v }) => c.label ? (
                     <div key={c.key} class="flex items-baseline gap-1 min-w-0">
-                      <dt class="text-c2 text-[13px] shrink-0">{c.label}</dt>
+                      <dt class="text-c2 text-[14px] shrink-0">{c.label}</dt>
                       <dd class={`min-w-0 break-words ${c.align === "right" ? "num" : ""}`}>{v}</dd>
                     </div>
                   ) : <dd key={c.key} class="basis-full break-words">{v}</dd>)}
@@ -244,7 +244,7 @@ export function Table<T>({ cols: all, rows, rowKey, onRow, act, expand }: { cols
           </li>
         ))}
       </ul>
-      <table class="hidden md:table w-full text-[13.5px] table-auto">
+      <table class="hidden md:table w-full text-[14px] table-auto">
         <thead>
           <tr class="text-left">
             {canExpand && <th class="w-7"><span class="sr-only">Expand</span></th>}
@@ -259,7 +259,7 @@ export function Table<T>({ cols: all, rows, rowKey, onRow, act, expand }: { cols
               <tr key={k} data-row="1" tabIndex={0} onKeyDown={key(r, k)} onClick={onRow && (() => onRow(r))} aria-expanded={canExpand ? open : undefined}
                 class={`h-11 border-t border-line align-middle outline-none focus-visible:bg-c1 ${onRow ? "cursor-pointer hover:bg-c1/50" : ""}`}>
                 {canExpand && <td class="pl-0.5 w-7" onClick={stop}><button tabIndex={-1} aria-label={open ? "Hide details" : "Show details"} aria-expanded={open} onClick={() => toggle(k)} class="w-6 h-6 rounded-md inline-flex items-center justify-center text-c3 hover:bg-c1 hover:text-c4 cursor-pointer"><span class={`inline-flex transition-transform ${open ? "rotate-90" : ""}`}><Icon name="right" size={12} /></span></button></td>}
-                {cols.map((c) => <td key={c.key} class={`py-1.5 pr-4 break-words ${c.align === "right" ? "text-right num whitespace-nowrap" : ""} ${hid(c)}`}>{c.render(r)}</td>)}
+                {cols.map((c) => { const v = c.render(r); /* short codes and dates stay on one line */ return <td key={c.key} class={`py-1.5 pr-4 ${c.align === "right" ? "text-right num whitespace-nowrap" : typeof v === "string" && v.length < 14 ? "whitespace-nowrap" : "break-words"} ${hid(c)}`}>{v}</td>; })}
                 {act && <td class="py-1 pr-1 text-right whitespace-nowrap" onClick={stop}><span class="inline-flex items-center gap-1">{act(r)}</span></td>}
               </tr>,
               canExpand && (
@@ -267,7 +267,7 @@ export function Table<T>({ cols: all, rows, rowKey, onRow, act, expand }: { cols
                   <td colSpan={span} class="p-0">
                     <Collapse open={open}>
                       <div class="pl-8 pr-3 pb-3 pt-0.5 flex flex-col gap-2">
-                        {l2.length > 0 && <dl class="flex flex-wrap gap-x-6 gap-y-1.5">{l2.map((c) => <div key={c.key} class="min-w-0"><dt class="t-meta">{c.label}</dt><dd class="text-[13px] font-medium num">{c.render(r)}</dd></div>)}</dl>}
+                        {l2.length > 0 && <dl class="flex flex-wrap gap-x-6 gap-y-1.5">{l2.map((c) => <div key={c.key} class="min-w-0"><dt class="t-meta">{c.label}</dt><dd class="text-[14px] font-medium num">{c.render(r)}</dd></div>)}</dl>}
                         {expand?.(r)}
                       </div>
                     </Collapse>
@@ -302,13 +302,21 @@ export function Split({ detail, children }: { detail: ComponentChildren | null; 
     const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); document.body.style.cursor = ""; setW((v) => { try { localStorage.setItem("emerald:inspW", String(v)); } catch {} return v; }); };
     document.body.style.cursor = "col-resize"; addEventListener("pointermove", mv); addEventListener("pointerup", up);
   };
+  /* Too narrow for two columns (tablet, small laptop): the detail slides over the list instead of squeezing it. */
+  const root = useRef<HTMLDivElement>(null), [over, setOver] = useState(false);
+  useLayoutEffect(() => {
+    const el = root.current!, m = () => setOver(el.clientWidth < 1200); m();
+    const ro = new ResizeObserver(m); ro.observe(el); return () => ro.disconnect();
+  }, []);
+  const side = detail && !phone && !over;
   return (
-    <div style={detail && !phone && w ? { gridTemplateColumns: `minmax(0,1fr) min(${w}px, max(320px, calc(100% - 560px)))` } : undefined} class={`min-h-0 h-full ${detail && !phone ? "md:grid md:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_400px] 2xl:grid-cols-[minmax(0,1fr)_460px]" : ""}`}>
-      <div data-split-main class="page-scroll min-w-0 min-h-0 h-full overflow-y-auto overflow-x-auto overscroll-contain px-3 md:px-5 2xl:px-6 py-3 md:py-4">
+    <div ref={root} style={side && w ? { gridTemplateColumns: `minmax(0,1fr) min(${w}px, max(320px, calc(100% - 560px)))` } : undefined} class={`relative min-h-0 h-full ${side ? "md:grid md:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[minmax(0,1fr)_460px]" : ""}`}>
+      <div data-split-main class="page-scroll relative min-w-0 min-h-0 h-full overflow-y-auto overflow-x-auto overscroll-contain px-3 md:px-5 2xl:px-6 py-3 md:py-4">
         <div class="flex flex-col gap-5">{children}</div>
       </div>
-      {detail && !phone && <div class="relative min-w-0 min-h-0 h-full">
-        <div onPointerDown={drag} onDblClick={() => { setW(0); try { localStorage.removeItem("emerald:inspW"); } catch {} }} title="Drag to resize · double-click to reset" class="absolute -left-1.5 top-0 bottom-0 w-3 z-10 cursor-col-resize group"><span class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-1 h-10 rounded-full bg-line group-hover:bg-c3 transition-colors" /></div>
+      {detail && !phone && over && <div class="absolute inset-0 z-10 bg-black/20 sheet-fade" onClick={close} aria-hidden="true" />}
+      {detail && !phone && <div ref={ref} class={over ? "absolute inset-y-0 right-0 z-20 w-[min(420px,88%)] shadow-2xl" : "relative min-w-0 min-h-0 h-full"}>
+        {!over && <div onPointerDown={drag} onDblClick={() => { setW(0); try { localStorage.removeItem("emerald:inspW"); } catch {} }} title="Drag to resize · double-click to reset" class="absolute -left-1.5 top-0 bottom-0 w-3 z-10 cursor-col-resize group"><span class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-1 h-10 rounded-full bg-line group-hover:bg-c3 transition-colors" /></div>}
         <aside aria-label="Inspector (⌘I to hide)" class="sheet-fade min-w-0 min-h-0 h-full overflow-y-auto overscroll-contain bg-c0 border-l border-line p-4">{detail}</aside></div>}
       {detail && phone && <Sheet full onClose={close}><div ref={ref} class="pt-1">{detail}</div></Sheet>}
     </div>
@@ -318,7 +326,7 @@ export function Split({ detail, children }: { detail: ComponentChildren | null; 
 export function DetailHead({ title, onClose }: { title: ComponentChildren; onClose: () => void }) {
   return (
     <div class="flex items-start gap-2 mb-3">
-      <h2 class="flex-1 text-[18px] font-semibold tracking-tight min-w-0 break-words leading-snug pt-0.5">{title}</h2>
+      <h2 class="flex-1 text-[16px] font-semibold tracking-tight min-w-0 break-words leading-snug pt-0.5">{title}</h2>
       <button data-close class="w-11 h-11 md:w-8 md:h-8 -mr-1.5 max-md:-mt-1.5 shrink-0 rounded-lg text-c2 hover:text-c4 hover:bg-c1 flex items-center justify-center cursor-pointer" onClick={onClose} aria-label="Close details"><Icon name="close" size={17} /></button>
     </div>
   );
@@ -393,7 +401,7 @@ export function Page({ title, sub, actions, tabs, toolbar, strip, detail, narrow
         class={phone
           ? `head-float absolute inset-x-0 top-0 z-20 flex flex-col gap-1.5 px-3 pt-1.5 pb-2 bg-canvas ${fold.under && !folded ? "head-edge" : ""}`
           : "relative z-20 shrink-0 flex flex-col gap-2.5 px-5 2xl:px-6 pt-1 pb-1 bg-canvas"}
-        style={phone ? { transform: folded ? "translate3d(0,-100%,0)" : "translate3d(0,0,0)" } : undefined}>
+        style={phone ? { transform: folded ? "translate3d(0,-100%,0)" : "none" /* any transform would trap the filter sheet inside the head */ } : undefined}>
         {head}
         {tabs && <SectionTabs tabs={tabs} />}
         {toolbar && !phone && <div class="flex flex-wrap items-center gap-2 min-w-0">{toolbar}</div>}
@@ -403,7 +411,7 @@ export function Page({ title, sub, actions, tabs, toolbar, strip, detail, narrow
         {detail !== undefined ? (
           <Split detail={detail}>{children}</Split>
         ) : (
-          <div class="page-scroll h-full overflow-y-auto overscroll-contain px-3 md:px-5 2xl:px-6 py-3 md:py-4">
+          <div class="page-scroll relative h-full overflow-y-auto overscroll-contain px-3 md:px-5 2xl:px-6 py-3 md:py-4">
             <div class={"flex flex-col gap-5" + nw}>
               {children}
             </div>
@@ -418,7 +426,7 @@ export function Page({ title, sub, actions, tabs, toolbar, strip, detail, narrow
 /** Phone-only sticky action bar at the foot of a page, directly above the dock: primary CTAs in thumb reach. */
 export function ActionDock({ children }: { children: ComponentChildren }) {
   return (
-    <div class="md:hidden shrink-0 border-t border-line bg-c0/90 backdrop-blur-md px-3 py-1.5 grid grid-flow-col auto-cols-[minmax(96px,1fr)] gap-2 overflow-x-auto hide-scroll [&_button]:h-11 [&_button]:!px-2 [&_button]:!text-[13px] [&_button]:leading-tight [&_button]:whitespace-normal [&_button]:justify-center [&_a]:min-h-12">
+    <div class="md:hidden shrink-0 border-t border-line bg-c0/90 backdrop-blur-md px-3 py-1.5 grid grid-flow-col auto-cols-[minmax(96px,1fr)] gap-2 overflow-x-auto hide-scroll [&_button]:h-11 [&_a]:!h-11 [&_button]:!px-2 [&_button]:!text-[14px] [&_button]:leading-tight [&_button]:whitespace-normal [&_button]:justify-center [&_a]:min-h-12">
       {children}
     </div>
   );
@@ -453,28 +461,28 @@ export function Fact({ label, value }: { label: string; value: ComponentChildren
   return (
     <div>
       <div class="t-meta">{label}</div>
-      <div class="text-[13px] font-semibold mt-0.5 num">{value}</div>
+      <div class="text-[14px] font-semibold mt-0.5 num">{value}</div>
     </div>
   );
 }
 
 export function Field({ label, children }: { label: string; children: ComponentChildren }) {
   return (
-    <label class="flex flex-col gap-1 text-[13px] min-w-0">
-      <span class="text-[12.5px] font-medium text-c3">{label}</span>
+    <label class="flex flex-col gap-1 text-[14px] min-w-0">
+      <span class="block text-[12px] font-medium text-c3 first-letter:uppercase">{label}</span>
       {children}
     </label>
   );
 }
 
-export const inputCls = "h-9 px-3 rounded-[10px] border border-line bg-c0 text-c4 text-[13.5px] placeholder:text-c2 w-full hover:border-c2 focus:border-acc focus:ring-3 focus:ring-acc/20 outline-none";
+export const inputCls = "h-9 px-3 rounded-[10px] border border-line bg-c0 text-c4 text-[14px] placeholder:text-c2 w-full hover:border-c2 focus:border-acc focus:ring-3 focus:ring-acc/20 outline-none";
 
 /** Split-row key/value: label left, value right on one baseline. */
 export function KV({ label, value, strong }: { label: ComponentChildren; value: ComponentChildren; strong?: boolean }) {
   return (
     <div class="flex items-baseline justify-between gap-3 py-1.5 border-t border-line first:border-0 min-w-0">
-      <span class="text-[13px] text-c3 min-w-0 truncate">{label}</span>
-      <span class={`num text-[13px] whitespace-nowrap ${strong ? "font-bold" : "font-medium"}`}>{value}</span>
+      <span class="text-[14px] text-c3 min-w-0 truncate">{label}</span>
+      <span class={`num text-[14px] whitespace-nowrap ${strong ? "font-bold" : "font-medium"}`}>{value}</span>
     </div>
   );
 }
@@ -502,7 +510,7 @@ export function Disclosure({ title, meta, open, children, class: c }: { title: C
     <details open={open} class={`rounded-[var(--radius-card)] bg-c0 border border-line min-w-0 ${c ?? ""}`}>
       <summary class="flex items-center gap-2 h-11 px-4 select-none">
         <span class="chev text-c2 inline-flex"><Icon name="right" size={12} /></span>
-        <span class="text-[13px] font-semibold min-w-0 truncate">{title}</span>
+        <span class="text-[14px] font-semibold min-w-0 truncate">{title}</span>
         {meta && <span class="ml-auto t-meta num whitespace-nowrap">{meta}</span>}
       </summary>
       <div class="px-4 pb-4">{children}</div>
@@ -516,7 +524,7 @@ export function Meter({ value, label }: { value: number; label?: ComponentChildr
   return (
     <span class="inline-flex items-center gap-2 min-w-0 w-full">
       <span class="flex-1 h-1 rounded-full bg-c1 overflow-hidden min-w-[40px]"><span class={`block h-full rounded-full ${v < 20 ? "bg-warn" : "bg-acc"}`} style={{ width: `${v}%` }} /></span>
-      {label !== undefined && <span class="num text-[11px] text-c3 whitespace-nowrap">{label}</span>}
+      {label !== undefined && <span class="num text-[12px] text-c3 whitespace-nowrap">{label}</span>}
     </span>
   );
 }

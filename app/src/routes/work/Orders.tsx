@@ -28,7 +28,7 @@ export default function Orders() {
       detail={creating ? <NewOrder onDone={(o) => { setCreating(false); if (o) setOpen(o); }} /> : cur && <OrderDetail order={cur} onClose={() => setOpen(null)} onOpen={setOpen} />}
       toolbar={<>
         <TypeChips value={f} onChange={setF} />
-        {(lateN > 0 || late) && <button type="button" aria-pressed={late} onClick={() => setLate(!late)} class={`h-9 px-3 rounded-[10px] border text-[13px] font-semibold cursor-pointer ${late ? "bg-red-bg text-red border-transparent" : "bg-c0 text-c3 border-line hover:border-c2"}`}>Late <span class="num">{lateN}</span></button>}
+        {(lateN > 0 || late) && <button type="button" aria-pressed={late} onClick={() => setLate(!late)} class={`h-9 px-3 rounded-[10px] border text-[14px] font-semibold cursor-pointer ${late ? "bg-red-bg text-red border-transparent" : "bg-c0 text-c3 border-line hover:border-c2"}`}>Late <span class="num">{lateN}</span></button>}
         <input type="search" aria-label="Filter orders" placeholder="Filter" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} class={`${inputCls} md:!w-44`} />
         <span class="md:ml-auto"><Pick title="View" value={view} on={setView} items={["board", "list"]} /></span>
       </>}>
@@ -65,8 +65,8 @@ function Board({ list, onOpen, openId }: { list: Order[]; onOpen: (o: Order) => 
   </>;
   if (phone) return (
     <>
-      <div role="tablist" aria-label="Stage" class="-mx-3 px-3 flex gap-1.5 overflow-x-auto hide-scroll [&>*]:shrink-0">
-        {STAGES.map((s) => { const on = s.key === stage; return <button key={s.key} role="tab" aria-selected={on} onClick={() => setStage(s.key)} class={`h-10 px-3 rounded-[10px] border inline-flex items-center gap-1.5 text-[14px] whitespace-nowrap cursor-pointer ${on ? "bg-acc text-on-acc border-transparent font-semibold" : "bg-c0 border-line text-c3 font-medium"}`}>{s.label}<span class="num">{at(s.key).length}</span></button>; })}
+      <div role="tablist" aria-label="Stage" class="grid grid-cols-3 gap-1.5">
+        {live.map((s) => { const on = s.key === stage; return <button key={s.key} role="tab" aria-selected={on} onClick={() => setStage(s.key)} class={`h-11 px-2.5 min-w-0 rounded-[10px] border flex items-center justify-between gap-1 text-[14px] whitespace-nowrap cursor-pointer ${on ? "bg-acc text-on-acc border-transparent font-semibold" : "bg-c0 border-line text-c3 font-medium"}`}>{s.label.split(" &")[0]}<span class="num">{at(s.key).length}</span></button>; })}
       </div>
       <div class="flex flex-col gap-2.5">{cards(stage)}{!at(stage).length && !runs(stage).length && <Empty title={`Nothing in ${STAGE_LABEL[stage].toLowerCase()}`} />}</div>
     </>
@@ -77,14 +77,15 @@ function Board({ list, onOpen, openId }: { list: Order[]; onOpen: (o: Order) => 
   });
   const hot = (k: Stage) => (over === k && drag?.stage !== k ? "bg-acc-bg outline-2 outline-dashed -outline-offset-2 outline-acc" : "bg-[color-mix(in_oklab,var(--c-2)_7%,transparent)]");
   return (
-    <div class="overflow-x-auto -mx-5 px-5 2xl:-mx-6 2xl:px-6 pb-2">
-      <div class="flex gap-2.5 items-stretch min-h-[calc(100dvh-250px)]">
+    <div class="@container">
+      {/* room for every stage side by side, else two rows of three: nothing scrolls off the edge */}
+      <div class="grid gap-2.5 grid-cols-3 @min-[1080px]:grid-cols-[repeat(6,minmax(0,1fr))_44px] @min-[1080px]:min-h-[calc(100dvh-250px)]">
         {live.map((s) => { const c = at(s.key), v = c.filter((o) => o.type !== "inhouse").reduce((t, o) => t + orderTotal(o), 0); return (
-          <section key={s.key} aria-label={`${s.label}, ${c.length} orders`} {...drop(s.key)} class={`flex-1 min-w-[174px] rounded-[var(--radius-card)] p-2 ${hot(s.key)}`}>
-            <a href={STAGE_HREF[s.key]} title={`Open ${s.label}`} class="flex items-baseline gap-2 px-1.5 pt-1 pb-2 hover:text-acc"><span class="text-[14px] font-semibold whitespace-nowrap">{s.label.split(" &")[0]}</span><span class="num text-[13px] text-c2">{c.length + runs(s.key).length}</span>{showV && v > 0 && <span class="ml-auto num t-meta">{inr(v)}</span>}</a>
+          <section key={s.key} aria-label={`${s.label}, ${c.length} orders`} {...drop(s.key)} class={`min-w-0 min-h-[220px] rounded-[var(--radius-card)] p-2 ${hot(s.key)}`}>
+            <a href={STAGE_HREF[s.key]} title={`Open ${s.label}`} class="flex items-baseline gap-2 px-1.5 pt-1 pb-2 hover:text-acc"><span class="text-[14px] font-semibold whitespace-nowrap">{s.label.split(" &")[0]}</span><span class="num text-[14px] text-c2">{c.length + runs(s.key).length}</span>{showV && v > 0 && <span class="ml-auto num t-meta">{inr(v)}</span>}</a>
             <div class="flex flex-col gap-2">{cards(s.key)}</div>
           </section>); })}
-        <a href="/work/archive" aria-label={`Archive, ${at("archived").length} orders`} {...drop("archived")} class={`shrink-0 w-11 rounded-[var(--radius-card)] py-3 flex flex-col items-center gap-3 text-c2 hover:text-c4 ${hot("archived")}`}><Icon name="archive" size={18} /><span class="num text-[13px]">{at("archived").length}</span><span class="text-[13px] font-medium [writing-mode:vertical-rl]">Archive</span></a>
+        <a href="/work/archive" aria-label={`Archive, ${at("archived").length} orders`} {...drop("archived")} class={`rounded-[var(--radius-card)] p-3 flex items-center justify-center gap-3 @max-[1080px]:col-span-3 @max-[1080px]:flex-row-reverse @min-[1080px]:flex-col @min-[1080px]:justify-start @min-[1080px]:px-0 text-c2 hover:text-c4 ${hot("archived")}`}><Icon name="archive" size={18} /><span class="num text-[14px]">{at("archived").length}</span><span class="text-[14px] font-medium @min-[1080px]:[writing-mode:vertical-rl]">Archive</span></a>
       </div>
     </div>
   );
@@ -98,12 +99,12 @@ function BoardCard({ o, on, onOpen, dragging, onDrag, onEnd }: { o: Order; on: b
       <button onClick={onOpen} aria-label={`Open ${o.no}, ${o.customer}`} class="absolute inset-0 !min-h-0 rounded-xl cursor-[inherit] active:!scale-100" />
       <div class="flex items-start gap-2.5 pointer-events-none">
         {i?.thumb && <img src={i.thumb} alt="" draggable={false} class="w-10 h-10 rounded-lg object-cover shrink-0" />}
-        <div class="min-w-0 flex-1"><div class="text-[14px] font-semibold leading-snug">{o.customer || TYPE_LABEL[o.type]}</div><div class="text-[13px] text-c3 leading-snug">{i?.name}{o.items.length > 1 && <span class="text-c2"> +{o.items.length - 1}</span>}</div></div>
+        <div class="min-w-0 flex-1"><div class="text-[14px] font-semibold leading-snug">{o.customer || TYPE_LABEL[o.type]}</div><div class="text-[14px] text-c3 leading-snug">{i?.name}{o.items.length > 1 && <span class="text-c2"> +{o.items.length - 1}</span>}</div></div>
       </div>
       {p && p.qty > 0 && <div class="mt-2.5 flex items-center gap-2"><div class="flex-1"><Progress value={(p.printed / p.qty) * 100} /></div><span class="num t-meta">{p.printed}/{p.qty}</span></div>}
-      {o.blocked && <div class="mt-2 flex gap-1.5 text-[13px] leading-snug text-late"><span class="pt-px"><Icon name="alert" size={14} /></span>{o.blocked}</div>}
+      {o.blocked && <div class="mt-2 flex gap-1.5 text-[14px] leading-snug text-late"><span class="pt-px"><Icon name="alert" size={14} /></span>{o.blocked}</div>}
       <div class="mt-2 flex items-center gap-2 min-h-8">
-        <span class={`num text-[12.5px] ${late ? "text-late" : "text-c2"}`}>{o.due ? `${shortDate(o.due)}${late ? ", late" : ""}` : TYPE_LABEL[o.type]}</span>
+        <span class={`num text-[12px] ${late ? "text-late" : "text-c2"}`}>{o.due ? `${shortDate(o.due)}${late ? ", late" : ""}` : TYPE_LABEL[o.type]}</span>
         {next && <button onClick={() => moveWithUndo(o, next)} title={`Move to ${STAGE_LABEL[next]}`} aria-label={`Move ${o.no} to ${STAGE_LABEL[next]}`} class="relative ml-auto -mr-1 -mb-1 w-8 h-8 max-md:w-11 max-md:h-11 rounded-lg grid place-items-center text-c2 hover:bg-acc hover:text-on-acc cursor-pointer"><Icon name="arrow" size={16} /></button>}
       </div>
     </article>
@@ -112,7 +113,7 @@ function BoardCard({ o, on, onOpen, dragging, onDrag, onEnd }: { o: Order; on: b
 
 function BatchCard({ b, onOpen }: { b: import("../../data").Batch; onOpen: () => void }) {
   return (
-    <button onClick={onOpen} class="w-full text-left rounded-xl px-3 py-2.5 cursor-pointer border border-dashed border-c2 text-[13px] hover:bg-c0">
+    <button onClick={onOpen} class="w-full text-left rounded-xl px-3 py-2.5 cursor-pointer border border-dashed border-c2 text-[14px] hover:bg-c0">
       <span class="flex justify-between gap-2"><span class="font-medium">{b.name}</span><span class="num t-meta shrink-0">{b.done}/{b.units}</span></span>
       <span class="t-meta">Batch for {b.customer}</span>
     </button>
@@ -137,7 +138,7 @@ function NewOrder({ onDone }: { onDone: (o: Order | null) => void }) {
       <DetailHead title="New order" onClose={() => onDone(null)} />
       <div class="grid grid-cols-3 gap-2 mb-2">
         {(["inhouse", "client", "bulk"] as OrderType[]).map((k) => (
-          <button key={k} onClick={() => setT(k)} class={`h-10 rounded-[10px] text-[13.5px] font-medium cursor-pointer ${t === k ? "bg-acc text-on-acc" : "bg-c1"}`}>{TYPE_LABEL[k]}</button>
+          <button key={k} onClick={() => setT(k)} class={`h-10 rounded-[10px] text-[14px] font-medium cursor-pointer ${t === k ? "bg-acc text-on-acc" : "bg-c1"}`}>{TYPE_LABEL[k]}</button>
         ))}
       </div>
       <div class="grid grid-cols-2 gap-2.5">
@@ -151,7 +152,7 @@ function NewOrder({ onDone }: { onDone: (o: Order | null) => void }) {
         {t !== "inhouse" && <Field label="Came via"><select class={inputCls} value={d.medium} onChange={(e) => setD({ ...d, medium: (e.target as HTMLSelectElement).value })}>{sortAbc(["Instagram", "WhatsApp", "Website", "Referral", "Word of mouth", "Exhibition", "Phone", "Email"]).map((m) => <option key={m}>{m}</option>)}</select></Field>}
         {t !== "inhouse" && <Field label="Due"><input type="date" {...f("due")} /></Field>}
       </div>
-      {err && <p class="mt-2 text-sm text-warn" role="alert">{err}</p>}
+      {err && <p class="mt-2 text-[14px] text-warn" role="alert">{err}</p>}
       <Button class="mt-3" onClick={() => {
         const miss = [t !== "inhouse" && !d.customer.trim() && "customer", !d.item.trim() && "item", !(d.qty > 0) && "quantity", t !== "inhouse" && !(d.price > 0) && "unit price"].filter(Boolean);
         if (miss.length) { setErr(`Fill in: ${miss.join(", ")}.`); return; }

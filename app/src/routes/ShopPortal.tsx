@@ -40,7 +40,7 @@ export default function ShopPortal() {
       {tab === "visits" && (s.visits.length ? s.visits.map((v) => { const a = said(v.id); return (
         <details key={v.id} class="listbox p-3">
           <summary class="flex gap-2 cursor-pointer"><b class="flex-1">{shortDate(v.d)}</b><span class="num">{inr(soldValue(v))}</span></summary>
-          {v.rows.map((r) => <div key={r.p} class="py-2 border-t border-line text-[13px]"><b>{prod(r.p)?.name}</b> <span class="t-meta">{inr(r.mrp)}</span>
+          {v.rows.map((r) => <div key={r.p} class="py-2 border-t border-line text-[14px]"><b>{prod(r.p)?.name}</b> <span class="t-meta">{inr(r.mrp)}</span>
             <div class="t-meta num">Was {r.was} · left {r.left} · sold {soldOf(r)}{r.dmg ? ` · damaged ${r.dmg}` : ""}{r.back ? ` · taken back ${r.back}` : ""}{r.add ? ` · new ${r.add}` : ""}</div></div>)}
           <KV label="Sold value" value={inr(soldValue(v))} /><KV label="New stock value" value={inr(addValue(v))} />
           {a && <p class="t-meta mt-1">You said: {a.ev === "ok" ? "count is OK" : `problem — ${a.note ?? ""}`} ({a.at})</p>}

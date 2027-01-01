@@ -1,10 +1,10 @@
 import { vOrders } from "../data";
 import type { ComponentChildren } from "preact";
 import { signal } from "@preact/signals";
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { lazy, useLocation } from "../router";
 import { syncState } from "../data/sync";
-import { NAV, NAV_GROUPS, NAV_TOOLS, type NavItem } from "../nav";
+import { NAV, NAV_GROUPS, OTHERS, SETTINGS, type NavItem } from "../nav";
 import { AskHost, Icon } from "../ui";
 import { ToastHost } from "../ui/toast";
 import { segmentOf } from "../data/inventory";
@@ -34,9 +34,11 @@ const toggleNav = () => {
 
 addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k" && !isExternal()) { e.preventDefault(); finding.value = !finding.value; } });
 
-/** The production segments share the /work prefix and have their own rows; every other /work page belongs to Orders. */
-const SEG_HREFS = ["/work", "/work/b2b", "/work/inhouse", "/work/warehouse"];
-const navOn = (path: string, href: string) => (href === "/work" ? path === href : href === "/work/orders" ? isActive(path, "/work") && ![...SEG_HREFS, "/work/invoice"].includes(path) : isActive(path, href));
+/** Pages with a row of their own; every other /work page belongs to Orders. */
+const OWN = [...NAV_GROUPS, ...OTHERS].flatMap((g) => g.items.map((n) => n.href)).filter((h) => h !== "/work/orders");
+const inOthers = (path: string) => OTHERS.some((g) => g.items.some((n) => isActive(path, n.href)));
+/** The most specific row wins: /workshop/audit lights "Stock audit", not "Store". */
+const navOn = (path: string, href: string) => (href === "/work/orders" ? isActive(path, "/work") && !OWN.includes(path) : href === "/work" ? path === href : isActive(path, href) && !OWN.some((h) => h.length > href.length && isActive(path, h)));
 
 const urgentCount = () => Object.values(attention(vOrders(), spoolsSig.value, packSig.value, batchesSig.value)).flat().filter((a) => a.t === "danger").length;
 function navCount(href: string) {
@@ -48,36 +50,46 @@ const Logo = ({ size }: { size: number }) => <img src={logo} alt="" width={size}
 
 function Sidebar() {
   const { path } = useLocation();
-  const c = collapsed.value;
+  const c = collapsed.value, others = path === "/more" || inOthers(path);
+  const nav = useRef<HTMLElement>(null);
+  useEffect(() => { nav.current?.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest" }); }, [path, c]);
   if (isExternal()) return null;
-  const groups = NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter((n) => can(moduleOf(n.href)) && !(c && n.sub)) })).filter((g) => g.items.length);
+  const mine = (gs: typeof NAV_GROUPS) => gs.map((g) => ({ ...g, items: g.items.filter((n) => can(moduleOf(n.href)) && !(c && n.sub)) })).filter((g) => g.items.length);
+  const look = (on: boolean) => (on ? "bg-rail-on text-rail-fg font-semibold" : "text-rail-fg/90 font-medium hover:bg-rail-on/50 hover:text-rail-fg");
+  /* collapsed: icon with its name below; open: icon and name on one line */
+  const row = c ? "flex-col justify-center gap-1 h-[52px] [@media(max-height:840px)]:h-[46px] [@media(max-height:840px)]:gap-0.5 text-[12px] leading-none text-center" : "gap-3 h-10 [@media(max-height:840px)]:h-[34px] px-3 text-[14px]";
+  const ico = (name: string, on: boolean) => <span class={`shrink-0 ${on ? "" : "text-rail-dim"}`}><Icon name={name} size={19} /></span>;
   const item = (n: NavItem) => {
-    const on = c && n.href === "/work/orders" ? isActive(path, "/work") && path !== "/work/invoice" : navOn(path, n.href), k = navCount(n.href);
+    const on = c && n.href === "/work/orders" ? navOn(path, n.href) || NAV_GROUPS[1].items.some((s) => s.sub && s.href === path) : navOn(path, n.href), k = navCount(n.href);
     return (
-      <a key={n.href} href={n.href} aria-current={on ? "page" : undefined} title={c ? n.label : undefined} aria-label={c ? n.label : undefined}
-        class={`relative flex items-center rounded-[10px] ${c ? "justify-center h-11" : n.sub ? "h-9 ml-[21px] pl-4 pr-2.5 text-[14px]" : "gap-3 h-10 px-3 text-[14.5px]"} ${on ? "bg-rail-on text-rail-fg font-semibold" : `${n.sub ? "text-rail-dim" : "text-rail-fg/90"} font-medium hover:bg-rail-on/50 hover:text-rail-fg`}`}>
-        {n.sub ? <span aria-hidden="true" class="absolute -left-px inset-y-0 w-px bg-rail-line" /> : <span class={`shrink-0 ${on ? "" : "text-rail-dim"}`}><Icon name={n.icon} size={19} /></span>}
-        {!c && <span class="flex-1 min-w-0">{n.label}</span>}
-        {k > 0 && (c ? <span class="absolute top-1 right-1.5 min-w-4 h-4 px-1 rounded-full bg-rail-fg text-rail text-[10px] leading-4 text-center num">{k}</span> : <span class="num text-[13px] font-medium text-rail-dim">{k}</span>)}
+      <a key={n.href} href={n.href} aria-current={on ? "page" : undefined}
+        class={`relative flex items-center rounded-[10px] ${n.sub ? "h-9 [@media(max-height:840px)]:h-[30px] ml-[21px] pl-4 pr-2.5 text-[14px]" : row} ${look(on)} ${n.sub && !on ? "!text-rail-dim" : ""}`}>
+        {n.sub ? <span aria-hidden="true" class="absolute -left-px inset-y-0 w-px bg-rail-line" /> : ico(n.icon, on)}
+        <span class={c ? "whitespace-nowrap" : "flex-1 min-w-0"}>{n.label}</span>
+        {k > 0 && <span class={`num text-[12px] ${c ? "absolute top-1 left-1/2 ml-3 min-w-[18px] h-[18px] px-1 rounded-full bg-rail-fg text-rail leading-[18px] text-center" : "font-medium text-rail-dim"}`}>{k}</span>}
       </a>
     );
   };
-  const tool = "h-9 flex-1 rounded-[10px] inline-flex items-center justify-center cursor-pointer text-rail-dim hover:bg-rail-on/50 hover:text-rail-fg";
+  const tool = `rounded-[10px] inline-flex flex-col items-center justify-center gap-1 cursor-pointer text-[12px] leading-none font-medium text-rail-dim hover:bg-rail-on/50 hover:text-rail-fg ${c ? "h-11" : "h-12 flex-1"}`;
+  const dark = theme.value === "dark", setOn = isActive(path, SETTINGS.href);
   return (
-    <aside aria-label="Main navigation" class={`hidden md:flex flex-col shrink-0 min-h-0 bg-rail text-rail-fg pl-[env(safe-area-inset-left)] pt-[env(safe-area-inset-top)] ${c ? "w-[68px]" : "w-[224px]"}`}>
-      <a href="/" aria-label="Emerald home" class={`h-[60px] shrink-0 flex items-center gap-2 ${c ? "justify-center" : "px-4"}`}><Logo size={34} />{!c && <span class="text-[19px] font-semibold tracking-tight">Emerald</span>}</a>
-      <nav class="flex-1 min-h-0 overflow-y-auto overscroll-contain hide-scroll flex flex-col gap-3 px-2.5 pb-3">
-        {groups.map((g, gi) => (
+    <aside aria-label="Main navigation" class={`hidden md:flex flex-col shrink-0 min-h-0 bg-rail text-rail-fg pl-[env(safe-area-inset-left)] pt-[env(safe-area-inset-top)] ${c ? "w-[88px]" : "w-[232px]"}`}>
+      <a href="/" aria-label="Emerald home" class={`h-14 shrink-0 flex items-center gap-2 ${c ? "justify-center" : "px-4"}`}><Logo size={34} />{!c && <span class="text-[20px] font-semibold tracking-tight">Emerald</span>}</a>
+      <nav ref={nav} class={`rail-scroll flex-1 min-h-0 overflow-y-auto overscroll-contain hide-scroll flex flex-col pb-2 ${c ? "gap-1.5 px-1.5" : "gap-2.5 [@media(max-height:840px)]:gap-1.5 px-2.5"}`}>
+        {mine(NAV_GROUPS).map((g, gi) => (
           <div key={g.label || gi} class="flex flex-col gap-px">
-            {g.label && (c ? <div class="h-px mx-2 mb-2 bg-rail-line" /> : <div class="px-3 pb-1 text-[12.5px] text-rail-dim">{g.label}</div>)}
+            {g.label && (c ? <div class="h-px mx-3 mb-1.5 bg-rail-line" /> : <div class="px-3 pb-1 [@media(max-height:840px)]:pb-0 text-[12px] text-rail-dim">{g.label}</div>)}
             {g.items.map(item)}
           </div>
         ))}
       </nav>
-      <div class={`shrink-0 flex gap-0.5 p-2.5 border-t border-rail-line ${c ? "flex-col" : ""}`}>
-        {NAV_TOOLS.filter((n) => can(moduleOf(n.href))).map((n) => <a key={n.href} href={n.href} title={n.label} aria-label={n.label} aria-current={isActive(path, n.href) ? "page" : undefined} class={`${tool} ${c ? "!flex-none" : ""} ${isActive(path, n.href) ? "!bg-rail-on !text-rail-fg" : ""}`}><Icon name={n.icon} size={18} /></a>)}
-        <button onClick={toggleTheme} title={theme.value === "dark" ? "Light theme" : "Dark theme"} aria-label="Toggle theme" class={`${tool} ${c ? "!flex-none" : ""}`}><Icon name={theme.value === "dark" ? "sun" : "moon"} size={18} /></button>
-        <button onClick={toggleNav} title={c ? "Expand sidebar" : "Collapse sidebar"} aria-label={c ? "Expand navigation" : "Collapse navigation"} aria-expanded={!c} class={`${tool} ${c ? "!flex-none" : ""}`}><Icon name="panel" size={18} /></button>
+      <div class={`shrink-0 pb-1.5 ${c ? "px-1.5" : "px-2.5"}`}>
+        <a href="/more" aria-current={others ? "page" : undefined} class={`flex items-center rounded-[10px] ${row} ${look(others)}`}>{ico("grid", others)}<span>Others</span></a>
+      </div>
+      <div class={`shrink-0 flex gap-0.5 p-1.5 border-t border-rail-line ${c ? "flex-col" : ""}`}>
+        <a href={SETTINGS.href} aria-current={setOn ? "page" : undefined} class={`${tool} ${setOn ? "!bg-rail-on !text-rail-fg" : ""}`}><Icon name={SETTINGS.icon} size={18} />{SETTINGS.label}</a>
+        <button onClick={toggleTheme} aria-label="Toggle theme" class={tool}><Icon name={dark ? "sun" : "moon"} size={18} />{dark ? "Light" : "Dark"}</button>
+        <button onClick={toggleNav} aria-label={c ? "Expand navigation" : "Collapse navigation"} aria-expanded={!c} class={tool}><Icon name="panel" size={18} />{c ? "Expand" : "Collapse"}</button>
       </div>
     </aside>
   );
@@ -89,7 +101,7 @@ function Bell() {
   return (
     <a href="/alerts" aria-label={`Attention (${n} urgent)`} title="Attention" class="w-11 h-11 md:w-9 md:h-9 rounded-[10px] hover:bg-c0 flex items-center justify-center relative shrink-0">
       <Icon name="bell" size={19} />
-      {n > 0 && <span class="absolute top-1 right-1 md:top-0 md:right-0 min-w-4 h-4 px-1 rounded-full bg-late text-c0 text-[10px] leading-4 text-center num">{n}</span>}
+      {n > 0 && <span class="absolute top-1 right-1 md:top-0 md:right-0 min-w-4 h-4 px-1 rounded-full bg-late text-c0 text-[12px] leading-4 text-center num">{n}</span>}
     </a>
   );
 }
@@ -108,7 +120,7 @@ function TopBar() {
     <header class="shrink-0 bg-canvas relative z-30 pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] max-md:pl-[env(safe-area-inset-left)]">
       <div class="h-14 flex items-center gap-1 md:gap-2 px-2 md:px-5 2xl:px-6">
         <a href="/" aria-label="Emerald home" class={`${ext ? "" : "md:hidden"} w-11 h-11 flex items-center justify-center shrink-0`}><Logo size={32} /></a>
-        {ext ? <span class="flex-1 text-[17px] font-semibold">Emerald</span> : (
+        {ext ? <span class="flex-1 text-[16px] font-semibold">Emerald</span> : (
           <button onClick={() => (finding.value = true)} aria-label="Search" aria-keyshortcuts="Meta+K Control+K" class="flex-1 md:max-w-[420px] min-w-0 h-10 md:h-9 px-3 rounded-[10px] bg-c0 border border-line hover:border-c2 flex items-center gap-2 text-c2 text-[14px] text-left cursor-pointer">
             <Icon name="search" size={16} /><span class="flex-1 min-w-0 whitespace-nowrap overflow-hidden">Search<span class="max-md:hidden"> or jump to</span></span><kbd class="hidden lg:inline font-sans text-[12px]">⌘K</kbd>
           </button>)}
@@ -117,7 +129,7 @@ function TopBar() {
           {!ext && <NewMenu path={path} />}
           {!ext && <Bell />}
           <a href="/settings" aria-label={`Settings — ${me.value?.name}`} title={me.value?.name} class="hidden md:flex w-9 h-9 items-center justify-center shrink-0">
-            <span class="w-8 h-8 rounded-full bg-rail text-rail-fg flex items-center justify-center text-[13px] font-semibold">{me.value?.name[0]}</span>
+            <span class="w-8 h-8 rounded-full bg-rail text-rail-fg flex items-center justify-center text-[14px] font-semibold">{me.value?.name[0]}</span>
           </a>
         </div>
       </div>
@@ -129,7 +141,7 @@ function NewMenu({ path }: { path: string }) {
   const items = newFor(path);
   const [on, setOn] = useState(false);
   useEffect(() => { if (!on) return; const f = () => setOn(false); addEventListener("click", f); return () => removeEventListener("click", f); }, [on]);
-  const cls = `h-10 md:h-9 max-md:w-10 md:px-3.5 rounded-[10px] border ${path === "/" ? "bg-acc text-on-acc border-transparent hover:brightness-110" : "bg-c0 border-line hover:border-c2"} inline-flex items-center justify-center gap-1.5 text-[13.5px] font-semibold cursor-pointer`;
+  const cls = `h-10 md:h-9 max-md:w-10 md:px-3.5 rounded-[10px] border ${path === "/" ? "bg-acc text-on-acc border-transparent hover:brightness-110" : "bg-c0 border-line hover:border-c2"} inline-flex items-center justify-center gap-1.5 text-[14px] font-semibold cursor-pointer`;
   const word = (t: string) => <span class="max-md:sr-only">{t}</span>;
   if (items.length === 1) return <button class={cls} onClick={() => runNew(items[0])}><Icon name="plus" size={16} />{word(`New ${items[0].label.toLowerCase()}`)}</button>;
   return (
@@ -154,7 +166,7 @@ function Dock() {
   const items = isExternal()
     ? [{ href: "/mauny/gst", label: "GST desk", icon: "money" }, { href: "/settings", label: "Settings", icon: "settings" }]
     : [...["/", "/work/orders", "/workshop", "/mauny"].map((h) => NAV.find((n) => n.href === h)!), { href: "/more", label: "More", icon: "grid" }].filter((n) => n.href === "/more" || can(moduleOf(n.href)));
-  const on5 = (h: string) => isActive(path, h === "/work/orders" ? "/work" : h);
+  const on5 = (h: string) => (h === "/work/orders" ? navOn(path, h) || NAV_GROUPS[1].items.some((n) => n.href === path) : navOn(path, h));
   const moreOn = !items.filter((n) => n.href !== "/more").some((n) => on5(n.href));
   return (
     <nav class="md:hidden relative z-30 isolate shrink-0 bg-c0 border-t border-line [transform:translateZ(0)] flex px-[max(4px,env(safe-area-inset-left))] pb-[env(safe-area-inset-bottom)]" aria-label="Main">
@@ -162,7 +174,7 @@ function Dock() {
         const on = n.href === "/more" ? moreOn : on5(n.href);
         return (
           <a key={n.href} href={n.href} aria-current={on ? "page" : undefined}
-            class={`flex-1 relative flex flex-col items-center justify-center h-[58px] gap-0.5 text-[11px] min-w-0 ${on ? "text-c4 font-semibold" : "text-c2 font-medium"}`}>
+            class={`flex-1 relative flex flex-col items-center justify-center h-[58px] gap-0.5 text-[12px] min-w-0 ${on ? "text-c4 font-semibold" : "text-c2 font-medium"}`}>
             <span class={`relative inline-flex items-center justify-center h-7 w-14 rounded-full ${on ? "bg-acc-bg text-acc" : ""}`}><Icon name={n.icon} size={21} />
             </span>
             <span>{n.label}</span>

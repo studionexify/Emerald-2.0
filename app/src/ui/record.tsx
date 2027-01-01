@@ -26,8 +26,8 @@ export function Facts({ items }: { items: [string, ComponentChildren][] }) {
     <dl class="grid grid-cols-2 gap-x-4 gap-y-3">
       {items.map(([l, v]) => (
         <div key={l} class="min-w-0">
-          <dt class="text-[11px] font-medium text-c3">{l}</dt>
-          <dd class="text-sm font-semibold mt-0.5 break-words">{v === "" || v === undefined || v === null ? <span class="text-c2 font-normal">—</span> : v}</dd>
+          <dt class="text-[12px] font-medium text-c3">{l}</dt>
+          <dd class="text-[14px] font-semibold mt-0.5 break-words">{v === "" || v === undefined || v === null ? <span class="text-c2 font-normal">—</span> : v}</dd>
         </div>
       ))}
     </dl>
@@ -37,7 +37,7 @@ export function Facts({ items }: { items: [string, ComponentChildren][] }) {
 /** Pane sub-heading. */
 export const PaneSection = ({ title, children }: { title: string; children: ComponentChildren }) => (
   <section class="flex flex-col gap-2 pt-4 mt-4 border-t border-line">
-    <h3 class="text-[11px] font-extrabold">{title}</h3>
+    <h3 class="text-[12px] font-extrabold">{title}</h3>
     {children}
   </section>
 );
@@ -48,7 +48,7 @@ function DotSelect({ value, opts, dot, on }: { value: string; opts: string[]; do
   return <div class="relative" onBlur={(e) => { if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node)) setOpen(false); }}>
     <button type="button" class={`${inputCls} flex items-center gap-2 text-left`} onClick={() => setOpen(!open)}>{value && D(value)}<span class="flex-1 truncate">{value || "—"}</span><span aria-hidden="true">▾</span></button>
     {open && <div class="absolute z-30 left-0 right-0 mt-1 max-h-72 overflow-y-auto rounded-xl border border-line bg-c0 shadow-lg p-1 flex flex-col">
-      {opts.map((o) => <button type="button" key={o} class={`flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-[13px] text-left hover:bg-c1 ${o === value ? "bg-c1 font-semibold" : ""}`} onClick={() => { on(o); setOpen(false); }}>{D(o)}{o || "—"}</button>)}
+      {opts.map((o) => <button type="button" key={o} class={`flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-[14px] text-left hover:bg-c1 ${o === value ? "bg-c1 font-semibold" : ""}`} onClick={() => { on(o); setOpen(false); }}>{D(o)}{o || "—"}</button>)}
     </div>}
   </div>;
 }
@@ -161,7 +161,7 @@ export function useRecord<T extends { id: string; active?: boolean }>(c: Cfg<T>)
     detail = (
       <div>
         <DetailHead title={c.title(cur)} onClose={close} />
-        {retired && <p class="text-xs font-semibold bg-c1 rounded-lg px-3 py-2 mb-3">Retired — off every picker. Old records keep the name.</p>}
+        {retired && <p class="text-[12px] font-semibold bg-c1 rounded-lg px-3 py-2 mb-3">Retired — off every picker. Old records keep the name.</p>}
         <div class="mb-4 flex flex-wrap items-center gap-2">
           <Button icon="edit" onClick={() => setDraft({ ...cur })}>Edit</Button>
           {c.actions?.(cur, p)}

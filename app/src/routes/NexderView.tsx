@@ -32,12 +32,12 @@ export function ViewPanel({ d, writable, inline, hidden, onClose, onEdit, onShar
         </div>
   );
   const details = (
-        <div class={`min-w-0 flex flex-col gap-3 text-[13px] ${inline ? "" : "md:min-h-0 md:overflow-y-auto overscroll-contain"}`}>
-          <div class="flex items-end gap-3 flex-wrap shrink-0"><div><div class="t-meta">Number</div><div class="num text-[22px] font-semibold leading-none mt-0.5">{d.no}</div></div>
+        <div class={`min-w-0 flex flex-col gap-3 text-[14px] ${inline ? "" : "md:min-h-0 md:overflow-y-auto overscroll-contain"}`}>
+          <div class="flex items-end gap-3 flex-wrap shrink-0"><div><div class="t-meta">Number</div><div class="num text-[20px] font-semibold leading-none mt-0.5">{d.no}</div></div>
             <div class="ml-auto flex flex-wrap justify-end gap-1">{catsOf(d).length ? catsOf(d).map((id) => <span key={id} class={`${chipCls} bg-c1 text-c3`}>{catName(id)}</span>) : <span class="t-meta">No category</span>}</div></div>
           {(d.price || d.designer || link || d.sizes?.length) ? <div class="grid gap-1 rounded-xl bg-c1/50 px-3 py-2 shrink-0">
             {d.price ? <div class="flex justify-between gap-3"><span class="text-c3">Price</span><b class="num">{inr(d.price)}</b></div> : null}
-            {d.sizes?.map((s) => <div key={s.label} class="flex justify-between gap-3"><span class="text-c3 min-w-0">{s.label}{s.mm ? ` · ${s.mm} mm` : ""} <span class={`text-[11px] font-semibold ${s.sliced ? "text-grn" : "text-amb"}`}>{s.sliced ? "sliced" : "est."}</span></span><b class="num shrink-0">{s.g} g{s.min ? ` · ${mins(s.min)}` : ""}</b></div>)}
+            {d.sizes?.map((s) => <div key={s.label} class="flex justify-between gap-3"><span class="text-c3 min-w-0">{s.label}{s.mm ? ` · ${s.mm} mm` : ""} <span class={`text-[12px] font-semibold ${s.sliced ? "text-grn" : "text-amb"}`}>{s.sliced ? "sliced" : "est."}</span></span><b class="num shrink-0">{s.g} g{s.min ? ` · ${mins(s.min)}` : ""}</b></div>)}
             {d.designer && <div class="flex justify-between gap-3"><span class="text-c3">Designer</span><b class="min-w-0 truncate text-right" title={d.designer}>{d.designer}</b></div>}
             {link && <div class="flex justify-between gap-3"><span class="text-c3">Original page</span><a href={link} target="_blank" rel="noopener noreferrer" class="min-w-0 truncate text-right underline underline-offset-2 font-semibold">{new URL(link).hostname.replace(/^www\./, "")} ↗</a></div>}</div> : null}
           {d.desc && <p class="text-c3 line-clamp-2 break-words shrink-0" title={d.desc}>{d.desc}</p>}
@@ -47,11 +47,11 @@ export function ViewPanel({ d, writable, inline, hidden, onClose, onEdit, onShar
               {writable && d.photos.length > 0 && <button type="button" disabled={busy === "zip"} onClick={zipPhotos} class="text-[12px] font-semibold underline underline-offset-2 cursor-pointer !min-h-0">{busy === "zip" ? "Preparing…" : "Photos (zip)"}</button>}</span></div>
             {d.files.length ? <div class="grid gap-1 max-h-[7.5rem] overflow-y-auto">{d.files.map((f) => (
               <div key={f.id} class="flex items-center gap-2 rounded-lg bg-c1/60 px-2.5 py-1.5"><span class="text-c3"><Icon name="file" size={14} /></span>
-                <span class="min-w-0 flex-1"><b class="block text-[13px] font-medium truncate" title={f.name}>{f.name}</b><span class="t-meta">{kind(f.name)} · {mb(f.size)} · {f.drive ? "in Google Drive" : isQueued(d.id, f.id) ? "uploading…" : f.pend ? "not uploaded yet" : "not in Drive"}</span></span>
+                <span class="min-w-0 flex-1"><b class="block text-[14px] font-medium truncate" title={f.name}>{f.name}</b><span class="t-meta">{kind(f.name)} · {mb(f.size)} · {f.drive ? "in Google Drive" : isQueued(d.id, f.id) ? "uploading…" : f.pend ? "not uploaded yet" : "not in Drive"}</span></span>
                 {writable && f.pend && !f.drive ? (isQueued(d.id, f.id) ? null : <Reup d={d} kind="file" id={f.id} />) : writable && <Button variant="outline" icon="in" class="!h-7 !px-2.5 !text-[12px]" disabled={busy === f.id} onClick={() => get(f)}>{busy === f.id ? "…" : "Get"}</Button>}</div>))}</div>
               : <p class="t-meta">No design file. Photos alone are fine.{writable ? " Edit the design to add one." : ""}</p>}
             {writable && pend.length > 0 && <div class="mt-1 grid gap-1">{pend.map((p) => (
-              <div key={p.id} class="flex items-center gap-2 rounded-lg bg-amb-bg/50 px-2.5 py-1.5"><span class="text-c3"><Icon name="image" size={14} /></span><span class="min-w-0 flex-1"><b class="block text-[13px] font-medium truncate" title={p.name}>{p.name}</b><span class="t-meta">{isQueued(d.id, p.id) ? "original uploading…" : "original photo not uploaded yet"}</span></span>
+              <div key={p.id} class="flex items-center gap-2 rounded-lg bg-amb-bg/50 px-2.5 py-1.5"><span class="text-c3"><Icon name="image" size={14} /></span><span class="min-w-0 flex-1"><b class="block text-[14px] font-medium truncate" title={p.name}>{p.name}</b><span class="t-meta">{isQueued(d.id, p.id) ? "original uploading…" : "original photo not uploaded yet"}</span></span>
                 {!isQueued(d.id, p.id) && <Reup d={d} kind="photo" id={p.id} />}</div>))}</div>}
             {!writable && d.files.length > 0 && <p class="t-meta mt-1">Your role can view designs but not download files.</p>}
             {missing && <p role="status" class="t-meta mt-1 text-amb">{missing}</p>}

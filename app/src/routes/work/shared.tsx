@@ -38,7 +38,7 @@ export type TypeFilter = "all" | OrderType;
 export function TypeChips({ value, onChange }: { value: TypeFilter; onChange: (v: TypeFilter) => void }) {
   const opts: TypeFilter[] = ["all", "client", "bulk", "inhouse"];
   return (
-    <Pick title="Type" value={value} on={onChange} items={opts} label={(o) => (o === "all" ? "All types" : TYPE_LABEL[o as OrderType])} />
+    <Pick menu title="Type" value={value} on={onChange} items={opts} label={(o) => (o === "all" ? "All types" : TYPE_LABEL[o as OrderType])} />
   );
 }
 
@@ -74,7 +74,7 @@ export function OrderDetail({ order, onClose, onOpen, onStage }: { order: Order;
   const photos = photosSig.value.filter((p) => p.ref === order.no);
   const lowAcc = itemsSig.value.filter((a) => a.cat === "Accessory" && a.qty <= a.reorderAt);
   const ck = checks(order, batchesSig.value); const ckDone = ck.filter((c) => c.done).length;
-  const sel = "h-9 !min-h-0 rounded-lg border border-line bg-c0 px-2 text-[13px] font-semibold min-w-0 cursor-pointer";
+  const sel = "h-9 !min-h-0 rounded-lg border border-line bg-c0 px-2 text-[14px] font-semibold min-w-0 cursor-pointer";
   const H = { client: "#4a7bd0", order: "#8a5cc2", prod: "#2e9a4b", docs: "#1f9a9a", internal: "#7a8594" };
   const filG = cons.filter((x) => x.kind === "filament").reduce((s, x) => s + x.qty, 0);
   const cl = clientsSig.value.find((c) => c.name.toLowerCase() === order.customer.toLowerCase());
@@ -83,8 +83,8 @@ export function OrderDetail({ order, onClose, onOpen, onStage }: { order: Order;
   const cur = STAGE_ORDER.indexOf(order.stage);
   const F = (id: string) => `${order.no}:${id}`;
   const seg = segmentOf(order);
-  const Row = ({ k, v }: { k: string; v?: ComponentChildren }) => <div class="flex justify-between gap-3 py-1 border-t border-line first:border-0 text-[13px]"><span class="text-c3 shrink-0">{k}</span><span class="text-right min-w-0 break-words">{v || "—"}</span></div>;
-  const Doc = ({ label, sub, href }: { label: string; sub?: string; href: string }) => <button class="w-full flex items-center justify-between gap-2 py-1.5 border-t border-line first:border-0 text-left text-[13px] cursor-pointer !min-h-0" onClick={() => { returnSig.value = { path: path.value, no: order.no, scroll: document.querySelector("[data-split-main]")?.scrollTop ?? 0 }; navigate(href); }}><span class="min-w-0"><b>{label}</b>{sub && <span class="t-meta"> · {sub}</span>}</span><Icon name="right" size={12} /></button>;
+  const Row = ({ k, v }: { k: string; v?: ComponentChildren }) => <div class="flex justify-between gap-3 py-1 border-t border-line first:border-0 text-[14px]"><span class="text-c3 shrink-0">{k}</span><span class="text-right min-w-0 break-words">{v || "—"}</span></div>;
+  const Doc = ({ label, sub, href }: { label: string; sub?: string; href: string }) => <button class="w-full flex items-center justify-between gap-2 py-1.5 border-t border-line first:border-0 text-left text-[14px] cursor-pointer !min-h-0" onClick={() => { returnSig.value = { path: path.value, no: order.no, scroll: document.querySelector("[data-split-main]")?.scrollTop ?? 0 }; navigate(href); }}><span class="min-w-0"><b>{label}</b>{sub && <span class="t-meta"> · {sub}</span>}</span><Icon name="right" size={12} /></button>;
   return (
     <div>
       <DetailHead title={<>{order.no} <span class="text-c3 font-medium">· {order.customer}</span></>} onClose={() => { setMsg(""); onClose(); }} />
@@ -100,12 +100,12 @@ export function OrderDetail({ order, onClose, onOpen, onStage }: { order: Order;
       <ol class="flex gap-1 mb-3" aria-label="Stages">{STAGE_ORDER.filter((s) => s !== "archived").map((s, i) => <li key={s} class="flex-1"><button type="button" title={`Move to ${STAGE_LABEL[s]}`} aria-label={`Move to ${STAGE_LABEL[s]}`} aria-current={i === cur ? "step" : undefined} disabled={i === cur} onClick={() => go(s)} class="group w-full h-6 !min-h-0 flex items-center cursor-pointer disabled:cursor-default"><span class={`w-full h-1.5 rounded-full group-hover:h-2.5 group-disabled:!h-1.5 transition-[height] ${i <= cur ? "bg-acc" : "bg-line"}`} /></button></li>)}</ol>
       {seg === "client" && order.stage === "quotation" && (() => { const q = quoteOf(order); const st = !q ? "No quotation yet" : q.outcome === "lost" ? "Client declined" : q.sent ? `Sent ${shortDate(q.sent)}${q.via ? ` by ${q.via}` : ""}. Waiting for the client.` : `${q.no} is ready. Send it to the client.`;
         return <div class="rounded-xl border border-line bg-c1/50 p-3 mb-2 grid gap-2" role="group" aria-label="Next step">
-          <div class="text-[13px]"><b>Quotation</b><span class="block t-meta">{st}</span></div>
+          <div class="text-[14px]"><b>Quotation</b><span class="block t-meta">{st}</span></div>
           <div class="flex flex-wrap gap-2"><Button icon="doc" onClick={() => setQf("open")}>{q ? "Open quotation" : "Create quotation"}</Button>{q && <Button variant="outline" icon="check" onClick={() => setQf("approve")}>Client approved</Button>}</div>
         </div>; })()}
       {seg === "client" && order.stage === "production" && (() => { const t = orderProgress(order);
         return <div class="rounded-xl border border-line bg-c1/50 p-3 mb-2 grid gap-2" role="group" aria-label="Next step">
-          <div class="text-[13px]"><b>Print</b><span class="block t-meta">{t.printed}/{t.qty} printed · {t.pending} left{t.failed ? ` · ${t.failed} wasted` : ""}</span></div>
+          <div class="text-[14px]"><b>Print</b><span class="block t-meta">{t.printed}/{t.qty} printed · {t.pending} left{t.failed ? ` · ${t.failed} wasted` : ""}</span></div>
           <div class="flex flex-wrap gap-2"><Button onClick={() => setFl(true)}>{t.printed || t.failed ? "Open floor sheet" : "Start printing"}</Button>{next && <Button variant={t.pending === 0 ? "primary" : "outline"} onClick={() => go(next)}>Move to {STAGE_LABEL[next]}</Button>}</div>
         </div>; })()}
       {seg === "client" && ["qc", "packing", "invoice", "shipping"].includes(order.stage) && (() => {
@@ -113,14 +113,14 @@ export function OrderDetail({ order, onClose, onOpen, onStage }: { order: Order;
         const S = ({ qc: { t: "Check the prints and log the result", f: "qcLogged", l: "Log QC", ok: !!order.qcLogged }, packing: { t: "Pack it and record what was used", f: "packed", l: "Record packing", ok: !!order.packed || !!order.skipPacking },
           invoice: { t: "Raise the invoice (needed before archiving)", f: "invoiced", l: "Record invoice", ok: !!order.invoiced }, shipping: { t: "Hand it over and record the delivery", f: "tracking", l: "Record delivery", ok: !!order.tracking || handed } } as Record<string, { t: string; f: string; l: string; ok: boolean }>)[order.stage];
         return <div class="rounded-xl border border-line bg-c1/50 p-3 mb-2 grid gap-2" role="group" aria-label="Next step">
-          <div class="text-[13px]"><b>{STAGE_LABEL[order.stage]}</b><span class="block t-meta">{S.ok ? "Done. Move it on when you are ready." : S.t}</span></div>
+          <div class="text-[14px]"><b>{STAGE_LABEL[order.stage]}</b><span class="block t-meta">{S.ok ? "Done. Move it on when you are ready." : S.t}</span></div>
           <div class="flex flex-wrap gap-2">{!S.ok && <Button onClick={() => setRec(S.f)}>{S.l}</Button>}
             {order.stage === "packing" && !S.ok && <Button variant="outline" onClick={() => onOpen(patchOrder(order, { skipPacking: true }))}>Skip packing</Button>}
             {order.stage === "shipping" && !order.paid && <Button variant="outline" onClick={() => setRec("paid")}>Record payment</Button>}
             {next && <Button variant={S.ok ? "primary" : "outline"} onClick={() => go(next)}>Move to {STAGE_LABEL[next]}</Button>}</div>
         </div>; })()}
-      {gate && order.stage !== "archived" && !(seg === "client" && ["quotation", "production", "qc", "packing", "invoice", "shipping"].includes(order.stage)) && <p class="text-[11px] mb-2 text-c3" role="note">{gate}</p>}
-      {msg && <p class="text-sm mb-2 font-medium" role="status">{msg}</p>}
+      {gate && order.stage !== "archived" && !(seg === "client" && ["quotation", "production", "qc", "packing", "invoice", "shipping"].includes(order.stage)) && <p class="text-[12px] mb-2 text-c3" role="note">{gate}</p>}
+      {msg && <p class="text-[14px] mb-2 font-medium" role="status">{msg}</p>}
 
       {seg !== "inhouse" && <Fold id={F("client")} hue={H.client} title="Client" meta={cl?.city || order.medium}>
         <Row k="Name" v={order.customer} />
@@ -130,7 +130,7 @@ export function OrderDetail({ order, onClose, onOpen, onStage }: { order: Order;
         <Row k="City" v={cl?.city} />
         <Row k="GSTIN" v={cl?.gstin} />
         <Row k="Came via" v={order.medium} />
-        {!onStage && <button class="text-xs underline mt-1.5 cursor-pointer" onClick={() => { returnSig.value = { path: path.value, no: order.no, scroll: 0 }; navigate("/work/clients"); }}>{cl ? "Edit client" : "Add to clients"}</button>}
+        {!onStage && <button class="text-[12px] underline mt-1.5 cursor-pointer" onClick={() => { returnSig.value = { path: path.value, no: order.no, scroll: 0 }; navigate("/work/clients"); }}>{cl ? "Edit client" : "Add to clients"}</button>}
         {seg === "client" && <Row k="Payment" v={order.paid ? "Paid" : `Unpaid · ${inr(total)} due`} />}
       </Fold>}
 
@@ -138,10 +138,10 @@ export function OrderDetail({ order, onClose, onOpen, onStage }: { order: Order;
         {(() => { const t = orderProgress(order); if (!(t.printed || t.failed || seg === "bulk")) return null;
           return <div class="mb-1">
             <div class="flex h-1.5 rounded-full bg-c1 overflow-hidden"><span class="bg-grn" style={{ width: `${t.qty ? Math.min(100, t.printed / t.qty * 100) : 0}%` }} /><span class="bg-red" style={{ width: `${t.qty ? Math.min(100, t.failed / t.qty * 100) : 0}%` }} /></div>
-            <div class="text-[11px] font-medium mt-1"><span class="text-grn">{t.printed}</span><span class="text-c3">/{t.qty} printed</span> · <span class="text-red">{t.failed} wasted</span> · <span class="text-c3">{t.pending} pending</span></div>
+            <div class="text-[12px] font-medium mt-1"><span class="text-grn">{t.printed}</span><span class="text-c3">/{t.qty} printed</span> · <span class="text-red">{t.failed} wasted</span> · <span class="text-c3">{t.pending} pending</span></div>
           </div>; })()}
         <ul class="flex flex-col">{order.items.map((i, k) => <LineRow key={k} order={order} i={i} k={k} onOpen={onOpen} filG={filG} seg={seg} />)}</ul>
-        {seg !== "inhouse" && <div class="flex justify-between text-[13px] pt-2 mt-1 border-t border-line"><span class="text-c3">Total</span><b class="num">{inr(total)}</b></div>}
+        {seg !== "inhouse" && <div class="flex justify-between text-[14px] pt-2 mt-1 border-t border-line"><span class="text-c3">Total</span><b class="num">{inr(total)}</b></div>}
       </Fold>
 
       {seg !== "inhouse" && <Fold id={F("pay")} hue={H.client} title="Payment & advance" meta={(() => { const adv = advancesOf(order.no).reduce((x, m) => x + m.amount, 0); return adv ? `${inr(adv)} received` : "no advance"; })()}><AdvanceCard order={order} total={total} /></Fold>}
@@ -149,48 +149,48 @@ export function OrderDetail({ order, onClose, onOpen, onStage }: { order: Order;
         <ol class="flex flex-col mb-2" aria-label="Pipeline">
           {STAGE_ORDER.filter((st) => seg !== "inhouse" || sug.includes(st) || st === order.stage).map((st, i) => { const at = STAGE_ORDER.indexOf(st), done = at < cur, now = at === cur, off = !sug.includes(st);
             return <li key={st}><button onClick={() => (onStage ? onStage(st) : goStage(order, st))} class={`w-full flex items-center gap-2.5 h-9 !min-h-0 px-1 rounded-lg text-left cursor-pointer hover:bg-c1 ${off && !now ? "opacity-45" : ""}`} title={`Open ${STAGE_LABEL[st]} page`}>
-              <span class="w-5 h-5 rounded-full grid place-items-center shrink-0 text-[10px] font-bold" style={now ? { background: H.prod, color: "#fff" } : done ? { background: `color-mix(in srgb, ${H.prod} 25%, var(--c0))`, color: H.prod } : { boxShadow: "inset 0 0 0 1.5px var(--line)" }}>{done ? "✓" : i + 1}</span>
-              <span class={`flex-1 text-[13px] ${now ? "font-bold" : ""}`}>{STAGE_LABEL[st]}</span>
-              {now && <span class="text-[11px] font-semibold" style={{ color: H.prod }}>Current</span>}
+              <span class="w-5 h-5 rounded-full grid place-items-center shrink-0 text-[12px] font-bold" style={now ? { background: H.prod, color: "#fff" } : done ? { background: `color-mix(in srgb, ${H.prod} 25%, var(--c0))`, color: H.prod } : { boxShadow: "inset 0 0 0 1.5px var(--line)" }}>{done ? "✓" : i + 1}</span>
+              <span class={`flex-1 text-[14px] ${now ? "font-bold" : ""}`}>{STAGE_LABEL[st]}</span>
+              {now && <span class="text-[12px] font-semibold" style={{ color: H.prod }}>Current</span>}
               <Icon name="right" size={12} />
             </button></li>; })}
         </ol>
         {prev && <Button variant="outline" onClick={() => go(prev)}>← Back to {STAGE_LABEL[prev]}</Button>}
         <label class="flex items-center gap-2 text-[12px] mb-2"><span class="text-c3">Jump to</span><select class={`${sel} flex-1`} value={order.stage} onChange={(e) => go((e.target as HTMLSelectElement).value as Stage)}>{STAGE_ORDER.map((st) => <option key={st} value={st}>{STAGE_LABEL[st]}{sug.includes(st) ? "" : " (off path)"}</option>)}</select></label>
-        <details class="text-xs"><summary class="cursor-pointer font-semibold py-1">Checklist · {ckDone}/{ck.length}</summary>
+        <details class="text-[12px]"><summary class="cursor-pointer font-semibold py-1">Checklist · {ckDone}/{ck.length}</summary>
           <ul class="flex flex-col">{ck.map((c) => <li key={c.label} class="flex items-center justify-between gap-2 py-1 border-t border-line first:border-0"><Status tone={c.done ? "done" : "idle"}>{c.label}</Status>{!c.done && <button class="underline cursor-pointer" onClick={() => setRec(c.field as string)}>{c.action}</button>}</li>)}</ul>
         </details>
-        <details class="text-xs"><summary class="cursor-pointer font-semibold py-1">Batches · {mine.length}</summary>
+        <details class="text-[12px]"><summary class="cursor-pointer font-semibold py-1">Batches · {mine.length}</summary>
           <ul class="flex flex-col gap-2 py-1">{mine.map((b) => <BatchRow key={b.id} b={b} after={() => onOpen({ ...order })} />)}{!mine.length && <li class="text-c3">No batches — any order can be split.</li>}</ul>
           <button class="underline cursor-pointer" onClick={() => setAddB(true)}>+ Add batch</button>
         </details>
-        {order.stage === "production" && lowAcc.length > 0 && <p class="text-xs mt-1 rounded-lg bg-c1 p-2"><b>Low stock:</b> {lowAcc.map((a) => a.name).join(", ")}</p>}
+        {order.stage === "production" && lowAcc.length > 0 && <p class="text-[12px] mt-1 rounded-lg bg-c1 p-2"><b>Low stock:</b> {lowAcc.map((a) => a.name).join(", ")}</p>}
       </Fold>
 
-      <Fold id={F("docs")} hue={H.docs} title="Documents & photos" meta={String(docN)} action={<label class="text-xs underline cursor-pointer">+ Photo<input type="file" accept="image/*" capture="environment" class="sr-only" onChange={(e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return; shrinkImage(f).then((data) => { photosSig.value = [...photosSig.value, { id: uid(), ref: order.no, stage: STAGE_LABEL[order.stage], name: f.name, data: storeMedia(data, order.no + " " + f.name), at: nowS() }]; onOpen({ ...order }); }); }} /></label>}>
+      <Fold id={F("docs")} hue={H.docs} title="Documents & photos" meta={String(docN)} action={<label class="text-[12px] underline cursor-pointer">+ Photo<input type="file" accept="image/*" capture="environment" class="sr-only" onChange={(e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return; shrinkImage(f).then((data) => { photosSig.value = [...photosSig.value, { id: uid(), ref: order.no, stage: STAGE_LABEL[order.stage], name: f.name, data: storeMedia(data, order.no + " " + f.name), at: nowS() }]; onOpen({ ...order }); }); }} /></label>}>
         {qs.map((q) => <Doc key={q.id} label={`Quotation ${q.no}`} sub={`${shortDate(q.date)} · ${q.outcome}`} href="/quotation" />)}
         {order.po && <Doc label={`Purchase order ${order.po}`} href="/work/orders" />}
         {invs.map((i) => <Doc key={i.id} label={`${i.kind === "credit" ? "Credit note" : "Invoice"} ${i.no}`} sub={`${shortDate(i.date)}${i.paidOn ? " · paid" : ""}${i.status === "cancelled" ? " · cancelled" : ""}`} href="/work/invoice" />)}
         {ships.map((x) => <Doc key={x.id} label={`Shipment · ${x.courier}`} sub={x.tracking || shortDate(x.date)} href="/work/shipping" />)}
-        {!qs.length && !invs.length && !ships.length && !order.po && <p class="text-xs text-c3 mb-1">No documents yet.</p>}
-        <div class="grid grid-cols-4 gap-2 mt-2">{photos.map((p) => <figure key={p.id} class="text-[10px] text-c3"><Thumb full={p.data} alt={p.name} class="w-full aspect-square" /><figcaption class="truncate">{p.stage}</figcaption></figure>)}
-          {Array.from({ length: Math.max(0, 4 - photos.length) }, (_, k) => <figure key={`ph${k}`} class="text-[10px] text-c3"><Thumb alt="Photo" class="w-full aspect-square" onAdd={(f) => shrinkImage(f).then((data) => { photosSig.value = [...photosSig.value, { id: uid(), ref: order.no, stage: STAGE_LABEL[order.stage], name: f.name, data: storeMedia(data, order.no + " " + f.name), at: nowS() }]; onOpen({ ...order }); })} /><figcaption>{["QC", "Packing", "Shipping", "Other"][photos.length + k] ?? "Photo"}</figcaption></figure>)}</div>
+        {!qs.length && !invs.length && !ships.length && !order.po && <p class="text-[12px] text-c3 mb-1">No documents yet.</p>}
+        <div class="grid grid-cols-4 gap-2 mt-2">{photos.map((p) => <figure key={p.id} class="text-[12px] text-c3"><Thumb full={p.data} alt={p.name} class="w-full aspect-square" /><figcaption class="truncate">{p.stage}</figcaption></figure>)}
+          {Array.from({ length: Math.max(0, 4 - photos.length) }, (_, k) => <figure key={`ph${k}`} class="text-[12px] text-c3"><Thumb alt="Photo" class="w-full aspect-square" onAdd={(f) => shrinkImage(f).then((data) => { photosSig.value = [...photosSig.value, { id: uid(), ref: order.no, stage: STAGE_LABEL[order.stage], name: f.name, data: storeMedia(data, order.no + " " + f.name), at: nowS() }]; onOpen({ ...order }); })} /><figcaption>{["QC", "Packing", "Shipping", "Other"][photos.length + k] ?? "Photo"}</figcaption></figure>)}</div>
       </Fold>
 
       <Fold id={F("internal")} hue={H.internal} title="Internal" meta={total && used > 0 ? `${inr(used)} used · ${Math.round((1 - used / total) * 100)}% margin` : used > 0 ? `${inr(used)} used` : "Nothing recorded yet"}>
         {canSwitchMode() && order.type !== "inhouse" && <label class="flex items-center gap-2 text-[12px] mb-2"><span class="text-c3 w-24">Payment mode</span>
           <select class={`${sel} flex-1`} value={order.pay ?? "alpha"} onChange={(e) => { const m = (e.target as HTMLSelectElement).value as "alpha" | "beta"; ordersSig.value = ordersSig.value.map((x) => (x.id === order.id ? { ...x, pay: m } : x)); log("Payment mode", `${order.no} → ${PAY_LABEL[m]}`); onOpen({ ...order, pay: m }); }}>
             {(["alpha", "beta"] as const).map((m) => <option key={m} value={m}>{PAY_LABEL[m]}</option>)}</select></label>}
-        <label class="flex items-center gap-2 text-xs mb-2"><input type="checkbox" checked={!!order.paid} onChange={() => onOpen(patchOrder(order, { paid: !order.paid }))} /> Payment received</label>
-        <details class="text-xs"><summary class="cursor-pointer font-semibold py-1">Consumption · {inr(used)} · {cons.length}</summary>
+        <label class="flex items-center gap-2 text-[12px] mb-2"><input type="checkbox" checked={!!order.paid} onChange={() => onOpen(patchOrder(order, { paid: !order.paid }))} /> Payment received</label>
+        <details class="text-[12px]"><summary class="cursor-pointer font-semibold py-1">Consumption · {inr(used)} · {cons.length}</summary>
           <ConsumeForm orderNo={order.no} batches={mine.map((b) => b.name)} />
           <ul class="flex flex-col mt-2">{cons.map((c) => <li key={c.id} class="flex justify-between gap-2 py-1 border-t border-line"><span class="min-w-0"><b class="capitalize">{c.kind}</b> · {itemLabel(c.item)}{c.batch ? ` · ${c.batch}` : ""}<span class="block text-c3">{c.at} · {c.who}</span></span><span class="num whitespace-nowrap text-right">{c.qty} {c.unit}<span class="block text-c3">{inr(c.cost)}</span></span></li>)}{!cons.length && <li class="text-c3">Nothing logged yet.</li>}</ul>
         </details>
-        <details class="text-xs"><summary class="cursor-pointer font-semibold py-1">Tasks</summary><LinkedTasks kind={order.stage === "quotation" ? "Quotation" : "Order"} refNo={order.no} /></details>
-        <details class="text-xs"><summary class="cursor-pointer font-semibold py-1">Stage history · {hist.length}</summary>
+        <details class="text-[12px]"><summary class="cursor-pointer font-semibold py-1">Tasks</summary><LinkedTasks kind={order.stage === "quotation" ? "Quotation" : "Order"} refNo={order.no} /></details>
+        <details class="text-[12px]"><summary class="cursor-pointer font-semibold py-1">Stage history · {hist.length}</summary>
           <ul>{hist.map((h) => <li key={h.id} class="py-1 border-t border-line">{h.at} · {h.by}: {STAGE_LABEL[h.from]} → {STAGE_LABEL[h.to]}{h.reason ? ` — “${h.reason}”` : ""}</li>)}{!hist.length && <li class="text-c3">No moves yet.</li>}</ul>
         </details>
-        <div class="flex justify-between items-center text-xs mt-2 pt-2 border-t border-line"><span class="text-c3">Created {shortDate(order.created)}</span>
+        <div class="flex justify-between items-center text-[12px] mt-2 pt-2 border-t border-line"><span class="text-c3">Created {shortDate(order.created)}</span>
           <button class="underline cursor-pointer" onClick={() => { const c = duplicateOrder(order); setMsg(`Created ${c.no}`); onOpen(c); }}>Duplicate order</button></div>
       </Fold>
     </div>
@@ -206,25 +206,25 @@ function LineRow({ order, i, k, onOpen, filG, seg }: { order: Order; i: Order["i
   const attach = async (f?: File | null) => { if (!f || !f.type.startsWith("image/")) return;
     const [full, thumb] = await Promise.all([shrinkImage(f, 1920, 0.72), shrinkImage(f, 160, 0.6)]);
     putItem({ img: storeMedia(full, `${order.no} ${i.name}`), thumb }); };
-  const c = "h-8 px-2 rounded-lg border border-line bg-c0 text-xs min-w-0";
+  const c = "h-8 px-2 rounded-lg border border-line bg-c0 text-[12px] min-w-0";
   return <li class="border-t border-line first:border-0">
     <div class="flex items-center gap-2.5 py-2">
       <Thumb thumb={i.thumb} full={i.img} alt={i.name} onAdd={attach} />
       <button class="flex-1 min-w-0 text-left cursor-pointer !min-h-0" onClick={() => setOpen(!open)} aria-expanded={open}>
-        <span class="font-medium text-sm block truncate">{i.name}</span>
+        <span class="font-medium text-[14px] block truncate">{i.name}</span>
         <span class="t-meta">×{i.qty}{seg !== "bulk" ? ` · ${[i.material, i.colour].filter(Boolean).join(" ")}` : ""}</span>
         {(() => { const p = lineProgress(order, i); if (!(p.printed || p.failed || seg === "bulk")) return null;
           const pct = i.qty ? Math.min(100, (p.printed / i.qty) * 100) : 0, wp = i.qty ? Math.min(100 - pct, (p.failed / i.qty) * 100) : 0;
           return <>
             <span class="flex h-1.5 rounded-full bg-c1 overflow-hidden mt-1 mb-0.5" aria-hidden="true"><span class="bg-grn" style={{ width: `${pct}%` }} /><span class="bg-red" style={{ width: `${wp}%` }} /></span>
-            <span class="block text-[11px] font-medium"><span class="text-grn">{p.printed} done</span> · <span class="text-red">{p.failed} failed</span> · <span class="text-c3">{p.pending} left</span>{p.printing > 0 && <b class="text-c4"> · {p.printing} printing</b>}</span>
+            <span class="block text-[12px] font-medium"><span class="text-grn">{p.printed} done</span> · <span class="text-red">{p.failed} failed</span> · <span class="text-c3">{p.pending} left</span>{p.printing > 0 && <b class="text-c4"> · {p.printing} printing</b>}</span>
           </>; })()}
       </button>
-      {seg === "client" && <span class="num text-sm text-right whitespace-nowrap">{i.price ? inr(i.price * i.qty) : "—"}</span>}
+      {seg === "client" && <span class="num text-[14px] text-right whitespace-nowrap">{i.price ? inr(i.price * i.qty) : "—"}</span>}
       <button class="w-7 h-7 !min-h-0 grid place-items-center rounded-lg text-c3 cursor-pointer" style={{ transform: open ? "rotate(90deg)" : undefined }} onClick={() => setOpen(!open)} aria-label="More"><Icon name="right" size={12} /></button>
     </div>
     <div class="pb-2 flex"><PartsButton o={order} k={k} /></div>
-    {open && <div class="pb-3 flex flex-col gap-2 text-xs pop-in">
+    {open && <div class="pb-3 flex flex-col gap-2 text-[12px] pop-in">
       {seg === "bulk" && <PrintRuns order={order} item={i} onOpen={onOpen} />}
       {seg === "bulk" ? <details><summary class="cursor-pointer t-meta py-1">Product image</summary>
       <label class={`flex items-center gap-2 rounded-lg border border-dashed p-2 cursor-pointer ${drag ? "border-acc bg-acc-bg" : "border-line"}`}
@@ -266,7 +266,7 @@ function SpoolPick({ value, onChange, taken, n }: { value: string; onChange: (id
   const mats = [...new Set(all.map((x) => x.material))].sort();
   const cols = [...new Set(all.filter((x) => x.material === mat).map((x) => x.colour))].sort();
   const nums = all.filter((x) => x.material === mat && x.colour === col).sort((a, b) => b.grams - a.grams);
-  const c = "h-11 md:h-8 px-2 rounded-lg border border-line bg-c0 text-sm md:text-xs min-w-0 w-full";
+  const c = "h-11 md:h-8 px-2 rounded-lg border border-line bg-c0 text-[14px] md:text-[12px] min-w-0 w-full";
   const pickMat = (m: string) => { setMat(m); setCol(""); onChange(""); const cs = [...new Set(all.filter((x) => x.material === m).map((x) => x.colour))]; if (cs.length === 1) pickCol(cs[0], m); };
   const pickCol = (cl: string, m = mat) => { setCol(cl); const ns = all.filter((x) => x.material === m && x.colour === cl); onChange(ns.length ? ns.sort((a, b) => b.grams - a.grams)[0].id : ""); };
   return <div class="grid grid-cols-1 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.3fr)_minmax(0,1fr)] gap-1.5 flex-1 min-w-0">
@@ -282,7 +282,7 @@ export function PrintRuns({ order, item, onOpen }: { order: Order; item: Order["
   const printers = printersSig.value.filter((x) => x.active !== false && x.status !== "down");
   const [qty, setQty] = useState(0), [part, setPart] = useState(""), [pr, setPr] = useState(""), [sps, setSps] = useState<string[]>([""]), [rk, setRk] = useState(0);
   const [fin, setFin] = useState<Record<string, [number, number]>>({}), [why, setWhy] = useState<Record<string, string>>({}), [hrs, setHrs] = useState<Record<string, number>>({});
-  const c = "h-8 px-2 rounded-lg border border-line bg-c0 text-xs min-w-0";
+  const c = "h-8 px-2 rounded-lg border border-line bg-c0 text-[12px] min-w-0";
   const room = Math.max(0, p.pending - p.printing);
   const gpp = gramsPerPiece(item.name);
   const byId = (id: string) => spoolsSig.value.find((x) => x.id === id);
@@ -306,9 +306,9 @@ export function PrintRuns({ order, item, onOpen }: { order: Order; item: Order["
       <button type="button" class="self-start underline t-meta cursor-pointer !min-h-0" onClick={() => setSps([...sps, ""])}>+ Add another spool / material</button>
       {(() => { if (!gpp || !picked.length) return null;
         const need = Math.round(gpp * (qty || room)), have = picked.reduce((a, x) => a + x.grams, 0);
-        return need > have ? <p class="text-[11px] text-red font-medium" role="alert">Needs about {need} g but the picked spool{picked.length > 1 ? "s hold" : " holds"} {have} g — add a spool or print fewer.</p>
+        return need > have ? <p class="text-[12px] text-red font-medium" role="alert">Needs about {need} g but the picked spool{picked.length > 1 ? "s hold" : " holds"} {have} g — add a spool or print fewer.</p>
           : <p class="t-meta">Needs about {need} g · {have} g on the picked spool{picked.length > 1 ? "s" : ""}</p>; })()}
-      <button class="h-8 rounded-lg bg-acc text-on-acc text-xs font-medium cursor-pointer">Start print</button>
+      <button class="h-8 rounded-lg bg-acc text-on-acc text-[12px] font-medium cursor-pointer">Start print</button>
     </form>
     {live.map((r) => { const f = fin[r.id] ?? [r.units, 0]; const rs = runSpools(r); return <form key={r.id} class="rounded-lg border border-line p-2 flex flex-col gap-1.5" onSubmit={(e) => { e.preventDefault(); onOpen(finishRun(order, r.id, f[0], f[1], {}, why[r.id], hrs[r.id] ?? runHours(r))); }}>
       <div class="flex items-center gap-2"><Status tone="active">printing</Status><span class="flex-1 min-w-0 truncate"><b class="num">{r.units}×</b> {r.printer}{r.part ? ` · ${r.part}` : ""}{r.spool ? ` · ${r.spool}` : ""}{r.by ? <span class="t-meta"> · {r.by}</span> : null}</span></div>
@@ -316,7 +316,7 @@ export function PrintRuns({ order, item, onOpen }: { order: Order; item: Order["
         <label class="t-meta">Good</label><input class={`${c} w-14`} type="number" min={0} value={f[0]} onInput={(e) => setFin({ ...fin, [r.id]: [Number((e.target as HTMLInputElement).value) || 0, f[1]] })} />
         <label class="t-meta">Failed</label><input class={`${c} w-14`} type="number" min={0} value={f[1]} onInput={(e) => setFin({ ...fin, [r.id]: [f[0], Number((e.target as HTMLInputElement).value) || 0] })} />
         <label class="t-meta">Hours</label><input class={`${c} w-16`} type="number" min={0} step="0.1" value={hrs[r.id] ?? runHours(r)} onInput={(e) => setHrs({ ...hrs, [r.id]: Number((e.target as HTMLInputElement).value) || 0 })} aria-label="Print time in hours" />
-        <button class="h-8 px-3 ml-auto rounded-lg bg-acc text-on-acc text-xs font-medium cursor-pointer">Print done</button>
+        <button class="h-8 px-3 ml-auto rounded-lg bg-acc text-on-acc text-[12px] font-medium cursor-pointer">Print done</button>
       </div>
       {f[1] > 0 && <label class="flex items-center gap-1.5"><span class="t-meta">Why failed?</span>
         <select class={`${c} flex-1`} value={why[r.id] ?? ""} onChange={(e) => setWhy({ ...why, [r.id]: (e.target as HTMLSelectElement).value })} aria-label="Failure reason">
@@ -328,7 +328,7 @@ export function PrintRuns({ order, item, onOpen }: { order: Order; item: Order["
         <span class="flex-1 min-w-0"><span class="block truncate">{r.printer || "—"}{r.spool ? ` · ${r.spool}` : ""}</span>
           <span class="block t-meta truncate">{[r.by, g ? `${g} g` : "", r.reason ? `failed: ${r.reason}` : ""].filter(Boolean).join(" · ") || "—"}</span></span>
         <span class="whitespace-nowrap"><span class="text-grn">{r.done} good</span> · <span class="text-red">{r.failed ?? 0} failed</span></span>
-        {(r.failed ?? 0) > 0 && <button type="button" class="h-7 px-2 rounded-md bg-c1 text-[11px] font-semibold cursor-pointer !min-h-0" onClick={() => { startRun(order, item.name, r.failed!, r.printer || printers[0]?.name || "Printer", runSpools(r)); onOpen({ ...order }); }} title="Start a new run for just the failed pieces, same printer and spools">Reprint {r.failed}</button>}
+        {(r.failed ?? 0) > 0 && <button type="button" class="h-7 px-2 rounded-md bg-c1 text-[12px] font-semibold cursor-pointer !min-h-0" onClick={() => { startRun(order, item.name, r.failed!, r.printer || printers[0]?.name || "Printer", runSpools(r)); onOpen({ ...order }); }} title="Start a new run for just the failed pieces, same printer and spools">Reprint {r.failed}</button>}
         <button type="button" class="underline t-meta cursor-pointer !min-h-0" onClick={async () => { if (await ask(`Undo this run? ${r.done} good / ${r.failed ?? 0} failed come off the line (weighed grams stay). It goes back on the plate so you can log it again.`, { ok: "Undo run", danger: true })) onOpen(undoRun(order, r.id)); }}>Undo</button>
       </li>; })}</ul>
     </details>}
@@ -344,15 +344,15 @@ export function ConsumeForm({ orderNo, batches = [] }: { orderNo?: string; batch
   const [batch, setBatch] = useState("");
   const opts = k === "filament" || k === "scrap" ? spoolsSig.value.map((s) => `${s.material} ${s.colour} · ${s.spoolNo}`)
     : k === "packing" ? packSig.value.map((p) => p.name) : k === "machine" || k === "power" ? ["P1S-01", "A1-01", "A1-02"] : [];
-  const sm = "h-8 px-2 rounded-lg border border-c3 bg-c0 text-xs min-w-0";
+  const sm = "h-9 px-2 rounded-lg border border-line bg-c0 text-[14px] min-w-0";
   return (
-    <form class="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); if (!qty) return; consume({ kind: k, item: item || opts[0] || k, qty, orderNo, batch: batch || undefined, printer: k === "machine" || k === "power" ? item || opts[0] : undefined }); setQty(0); }}>
+    <form class="grid grid-cols-2 md:flex md:flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); if (!qty) return; consume({ kind: k, item: item || opts[0] || k, qty, orderNo, batch: batch || undefined, printer: k === "machine" || k === "power" ? item || opts[0] : undefined }); setQty(0); }}>
       <select class={sm} value={k} onChange={(e) => { setK((e.target as HTMLSelectElement).value as ConKind); setItem(""); }}>{KINDS.map((x) => <option key={x}>{x}</option>)}</select>
       {opts.length ? <select class={`${sm} flex-1`} value={item || opts[0]} onChange={(e) => setItem((e.target as HTMLSelectElement).value)}>{opts.map((o) => <option key={o}>{o}</option>)}</select>
         : <input class={`${sm} flex-1`} placeholder="What" value={item} onInput={(e) => setItem((e.target as HTMLInputElement).value)} />}
       <input class={`${sm} w-16`} type="number" placeholder={UNIT[k]} value={qty || ""} onInput={(e) => setQty(Number((e.target as HTMLInputElement).value) || 0)} aria-label={`Quantity (${UNIT[k]})`} />
       {batches.length > 0 && <select class={sm} value={batch} onChange={(e) => setBatch((e.target as HTMLSelectElement).value)}><option value="">Whole order</option>{batches.map((b) => <option key={b}>{b}</option>)}</select>}
-      <button class="h-8 px-3 rounded-lg bg-acc text-on-acc text-xs font-medium cursor-pointer">Log</button>
+      <button class="h-8 px-3 rounded-lg bg-acc text-on-acc text-[12px] font-medium cursor-pointer">Log</button>
     </form>
   );
 }
@@ -361,15 +361,15 @@ export function BatchRow({ b, after }: { b: Batch; after?: () => void }) {
   const [trk, setTrk] = useState(false);
   const act = (w: "invoice") => { batchAction(b, w); after?.(); };
   return (
-    <li class="bg-c1 rounded-xl p-2.5 text-sm">
+    <li class="bg-c1 rounded-xl p-2.5 text-[14px]">
       <div class="flex justify-between items-center gap-2">
         <span class="font-medium">{b.name}</span>
-        <select class="h-7 px-2 rounded-full bg-c0 text-xs" value={b.stage} aria-label="Batch stage" onChange={(e) => { batchTo(b, (e.target as HTMLSelectElement).value as Batch["stage"]); after?.(); }}>
+        <select class="h-7 px-2 rounded-full bg-c0 text-[12px]" value={b.stage} aria-label="Batch stage" onChange={(e) => { batchTo(b, (e.target as HTMLSelectElement).value as Batch["stage"]); after?.(); }}>
           {BATCH_STAGES.map((s) => <option key={s} value={s}>{BATCH_LABEL[s]}</option>)}
         </select>
       </div>
-      <div class="text-xs text-c3">{b.done}/{b.units} units{b.invoiceNo ? ` · ${b.invoiceNo}` : ""}{b.tracking ? ` · ${b.tracking}` : ""}</div>
-      <div class="flex flex-wrap gap-x-3 gap-y-1 mt-1 text-xs">
+      <div class="text-[12px] text-c3">{b.done}/{b.units} units{b.invoiceNo ? ` · ${b.invoiceNo}` : ""}{b.tracking ? ` · ${b.tracking}` : ""}</div>
+      <div class="flex flex-wrap gap-x-3 gap-y-1 mt-1 text-[12px]">
         <button class="underline cursor-pointer" onClick={() => act("invoice")}>{b.invoiceNo ? "Re-invoice" : "Raise invoice"}</button>
         <button class="underline cursor-pointer" onClick={() => setTrk(true)}>{b.tracking ? "Update tracking" : "Add tracking"}</button>{trk && <BatchTrackingSheet batch={b} onClose={() => setTrk(false)} onDone={() => after?.()} />}
       </div>

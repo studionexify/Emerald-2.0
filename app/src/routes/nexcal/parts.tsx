@@ -13,7 +13,7 @@ export const sm = `${inputCls} !h-7 !px-2 text-[12px] num`;
 export const dec = (n: number) => inr(Math.round(n * 100) / 100);
 
 export function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
-  return <div class={`flex justify-between gap-3 py-1 text-[13px] ${strong ? "font-semibold border-t border-line mt-1 pt-2" : ""}`}><span class={strong ? "" : "text-c3"}>{label}</span><span class="num">{value}</span></div>;
+  return <div class={`flex justify-between gap-3 py-1 text-[14px] ${strong ? "font-semibold border-t border-line mt-1 pt-2" : ""}`}><span class={strong ? "" : "text-c3"}>{label}</span><span class="num">{value}</span></div>;
 }
 
 /* ---------------------------------------------------------------- line items */
@@ -23,17 +23,17 @@ export function Lines({ title, rows, locked, total, onChange, add }: { title: st
     <div class="mb-4 last:mb-0">
       <div class="flex items-center justify-between mb-1.5"><span class="t-section">{title}</span><Button variant="outline" icon="plus" onClick={() => onChange([...rows, { id: rid(), name: "", qty: 1, unitCost: 0 }])}>{add}</Button></div>
       <div class="hidden 2xl:grid grid-cols-[minmax(0,1fr)_64px_96px_90px_28px] gap-2 t-meta pb-1 border-b border-line"><span>Item</span><span class="text-right">Qty</span><span class="text-right">Unit ₹</span><span class="text-right">Total</span><span /></div>
-      {locked && <div class="grid grid-cols-[minmax(0,1fr)_auto] 2xl:grid-cols-[minmax(0,1fr)_56px_80px_76px_28px] gap-2 items-center py-1.5 text-[13px] border-b border-line"><span class="font-medium text-c3">{locked[0]}</span><span class="hidden 2xl:block" /><span class="hidden 2xl:block" /><span class="num text-right font-semibold">{dec(locked[1])}</span><span class="hidden 2xl:block" /></div>}
+      {locked && <div class="grid grid-cols-[minmax(0,1fr)_auto] 2xl:grid-cols-[minmax(0,1fr)_56px_80px_76px_28px] gap-2 items-center py-1.5 text-[14px] border-b border-line"><span class="font-medium text-c3">{locked[0]}</span><span class="hidden 2xl:block" /><span class="hidden 2xl:block" /><span class="num text-right font-semibold">{dec(locked[1])}</span><span class="hidden 2xl:block" /></div>}
       {rows.map((r) => (
         <div key={r.id} class="grid grid-cols-[minmax(0,1fr)_56px_80px_28px] 2xl:grid-cols-[minmax(0,1fr)_56px_80px_76px_28px] gap-2 items-center py-1.5 border-b border-line">
           <input class={sm} placeholder="Name" value={r.name} onInput={(e) => up(r.id, { name: (e.target as HTMLInputElement).value })} />
           <input class={`${sm} text-right`} type="number" min={0} value={r.qty} onInput={(e) => up(r.id, { qty: num(e) })} aria-label="Qty" />
           <input class={`${sm} text-right`} type="number" min={0} value={r.unitCost} onInput={(e) => up(r.id, { unitCost: num(e) })} aria-label="Unit cost" />
-          <span class="hidden 2xl:block num text-right text-[13px]">{dec(r.qty * r.unitCost)}</span>
+          <span class="hidden 2xl:block num text-right text-[14px]">{dec(r.qty * r.unitCost)}</span>
           <button type="button" aria-label="Remove row" onClick={() => onChange(rows.filter((x) => x.id !== r.id))} class="w-7 h-7 grid place-items-center rounded-full text-c3 hover:bg-c1 cursor-pointer"><Icon name="close" size={12} /></button>
         </div>
       ))}
-      <div class="flex justify-between pt-2 text-[13px] font-semibold"><span>Total</span><span class="num">{dec(total)}</span></div>
+      <div class="flex justify-between pt-2 text-[14px] font-semibold"><span>Total</span><span class="num">{dec(total)}</span></div>
     </div>
   );
 }

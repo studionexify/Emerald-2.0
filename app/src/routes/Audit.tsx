@@ -27,7 +27,7 @@ const num = (e: Event) => Number((e.target as HTMLInputElement).value) || 0;
 const val = (e: Event) => (e.target as HTMLInputElement).value;
 const g = (n: number) => `${Math.round(n).toLocaleString("en-IN")} g`;
 const uniq = (xs: (string | undefined)[]) => [...new Set(xs.filter((x): x is string => !!x))].sort((a, b) => a.localeCompare(b));
-const sel = "h-9 px-3 rounded-xl border border-line bg-c0 text-[13px] min-w-0";
+const sel = "h-9 px-3 rounded-xl border border-line bg-c0 text-[14px] min-w-0";
 
 /** Spools that count as "on the shelf": active and not already empty. */
 const shelf = () => spoolsSig.value.filter((s) => s.active !== false && s.grams > 0 && s.status !== "empty");
@@ -63,7 +63,7 @@ function SpoolRow({ s, a }: { s: Spool; a: Audit }) {
   if (line) return (
     <div class={cols}>
       <SpoolHead s={s} />
-      <span class="text-sm text-right num"><span class="t-meta block">In Emerald</span>{line.before !== line.after && <><s class="text-c3">{g(line.before)}</s> </>}<b>{g(line.after)}</b></span>
+      <span class="text-[14px] text-right num"><span class="t-meta block">In Emerald</span>{line.before !== line.after && <><s class="text-c3">{g(line.before)}</s> </>}<b>{g(line.after)}</b></span>
       <span class="flex items-center gap-2 justify-end max-sm:col-span-2"><Status tone="done">{line.isNew ? "Added" : line.ok ? "Confirmed" : "Updated"}</Status>
         {!line.isNew && <Button variant="outline" onClick={() => { setSpoolGrams({ ...s, grams: line.after }, line.before, line.before + tare, a, "Audit undo"); put({ ...a, lines: a.lines.filter((l) => l.ref !== s.id) }); log(`Audit ${a.no}: undo ${spoolName(s)}`, spoolName(s), "stock"); }}>Undo</Button>}</span>
     </div>
@@ -71,7 +71,7 @@ function SpoolRow({ s, a }: { s: Spool; a: Audit }) {
   return (
     <div class={cols}>
       <SpoolHead s={s} />
-      <span class="text-sm text-right num"><span class="t-meta block">In Emerald</span>{g(s.grams)}</span>
+      <span class="text-[14px] text-right num"><span class="t-meta block">In Emerald</span>{g(s.grams)}</span>
       <span class="flex items-center gap-2 justify-end max-sm:col-span-2">
         <input class={`${inputCls} !w-[96px] !h-9 text-right num`} type="text" inputMode="numeric" pattern="[0-9]*" autoComplete="off" placeholder="Gross g" aria-label={`Gross weight of ${spoolName(s)}`}
           value={gross || ""} onInput={(e) => { const v = val(e).replace(/\D/g, ""); (e.target as HTMLInputElement).value = v; setGross(Number(v) || 0); }} />
@@ -92,11 +92,11 @@ function SpoolRow({ s, a }: { s: Spool; a: Audit }) {
 const SpoolHead = ({ s }: { s: Spool }) => (
   <span class="flex items-center gap-x-2.5 gap-y-0.5 min-w-0 flex-wrap">
     <span class="w-4 h-4 rounded border border-c2 shrink-0" style={{ background: spHex(s) }} />
-    <span class="text-sm">{s.material}</span><span class="text-c3">›</span>
-    <b class="text-sm">{s.colour}</b><span class="text-c3">›</span>
-    <b class="text-[22px] leading-none num" title="Spool number">#{s.slot ?? "?"}</b><span class="text-c3">›</span>
-    <span class="text-sm">{s.brand || "—"}</span><span class="text-c3">›</span>
-    <span class="text-sm text-c3">{s.spoolMat || "Plastic"}</span>
+    <span class="text-[14px]">{s.material}</span><span class="text-c3">›</span>
+    <b class="text-[14px]">{s.colour}</b><span class="text-c3">›</span>
+    <b class="text-[20px] leading-none num" title="Spool number">#{s.slot ?? "?"}</b><span class="text-c3">›</span>
+    <span class="text-[14px]">{s.brand || "—"}</span><span class="text-c3">›</span>
+    <span class="text-[14px] text-c3">{s.spoolMat || "Plastic"}</span>
   </span>
 );
 
@@ -107,7 +107,7 @@ function NewSpool({ a, f, done }: { a: Audit; f: { mat: string; col: string; bra
   const ok = d.material && d.colour && d.gross > 0;
   return (
     <Card class="!bg-c1">
-      <b class="text-sm">New spool found on the shelf</b>
+      <b class="text-[14px]">New spool found on the shelf</b>
       <div class="grid grid-cols-2 md:grid-cols-6 gap-2 mt-2">
         <Field label="Type"><input class={inputCls} list="au-mat" value={d.material} onInput={(e) => setD({ ...d, material: val(e) })} /></Field>
         <Field label="Colour"><input class={inputCls} list="au-col" value={d.colour} onInput={(e) => setD({ ...d, colour: val(e) })} /></Field>
@@ -143,7 +143,7 @@ function Combo({ label, value, opts, on, hex }: { label: string; value: string; 
     <div class="flex flex-col gap-0.5 min-w-0 relative"><span class="t-meta">{label}</span>
       <div class={`${sel} flex items-center gap-2 !px-2.5 focus-within:border-c4`}>
         {hex && exact && sq(opts.find((o) => o.toLowerCase() === q)!)}
-        <input class="flex-1 min-w-0 bg-transparent !outline-none !border-0 !shadow-none !ring-0 !min-h-0 !p-0 text-[13px]" style={{ outline: "none", boxShadow: "none" }} value={value} placeholder="Any — type or pick" aria-label={label} autoComplete="off"
+        <input class="flex-1 min-w-0 bg-transparent !outline-none !border-0 !shadow-none !ring-0 !min-h-0 !p-0 text-[14px]" style={{ outline: "none", boxShadow: "none" }} value={value} placeholder="Any — type or pick" aria-label={label} autoComplete="off"
           onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)} onInput={(e) => { on(val(e)); setOpen(true); }}
           onKeyDown={(e) => { if (e.key === "Enter" && list.length) { on(list.find((o) => o.toLowerCase() === q) ?? list[0]); setOpen(false); (e.target as HTMLInputElement).blur(); } if (e.key === "Escape") setOpen(false); }} />
         {value ? <button type="button" class="text-c3 px-1" aria-label={`Clear ${label}`} onMouseDown={(e) => e.preventDefault()} onClick={() => on("")}>✕</button>
@@ -151,8 +151,8 @@ function Combo({ label, value, opts, on, hex }: { label: string; value: string; 
       </div>
       {open && <div class="absolute z-20 top-full mt-1 left-0 min-w-full w-64 max-h-80 overflow-y-auto rounded-xl border border-line bg-c0 shadow-lg p-1.5 grid gap-0.5">
         {list.length ? list.map((o) => <button type="button" key={o} onMouseDown={(e) => e.preventDefault()} onClick={() => { on(o); setOpen(false); }}
-          class={`flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-[13px] text-left hover:bg-c1 ${o.toLowerCase() === q ? "bg-c1 font-semibold" : ""}`}>{hex && sq(o)}{o}</button>)
-          : <span class="px-2 py-1.5 text-[13px] text-c3">No match</span>}
+          class={`flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-[14px] text-left hover:bg-c1 ${o.toLowerCase() === q ? "bg-c1 font-semibold" : ""}`}>{hex && sq(o)}{o}</button>)
+          : <span class="px-2 py-1.5 text-[14px] text-c3">No match</span>}
       </div>}
     </div>
   );
@@ -185,9 +185,9 @@ function FilamentAudit({ a }: { a: Audit }) {
       </Card>
       {adding && <NewSpool a={a} f={f} done={() => setAdding(false)} />}
       <Card>
-        {!picked ? <p class="text-sm text-c3 py-2">Pick a type, colour or brand to list the spools to weigh.</p>
+        {!picked ? <p class="text-[14px] text-c3 py-2">Pick a type, colour or brand to list the spools to weigh.</p>
           : rows.length ? rows.map((s) => <SpoolRow key={s.id} s={s} a={a} />)
-          : <p class="text-sm text-c3 py-2">No spool in Emerald matches. If it's on your shelf, use “Not in list — add new spool”.</p>}
+          : <p class="text-[14px] text-c3 py-2">No spool in Emerald matches. If it's on your shelf, use “Not in list — add new spool”.</p>}
       </Card>
     </Section>
   );
@@ -254,8 +254,8 @@ function Report({ a }: { a: Audit }) {
         <b>{a.no} · {CAT_LABEL[a.cat]}</b>
         <span class="t-meta">Started {a.started} by {a.by} · finished {a.finished} by {a.finishedBy} · counted by {uniq(a.lines.map((l) => l.by)).join(", ") || "—"}</span>
       </div>
-      <p class="text-sm mt-1">{a.lines.length} checked · {ch.length} changed{a.writeOffs?.length ? ` · ${a.writeOffs.length} finished or lost, written off ${g(a.writeOffs.reduce((s, w) => s + w.grams, 0))} · ${inr(a.writeOffs.reduce((s, w) => s + w.value, 0))}` : ""}</p>
-      {(ch.length > 0 || !!a.writeOffs?.length) && <div class="mt-2 text-sm">
+      <p class="text-[14px] mt-1">{a.lines.length} checked · {ch.length} changed{a.writeOffs?.length ? ` · ${a.writeOffs.length} finished or lost, written off ${g(a.writeOffs.reduce((s, w) => s + w.grams, 0))} · ${inr(a.writeOffs.reduce((s, w) => s + w.value, 0))}` : ""}</p>
+      {(ch.length > 0 || !!a.writeOffs?.length) && <div class="mt-2 text-[14px]">
         {ch.map((l) => <div key={l.ref} class="flex justify-between gap-2 py-1 border-t border-line"><span class="min-w-0 truncate">{l.label}<span class="t-meta block">{l.by} · {l.at}</span></span><b class="num whitespace-nowrap">{l.isNew ? `new · ${l.after} ${l.unit}` : `${l.before} → ${l.after} ${l.unit}`}</b></div>)}
         {a.writeOffs?.map((w) => <div key={w.label} class="flex justify-between gap-2 py-1 border-t border-line"><span class="min-w-0 truncate">{w.label}<span class="t-meta block">{w.how === "finished" ? "Finished · emptied → archive" : "Lost · deleted → Bin"} · next: {w.next}</span></span><b class="num whitespace-nowrap">−{g(w.grams)}</b></div>)}
       </div>}
@@ -283,18 +283,18 @@ export function StockAudit() {
     setConfirm(false); setMode(null); setPick({}); setHist(true);
   };
   return (
-    <Page title="Store" sub="Stock audit — count everything on the shelf and cross-check against Emerald. Every change is logged with who counted it." tabs={WORKSHOP_TABS}
+    <Page title="Stock audit" sub="Count everything on the shelf and cross-check against Emerald. Every change is logged with who counted it." tabs={WORKSHOP_TABS}
       actions={<>
         <Button variant="outline" icon="list" onClick={() => setHist(!hist)}>{hist ? "Back to audit" : `Past audits (${done.length})`}</Button>
         {a && !hist && <Button icon="check" onClick={() => { setMode(null); setPick({}); setConfirm(true); }}>Finish &amp; reconcile</Button>}
       </>}
       toolbar={!hist && <Pick value={cat} on={(c) => { setCat(c); setConfirm(false); }} items={CATS} label={(c) => CAT_LABEL[c]} title="Audit" />}>
       <div class="w-full max-w-[860px] mx-auto flex flex-col gap-4">
-      {hist ? <>{done.length ? done.map((x) => <Report key={x.id} a={x} />) : <Card><p class="text-sm text-c3">No finished audits yet.</p></Card>}</>
+      {hist ? <>{done.length ? done.map((x) => <Report key={x.id} a={x} />) : <Card><p class="text-[14px] text-c3">No finished audits yet.</p></Card>}</>
       : !a ? (
         <Card>
-          <b class="text-[15px]">No {CAT_LABEL[cat].toLowerCase()} audit running</b>
-          <p class="text-sm text-c3 mt-1 mb-3">{cat === "filament"
+          <b class="text-[16px]">No {CAT_LABEL[cat].toLowerCase()} audit running</b>
+          <p class="text-[14px] text-c3 mt-1 mb-3">{cat === "filament"
             ? "Take every spool off the printers first. Then find each spool here by type, colour and brand, enter its gross weight with the spool, and update. Spools nobody checks are emptied and moved to the Bin when you finish — the next spool of the same type, colour and brand takes their place."
             : "Count each item on the shelf and update it here. Emerald takes the counted quantity and logs the difference. Items you don't count are left as they are."}</p>
           <Button icon="plus" onClick={() => start(cat)}>Start {CAT_LABEL[cat].toLowerCase()} audit</Button>
@@ -302,7 +302,7 @@ export function StockAudit() {
       ) : <>
         <Card>
           <div class="flex flex-wrap items-baseline justify-between gap-2">
-            <span><b class="text-[15px]">Audit {a.no} · {CAT_LABEL[cat]}</b> <Status tone="waiting">In progress</Status></span>
+            <span><b class="text-[16px]">Audit {a.no} · {CAT_LABEL[cat]}</b> <Status tone="waiting">In progress</Status></span>
             <span class="t-meta">Started {a.started} by {a.by}{a.lines.length ? ` · counted by ${uniq(a.lines.map((l) => l.by)).join(", ")}` : ""}</span>
           </div>
           <div class="mt-2"><Progress value={total ? Math.round((a.lines.length / total) * 100) : 0} /></div>
@@ -318,30 +318,30 @@ export function StockAudit() {
           <Card dark>
             <b>Finish {a.no}?</b>
             {cat === "filament" ? <>
-              <p class="text-sm mt-1">{miss.length ? `${miss.length} spool${miss.length > 1 ? "s were" : " was"} not logged in this audit. What should happen to ${miss.length > 1 ? "them" : "it"}?` : "Every spool was checked — nothing will change."}</p>
+              <p class="text-[14px] mt-1">{miss.length ? `${miss.length} spool${miss.length > 1 ? "s were" : " was"} not logged in this audit. What should happen to ${miss.length > 1 ? "them" : "it"}?` : "Every spool was checked — nothing will change."}</p>
               {miss.length > 0 && <>
                 <div class="grid sm:grid-cols-2 gap-2 mt-3">
                   {([["finished", "Mark the rest as finished", "Set to 0 g, marked empty and moved to the archive"], ["lost", "Mark the rest as lost", "Written off and deleted (moved to the Bin)"],
                     ["ok", "Mark the rest as correct", "They stay exactly as they are in Emerald"], ["decide", "Decide for each spool", "Choose finished, lost or correct one by one"]] as const).map(([k, t, d]) => (
                     <button type="button" key={k} onClick={() => setMode(k)} class={`text-left rounded-xl border px-3 py-2.5 ${mode === k ? "border-acc bg-acc-bg ring-1 ring-acc" : "border-line hover:bg-c1"}`}>
-                      <b class="text-sm block">{t}</b><span class="t-meta">{d}</span></button>))}
+                      <b class="text-[14px] block">{t}</b><span class="t-meta">{d}</span></button>))}
                 </div>
                 {mode === "decide" && <div class="flex flex-wrap items-center gap-2 mt-3"><span class="t-meta">Set every spool to</span>
                   {(["finished", "lost", "ok"] as Fate[]).map((k) => <Button key={k} variant={miss.every((x) => pick[x.id] === k) ? "primary" : "outline"}
                     onClick={() => setPick(Object.fromEntries(miss.map((x) => [x.id, k])))}>{FATE[k]}</Button>)}
                   <span class="t-meta">then change any single spool below</span></div>}
-                {mode && <div class="mt-3 text-sm max-h-80 overflow-y-auto">{miss.map((s) => { const f = fateOf(s.id), gone = new Set(miss.filter((m) => { const x = fateOf(m.id); return x && x !== "ok"; }).map((m) => m.id));
+                {mode && <div class="mt-3 text-[14px] max-h-80 overflow-y-auto">{miss.map((s) => { const f = fateOf(s.id), gone = new Set(miss.filter((m) => { const x = fateOf(m.id); return x && x !== "ok"; }).map((m) => m.id));
                   return <div key={s.id} class="flex flex-wrap items-center justify-between gap-2 py-2.5 border-t border-line">
                     <span class="min-w-0 flex flex-col gap-1"><span class="flex flex-wrap items-center gap-x-3 gap-y-1"><SpoolHead s={s} /><span class="text-c3">›</span><span class="num"><span class="t-meta">In Emerald </span><b>{g(s.grams)}</b></span></span>
                       <span class="t-meta block">{!f ? "Choose what happened" : f === "ok" ? "Stays as it is" : `${f === "lost" ? "Deleted → Bin" : "Emptied → archive"} · #${s.slot} becomes free · ${hasStock(s, gone) ? "others of this kind still in stock" : "none in stock, reorder"}`}</span></span>
                     {mode === "decide" ? <span class="inline-flex gap-1">{(["finished", "lost", "ok"] as Fate[]).map((k) => <button type="button" key={k} onClick={() => setPick({ ...pick, [s.id]: k })}
-                      class={`h-8 px-3 rounded-full border text-[13px] font-semibold ${f === k ? "bg-acc text-on-acc border-acc" : "border-line"}`}>{FATE[k]}</button>)}</span>
+                      class={`h-8 px-3 rounded-full border text-[14px] font-semibold ${f === k ? "bg-acc text-on-acc border-acc" : "border-line"}`}>{FATE[k]}</button>)}</span>
                       : <Status tone={f === "ok" ? "done" : f === "lost" ? "blocked" : "idle"}>{FATE[f!]}</Status>}
                   </div>; })}</div>}
                 {mode && (() => { const by = (k: Fate) => miss.filter((x) => fateOf(x.id) === k), left = miss.filter((x) => !fateOf(x.id)).length;
                   return <p class="t-meta mt-2">{by("finished").length} finished · {by("lost").length} lost ({g(by("lost").reduce((t, x) => t + x.grams, 0))} · {inr(by("lost").reduce((t, x) => t + spoolValue(x), 0))}) · {by("ok").length} correct{left ? ` · ${left} still to decide` : ""}</p>; })()}
               </>}
-            </> : <p class="text-sm mt-1">{a.lines.length} item{a.lines.length === 1 ? "" : "s"} counted. Items not counted stay as they are.</p>}
+            </> : <p class="text-[14px] mt-1">{a.lines.length} item{a.lines.length === 1 ? "" : "s"} counted. Items not counted stay as they are.</p>}
             <div class="flex gap-2 justify-end mt-3"><Button variant="outline" onClick={() => setConfirm(false)}>Keep counting</Button><Button disabled={cat === "filament" && miss.length > 0 && (!mode || miss.some((x) => !fateOf(x.id)))} onClick={finish}>Finish audit</Button></div>
           </Card>
         )}

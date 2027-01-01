@@ -68,13 +68,13 @@ export function QuoteFlow({ order, onClose, start }: { order: Order; onClose: ()
   return (
     <Sheet xl onClose={onClose} title={<span class="flex items-center gap-2.5 flex-wrap"><span>Quotation · {o.no}</span>{status}</span>}
       footer={<div class="flex-1 min-w-0 !h-auto flex items-center gap-3 flex-wrap [&_button]:!h-9">
-        <p class="text-[12.5px] min-w-0 flex-1 break-words">{msg || (q ? `Total ${inr(total)} incl. GST` : "Create the quotation to see the document.")}</p>
+        <p class="text-[12px] min-w-0 flex-1 break-words">{msg || (q ? `Total ${inr(total)} incl. GST` : "Create the quotation to see the document.")}</p>
         <Button variant="outline" onClick={onClose}>Close</Button>
       </div>}>
       <div class="h-full min-h-0 lg:grid lg:grid-cols-[minmax(360px,460px)_minmax(0,1fr)]">
         <div class="h-full min-h-0 overflow-y-auto overscroll-contain p-4 grid gap-3 content-start lg:border-r lg:border-line">
-          {o.blocked && /declined/i.test(o.blocked) && <div class="rounded-xl bg-red-bg text-red px-3 py-2 text-[13px] flex items-center gap-2"><span class="flex-1 min-w-0 break-words">{o.blocked}</span><button type="button" class="underline font-semibold cursor-pointer !min-h-0" onClick={() => reopenQuote(o)}>Reopen</button></div>}
-          {done && <div class="rounded-xl bg-grn-bg text-grn px-3 py-2 text-[13px] font-medium">Approved and in {stage === "production" ? "Production" : stage}. Start printing from the Floor button on the Client tab.</div>}
+          {o.blocked && /declined/i.test(o.blocked) && <div class="rounded-xl bg-red-bg text-red px-3 py-2 text-[14px] flex items-center gap-2"><span class="flex-1 min-w-0 break-words">{o.blocked}</span><button type="button" class="underline font-semibold cursor-pointer !min-h-0" onClick={() => reopenQuote(o)}>Reopen</button></div>}
+          {done && <div class="rounded-xl bg-grn-bg text-grn px-3 py-2 text-[14px] font-medium">Approved and in {stage === "production" ? "Production" : stage}. Start printing from the Floor button on the Client tab.</div>}
 
           <Block n={1} title="Client" state={named ? <Chip tone="grn">Ready</Chip> : <Chip tone="amb">Name needed</Chip>}>
             <Field label="Name"><input class={inputCls} value={name} placeholder="Client name" onInput={(e) => setName((e.target as HTMLInputElement).value)} onBlur={commitClient} /></Field>
@@ -82,22 +82,22 @@ export function QuoteFlow({ order, onClose, start }: { order: Order; onClose: ()
               <Field label="Phone (for WhatsApp)"><input class={inputCls} inputMode="tel" value={phone} placeholder="98765 43210" onInput={(e) => setPhone((e.target as HTMLInputElement).value)} onBlur={commitClient} /></Field>
               <Field label="Email"><input class={inputCls} type="email" value={email} placeholder="client@email.com" onInput={(e) => setEmail((e.target as HTMLInputElement).value)} onBlur={commitClient} /></Field>
             </div>
-            <Field label="Address on the quotation (optional)"><textarea class="w-full rounded-xl border border-line bg-c0 px-3 py-2 text-[13px] outline-none focus:border-acc" rows={2} value={addr} onInput={(e) => setAddr((e.target as HTMLTextAreaElement).value)} onBlur={commitAddr} /></Field>
+            <Field label="Address on the quotation (optional)"><textarea class="w-full rounded-xl border border-line bg-c0 px-3 py-2 text-[14px] outline-none focus:border-acc" rows={2} value={addr} onInput={(e) => setAddr((e.target as HTMLTextAreaElement).value)} onBlur={commitAddr} /></Field>
           </Block>
 
-          <Block n={2} title="Quotation" state={q ? <span class="num text-[13px] font-semibold">{q.no}</span> : undefined}>
+          <Block n={2} title="Quotation" state={q ? <span class="num text-[14px] font-semibold">{q.no}</span> : undefined}>
             {!q ? <><p class="t-meta">Made from the order's lines and prices. You can still edit it before sending.</p><Button icon="doc" disabled={!named} onClick={create}>Create quotation</Button>{!named && <p class="t-meta">Enter the client's name first.</p>}</>
               : <>
                 <div class="grid grid-cols-2 gap-2.5"><Field label="Valid until"><input class={inputCls} type="date" value={q.valid} onInput={(e) => upd({ valid: (e.target as HTMLInputElement).value })} /></Field>
-                  <label class="flex items-end gap-2 text-[12.5px] pb-1.5 cursor-pointer"><input type="checkbox" checked={!!q.inclGst} onChange={(e) => setGst((e.target as HTMLInputElement).checked)} /><span>Order prices already include {q.gstRate}% GST</span></label></div>
+                  <label class="flex items-end gap-2 text-[12px] pb-1.5 cursor-pointer"><input type="checkbox" checked={!!q.inclGst} onChange={(e) => setGst((e.target as HTMLInputElement).checked)} /><span>Order prices already include {q.gstRate}% GST</span></label></div>
                 <div class="grid gap-1.5">{q.lines.map((l, k) => (
                   <div key={k} class="grid grid-cols-[minmax(0,1fr)_3.5rem_5.5rem] gap-1.5 items-end">
                     <Field label={k === 0 ? "Item" : ""}><input class={inputCls} value={l.desc} onInput={(e) => upd({ lines: q.lines.map((x, j) => (j === k ? { ...x, desc: (e.target as HTMLInputElement).value } : x)) })} /></Field>
                     <Field label={k === 0 ? "Qty" : ""}><input class={`${inputCls} num`} type="number" min={1} value={l.qty} onInput={(e) => upd({ lines: q.lines.map((x, j) => (j === k ? { ...x, qty: Number((e.target as HTMLInputElement).value) || 0 } : x)) })} /></Field>
                     <Field label={k === 0 ? "Price ex-GST" : ""}><input class={`${inputCls} num`} type="number" step="any" value={l.rate} onInput={(e) => upd({ lines: q.lines.map((x, j) => (j === k ? { ...x, rate: Number((e.target as HTMLInputElement).value) || 0 } : x)) })} /></Field>
                   </div>))}</div>
-                <Field label="Technical data (one per line: print time, weight, finish, delivery)"><textarea class="w-full rounded-xl border border-line bg-c0 px-3 py-2 text-[13px] outline-none focus:border-acc" rows={3} value={q.tech ?? ""} onInput={(e) => upd({ tech: (e.target as HTMLTextAreaElement).value || undefined })} /></Field>
-                <div class="flex justify-between text-[13px] border-t border-line pt-2"><span class="text-c3">Total incl. {q.gstRate}% GST</span><b class="num">{inr(total)}</b></div>
+                <Field label="Technical data (one per line: print time, weight, finish, delivery)"><textarea class="w-full rounded-xl border border-line bg-c0 px-3 py-2 text-[14px] outline-none focus:border-acc" rows={3} value={q.tech ?? ""} onInput={(e) => upd({ tech: (e.target as HTMLTextAreaElement).value || undefined })} /></Field>
+                <div class="flex justify-between text-[14px] border-t border-line pt-2"><span class="text-c3">Total incl. {q.gstRate}% GST</span><b class="num">{inr(total)}</b></div>
                 {Math.abs(total - orderTotal(o)) > 1 && !o.approved && <p class="t-meta">The order panel says {inr(orderTotal(o))}. Approving makes the order match this quotation.</p>}
               </>}
           </Block>
@@ -120,7 +120,7 @@ export function QuoteFlow({ order, onClose, start }: { order: Order; onClose: ()
 
           <Block n={4} title="Client's answer" state={outcome === "approved" ? <Chip tone="grn">Approved</Chip> : outcome === "lost" ? <Chip tone="red">Declined</Chip> : undefined}>
             {done ? <p class="t-meta">Recorded. The order is in {stage === "production" ? "Production" : stage}.</p> : !ready ? <p class="t-meta">Available once the quotation exists.</p> : mode === "approve" ? <>
-              <p class="text-[13px] font-medium">Approve and send to Production</p>
+              <p class="text-[14px] font-medium">Approve and send to Production</p>
               <div class="grid grid-cols-2 gap-2.5">
                 <Field label="How was it approved? (optional)"><input class={inputCls} value={note} placeholder="e.g. WhatsApp OK" onInput={(e) => setNote((e.target as HTMLInputElement).value)} /></Field>
                 <Field label="PO number (optional)"><input class={inputCls} value={po} onInput={(e) => setPo((e.target as HTMLInputElement).value)} /></Field>
@@ -128,7 +128,7 @@ export function QuoteFlow({ order, onClose, start }: { order: Order; onClose: ()
               <div class="grid gap-1.5"><span class="t-meta">What to print: material and colour per item (the Floor sheet picks spools from these)</span>
                 {o.items.map((i, k) => (
                   <div key={k} class="grid grid-cols-[minmax(0,1fr)_5.5rem_7.5rem] gap-1.5 items-center">
-                    <span class="text-[13px] min-w-0 break-words"><b>{i.qty}×</b> {i.name}</span>
+                    <span class="text-[14px] min-w-0 break-words"><b>{i.qty}×</b> {i.name}</span>
                     <select class={inputCls} aria-label={`Material for ${i.name}`} value={items[k]?.material} onChange={(e) => setItems(items.map((x, j) => (j === k ? { ...x, material: (e.target as HTMLSelectElement).value } : x)))}>{storeMats.map((m) => <option key={m}>{m}</option>)}</select>
                     <input class={inputCls} list="qf-colours" placeholder="Colour" aria-label={`Colour for ${i.name}`} value={items[k]?.colour} onInput={(e) => setItems(items.map((x, j) => (j === k ? { ...x, colour: (e.target as HTMLInputElement).value } : x)))} />
                   </div>))}
@@ -147,7 +147,7 @@ export function QuoteFlow({ order, onClose, start }: { order: Order; onClose: ()
         </div>
         <div class="h-full min-h-0 overflow-auto bg-canvas p-4 max-lg:hidden">
           {q ? <div class="mx-auto max-w-[820px]"><DocSheet d={fromQuote(q)} /></div>
-            : <div class="h-full min-h-[260px] rounded-2xl border border-dashed border-c2/60 flex items-center justify-center text-center p-6 text-c3 text-[13px]"><span><Icon name="doc" size={22} /><br />The quotation document appears here once you create it.</span></div>}
+            : <div class="h-full min-h-[260px] rounded-2xl border border-dashed border-c2/60 flex items-center justify-center text-center p-6 text-c3 text-[14px]"><span><Icon name="doc" size={22} /><br />The quotation document appears here once you create it.</span></div>}
         </div>
       </div>
     </Sheet>

@@ -9,8 +9,8 @@ export function MediaImg({ v, alt, class: cls }: { v?: string; alt: string; clas
 export function MediaFile({ v, alt, class: cls, fallback }: { v?: string; alt: string; class?: string; fallback: preact.ComponentChildren }) {
   const src = useMedia(v);
   if (!v) return <>{fallback}</>;
-  if (mediaMime(v).startsWith("image/")) return src ? <img src={src} alt={alt} class={cls} /> : <span class="text-xs text-c3">Loading…</span>;
-  return src ? <a href={src} target="_blank" rel="noopener" class="text-xs underline">Open file</a> : <span class="text-xs text-c3">Loading…</span>;
+  if (mediaMime(v).startsWith("image/")) return src ? <img src={src} alt={alt} class={cls} /> : <span class="text-[12px] text-c3">Loading…</span>;
+  return src ? <a href={src} target="_blank" rel="noopener" class="text-[12px] underline">Open file</a> : <span class="text-[12px] text-c3">Loading…</span>;
 }
 
 /** Full-screen viewer: fills the screen. Shows the small preview at once (scaled up), then swaps in the full image when it arrives. */
@@ -19,8 +19,8 @@ export function Lightbox({ v, preview, alt, onClose }: { v: string; preview?: st
   const src = full || small;
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && (e.stopPropagation(), onClose()); addEventListener("keydown", k, true); return () => removeEventListener("keydown", k, true); }, []);
   return <div data-zoomable class="fixed inset-0 z-[80] bg-black/90 flex items-center justify-center p-3 sm:p-6 cursor-zoom-out sheet-fade" onClick={onClose} role="dialog" aria-label={alt}>
-    {src ? <img src={src} alt={alt} class={`w-full h-full object-contain ${full ? "" : "blur-[2px]"}`} /> : <span class="text-white/70 text-sm">Loading…</span>}
-    <span class="absolute top-3 right-4 text-white/80 text-[13px]">{alt}{src && !full ? " · loading full size…" : ""} · Esc to close</span>
+    {src ? <img src={src} alt={alt} class={`w-full h-full object-contain ${full ? "" : "blur-[2px]"}`} /> : <span class="text-white/70 text-[14px]">Loading…</span>}
+    <span class="absolute top-3 right-4 text-white/80 text-[14px]">{alt}{src && !full ? " · loading full size…" : ""} · Esc to close</span>
   </div>;
 }
 /** Small thumbnail; opens the reduced image full screen. */

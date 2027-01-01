@@ -330,7 +330,7 @@ export function attention(orders: Order[], spools: { material: string; colour: s
   logs.filter((m) => m.fail > Math.max(5, floor * 2)).forEach((m) => quality.push({ t: "warn", text: `${m.printer} failing ${m.fail}% vs floor ${Math.round(floor)}%`, href: "/workshop/printers" }));
   qcSig.value.filter((q) => q.result === "scrap").forEach((q) => quality.push({ t: "info", text: `${q.orderNo} QC ended in scrap (${q.grams} g)`, href: "/work/qc" }));
   const flow: Alert[] = [];
-  orders.filter((o) => o.stage !== "archived" && o.due < t).forEach((o) => flow.push({ t: "danger", text: `${o.no} missed target date (${o.due})`, href: "/work/orders" }));
+  orders.filter((o) => o.stage !== "archived" && o.due < t).forEach((o) => flow.push({ t: "danger", text: `${o.no} missed its date, ${new Date(`${o.due}T00:00`).toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}`, href: "/work/orders" }));
   orders.filter((o) => o.stage !== "archived" && daysBetween(o.created, t) > 21).forEach((o) => flow.push({ t: "warn", text: `${o.no} open more than three weeks`, href: "/work/orders" }));
   // Two devices issuing offline can take the same number; the books must not carry both unnoticed.
   const seen = new Map<string, number>(); invoicesSig.value.forEach((i) => seen.set(i.no, (seen.get(i.no) ?? 0) + 1));
