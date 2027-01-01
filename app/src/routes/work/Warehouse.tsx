@@ -64,7 +64,7 @@ export default function Warehouse() {
     <Section title="Stock" note={String(rows.length)}>
       {!rows.length ? <p class="t-meta px-1">{all.length ? "Nothing matches." : "The warehouse is empty. Good pieces appear here as runs come off the printers."}</p>
         : <div class="overflow-x-auto"><table class="w-auto border-collapse text-[13px]">
-          <thead><tr class="text-[11px] text-c2 uppercase text-left"><th class="px-1.5 py-1" /><th class="px-1.5">Item</th><th class="px-1.5 text-right max-md:hidden">On hand</th><th class="px-1.5 max-md:hidden">Reserved · free</th><th class="px-1.5 max-md:hidden" /></tr></thead>
+          <thead><tr class="text-[11px] text-c2 text-left"><th class="px-1.5 py-1" /><th class="px-1.5">Item</th><th class="px-1.5 text-right max-md:hidden">On hand</th><th class="px-1.5 max-md:hidden">Reserved · free</th><th class="px-1.5 max-md:hidden" /></tr></thead>
           <tbody>{rows.map((l) => <tr key={`${l.orderNo}:${l.item}`} class="border-t border-line align-middle">
             <td class="px-1.5 py-1"><Thumb thumb={l.thumb} alt={l.item} /></td>
             <td class="px-1.5 max-w-[22rem]"><b class="block break-words">{l.item}</b><span class="t-meta block break-words">{l.orderNo} · {l.customer || "—"} · {TYPE_LABEL[l.type]} · {[l.material, l.colour].filter(Boolean).join(" · ")}</span>

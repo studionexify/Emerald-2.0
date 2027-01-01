@@ -64,7 +64,7 @@ export function DayBook() {
 >
       <div class="grid gap-2 grid-cols-1 sm:grid-cols-3">
         {accs.map((a) => (
-          <button key={a.id} onClick={() => setAcc(a.id)} aria-pressed={a.id === acc} class={`text-left rounded-2xl px-3 py-2 cursor-pointer border ${a.id === acc ? "bg-c0 border-c4" : "bg-c0 border-line hover:bg-c1/40"}`}>
+          <button key={a.id} onClick={() => setAcc(a.id)} aria-pressed={a.id === acc} class={`text-left rounded-2xl px-3 py-2 cursor-pointer border ${a.id === acc ? "bg-c0 border-acc" : "bg-c0 border-line hover:bg-c1/40"}`}>
             <div class="flex items-baseline justify-between gap-2"><span class="t-meta">{a.name}</span><span class="t-meta num">{statementSig.value.filter((l) => l.account === a.id && l.state === "review").length} to review</span></div>
           </button>
         ))}
@@ -108,7 +108,7 @@ function Ledger({ acc, upto }: { acc: string; upto: string }) {
   let last = "";
   return (
     <div class="text-[13px]">
-      <div class={`${cols} h-7 t-meta uppercase tracking-[0.06em]`}><span>Entry</span><span class="hidden md:block">Kind</span><span class="text-right">Money out (Cr)</span><span class="text-right">Money in (Dr)</span></div>
+      <div class={`${cols} h-7 t-meta`}><span>Entry</span><span class="hidden md:block">Kind</span><span class="text-right">Money out (Cr)</span><span class="text-right">Money in (Dr)</span></div>
       {withBal.map(({ m }) => {
         const div = m.date !== last ? (last = m.date, <div key={`d${m.date}`} class="px-3 h-6 flex items-center bg-c1/50 border-t border-line t-meta font-semibold">{new Date(m.date).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}</div>) : null;
         return [div, (
@@ -165,7 +165,7 @@ export function Purchases() {
             <Button variant="outline" onClick={() => upd({ lines: [...(open.lines ?? []), { desc: "", amount: 0 }] })}>Add line</Button>
           </div>
           <div class="text-xs text-c3 mt-2">Filed in Drive → “Emerald — Purchase Documents / FY {fyOf(open.date || today())}”</div>
-          {[...chk.block.map((t) => ["Blocks", t]), ...chk.warn.map((t) => ["Check", t])].map(([k, t]) => <div key={t} class={`mt-2 rounded-xl p-2 text-xs ${k === "Blocks" ? "bg-c4 text-c0" : "bg-c1"}`}><b>{k}:</b> {t}</div>)}
+          {[...chk.block.map((t) => ["Blocks", t]), ...chk.warn.map((t) => ["Check", t])].map(([k, t]) => <div key={t} class={`mt-2 rounded-xl p-2 text-xs ${k === "Blocks" ? "bg-acc text-on-acc" : "bg-c1"}`}><b>{k}:</b> {t}</div>)}
           {open.status !== "logged" && <>
             <Field label="Paid from"><select class={`${inputCls} mt-2`} value={paidFrom} onChange={(e) => setPaidFrom((e.target as HTMLSelectElement).value)}><option value="">Not paid yet</option>{modeAccounts().map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></Field>
             <div class="flex gap-2 mt-3"><Button variant="outline" onClick={() => { upd({ status: "rejected" }); setOpen(null); }}>Reject</Button><Button disabled={chk.block.length > 0} onClick={() => { confirmBill(open, paidFrom); setOpen(null); }}>Log expense</Button></div>
@@ -232,8 +232,8 @@ export function Finance() {
         <Fig label="Pipeline" value={inr(f.pipeline)} rule="Open order value — never revenue" />
       </div>
       <div class="grid gap-2 lg:grid-cols-2">
-        <Card><CardTitle>Earned vs spent · April-first</CardTitle><Line height={110} a={mo.map((m) => Math.round(m.earned / 1000))} b={mo.map((m) => Math.round(m.spent / 1000))} labels={mo.map((m) => m.label)} /></Card>
-        <Card><CardTitle>Expenses by category (₹k)</CardTitle>{heads.size ? <Bars height={110} data={[...heads.values()].map((v) => Math.round(v / 1000))} labels={[...heads.keys()]} /> : <Empty title="No expenses in this window" />}</Card>
+        <Card><CardTitle>Earned vs spent · April-first</CardTitle><Line names={["Earned", "Spent"]} fmt={(n) => `₹${n}k`} a={mo.map((m) => Math.round(m.earned / 1000))} b={mo.map((m) => Math.round(m.spent / 1000))} labels={mo.map((m) => m.label)} /></Card>
+        <Card><CardTitle>Expenses by category (₹k)</CardTitle>{heads.size ? <Bars data={[...heads.values()].map((v) => Math.round(v / 1000))} labels={[...heads.keys()]} /> : <Empty title="No expenses in this window" />}</Card>
       </div>
       <SubTabs value={tab} onChange={setTab} items={[["today", `Do today (${doToday.length})`], ["expenses", "Expenses"], ["outstanding", "Outstanding by age"], ["receipts", "Receipts"]]} />
       <Card>
@@ -320,11 +320,11 @@ export function Accounts() {
   return (
     <Shell title="Statements & wallets" sub="Upload CSV, Excel or PDF from net banking — columns are found by name. Matching: unpaid invoice by exact amount or net of 1%/2% TDS, then customer name, then unpaid expense."
       actions={<><Button variant="outline" onClick={async () => { const name = (await askText("Account name"))?.trim(); if (!name) return; const op = await askText("Opening balance ₹", { value: "0" }); if (op === null) return; accountsSig.value = [...accountsSig.value, { id: uid(), name, opening: Number(op) || 0 }]; }}>Add account</Button>
-        <label class="inline-flex items-center justify-center h-9 md:h-10 px-4 rounded-full bg-c4 text-c0 text-sm font-medium cursor-pointer">Upload statement<input id="mauny-statement" type="file" accept=".csv,.tsv,.txt,.xlsx,.xlsm,.pdf" class="sr-only" onChange={(e) => onFile((e.target as HTMLInputElement).files)} /></label></>}
+        <label class="inline-flex items-center justify-center h-9 md:h-10 px-4 rounded-[10px] bg-acc text-on-acc text-sm font-medium cursor-pointer">Upload statement<input id="mauny-statement" type="file" accept=".csv,.tsv,.txt,.xlsx,.xlsm,.pdf" class="sr-only" onChange={(e) => onFile((e.target as HTMLInputElement).files)} /></label></>}
       toolbar={<div class="flex flex-wrap gap-2 items-center"><SubTabs value={acc} onChange={setAcc} items={modeAccounts().map((a) => [a.id, a.name] as [string, string])} /><Pick title="Lines" value={f} on={setF} items={["review", "confirmed", "rejected", "all"]} label={(s) => s} /></div>}>
       {msg && <p class="text-sm font-medium" role="status">{msg}</p>}
       <div class="grid gap-2 grid-cols-1 sm:grid-cols-3">
-        {modeAccounts().map((a) => <button key={a.id} onClick={() => setAcc(a.id)} aria-pressed={a.id === acc} class={`text-left rounded-2xl px-3 py-2 cursor-pointer bg-c0 border ${a.id === acc ? "border-c4" : "border-line hover:bg-c1/40"}`}><div class="t-meta">{a.name}</div><div class="t-meta num">{statementSig.value.filter((l) => l.account === a.id && l.state === "review").length} lines to review</div></button>)}
+        {modeAccounts().map((a) => <button key={a.id} onClick={() => setAcc(a.id)} aria-pressed={a.id === acc} class={`text-left rounded-2xl px-3 py-2 cursor-pointer bg-c0 border ${a.id === acc ? "border-acc" : "border-line hover:bg-c1/40"}`}><div class="t-meta">{a.name}</div><div class="t-meta num">{statementSig.value.filter((l) => l.account === a.id && l.state === "review").length} lines to review</div></button>)}
       </div>
       <Card class="!py-1">
         {lines.length ? <Table rows={lines} rowKey={(l) => l.id} onRow={peek} cols={[

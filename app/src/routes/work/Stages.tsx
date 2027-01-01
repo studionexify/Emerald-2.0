@@ -65,7 +65,7 @@ function JobRun({ j, put }: { j: Job; put: (p: Partial<Job>, why?: string) => vo
     <PaneSection title="Run">
       <Field label="Spool used"><select class={inputCls} value={sp} onChange={(e) => setSp((e.target as HTMLSelectElement).value)}><option value="">Choose spool</option>{spoolOpts().map((o) => <option key={o}>{o}</option>)}</select></Field>
       {js && j.status !== "done" && <div class="rounded-xl bg-c1 px-3 py-2.5 text-sm flex items-center justify-between gap-3"><span>Spool after this job (gross)</span><b class="num">{spoolGross(js).toLocaleString("en-IN")} − {j.grams} = {after.toLocaleString("en-IN")} g</b></div>}
-      {js && j.status !== "done" && after < 250 && <p class="text-xs font-semibold">{after < 0 ? `⚠ Not enough filament — short by ${-after} g. Load another spool.` : "⚠ Spool will be low after this job."}</p>}
+      {js && j.status !== "done" && after < 250 && <p class="text-xs font-semibold">{after < 0 ? `Not enough filament — short by ${-after} g. Load another spool.` : "Spool will be low after this job."}</p>}
       <Actions>
         {j.status === "queued" && <Button onClick={() => startJob(j)}>Start print</Button>}
         {j.status === "printing" && <Button onClick={() => finishJob(j)}>Mark done · draw {j.grams} g</Button>}
@@ -104,7 +104,7 @@ export function Production() {
       </Section>
       <Section title="Machines" note={`${printersSig.value.filter((p) => p.active !== false).length} printers`}>
         <div class="listbox">
-          <div class="hidden lg:grid grid-cols-[minmax(0,1.4fr)_110px_repeat(4,72px)_minmax(0,1.4fr)] gap-x-3 px-3 h-7 items-center t-meta uppercase tracking-[0.06em]"><span>Printer</span><span>Status</span><span class="text-right">Util</span><span class="text-right">Uptime</span><span class="text-right">Blocked</span><span class="text-right">Fail</span><span>Now</span></div>
+          <div class="hidden lg:grid grid-cols-[minmax(0,1.4fr)_110px_repeat(4,72px)_minmax(0,1.4fr)] gap-x-3 px-3 h-7 items-center t-meta"><span>Printer</span><span>Status</span><span class="text-right">Util</span><span class="text-right">Uptime</span><span class="text-right">Blocked</span><span class="text-right">Fail</span><span>Now</span></div>
           {printersSig.value.filter((p) => p.active !== false).map((p) => {
             const m = machineStats(p.name);
             return (

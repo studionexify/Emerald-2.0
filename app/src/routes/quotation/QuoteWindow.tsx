@@ -30,7 +30,7 @@ function ImageSlot({ item, label, onPut }: { item: Item; label: string; onPut: (
     <div class="shrink-0 w-[88px]">
       <label tabIndex={0} title="Click to choose a picture, drop one here, or hover and press Ctrl+V to paste"
         onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={(e) => { e.preventDefault(); setDrag(false); take(e.dataTransfer?.files?.[0]); }}
-        class={`block w-[88px] h-[88px] rounded-xl border border-dashed overflow-hidden cursor-pointer relative ${drag ? "border-c4 bg-c1" : "border-c3/60 bg-c1/60"}`}>
+        class={`block w-[88px] h-[88px] rounded-xl border border-dashed overflow-hidden cursor-pointer relative ${drag ? "border-acc bg-acc-bg" : "border-c3/60 bg-c1/60"}`}>
         {src ? <img src={src} alt={label} class="w-full h-full object-cover" />
           : <span class="absolute inset-0 grid place-items-center text-center text-[10.5px] leading-tight text-c3 px-1.5"><span><Icon name="image" size={18} /><br />Add picture<br />or paste</span></span>}
         <input type="file" accept="image/*" class="sr-only" onChange={(e) => { take((e.target as HTMLInputElement).files?.[0]); (e.target as HTMLInputElement).value = ""; }} />
@@ -85,7 +85,7 @@ export function QuoteWindow({ order, quote, seed, onClose, onSaved }: { order?: 
             <h3 class="text-[14px] font-semibold">Quotation for</h3>
             <div class="flex gap-1.5 flex-wrap" role="group" aria-label="Type">
               {([["client", "Client"], ["bulk", "Bulk"], ["b2b", "B2B"]] as const).map(([k, l]) => <button key={k} type="button" aria-pressed={d.kind === k} onClick={() => put({ kind: k })} disabled={!!order && (order.size === "b2b") !== (k === "b2b") && false}
-                class={`h-8 !min-h-0 px-3.5 rounded-full text-[13px] font-semibold cursor-pointer ${d.kind === k ? "bg-c4 text-c0" : "bg-c1"}`}>{l}</button>)}
+                class={`h-8 !min-h-0 px-3.5 rounded-full text-[13px] font-semibold cursor-pointer ${d.kind === k ? "bg-acc text-on-acc" : "bg-c1"}`}>{l}</button>)}
             </div>
             <Field label="Client name"><input class={inputCls} list="qw-clients" value={d.customer} placeholder="Client or company" onInput={(e) => {
               const v = (e.target as HTMLInputElement).value, c = clientsSig.value.find((x) => x.name.trim().toLowerCase() === v.trim().toLowerCase());
@@ -96,7 +96,7 @@ export function QuoteWindow({ order, quote, seed, onClose, onSaved }: { order?: 
               <Field label="Phone"><input class={inputCls} inputMode="tel" value={d.phone} onInput={(e) => put({ phone: (e.target as HTMLInputElement).value })} /></Field>
               <Field label="Email"><input class={inputCls} type="email" value={d.email} onInput={(e) => put({ email: (e.target as HTMLInputElement).value })} /></Field>
             </div>
-            <Field label="Address on the quotation (optional)"><textarea class="w-full rounded-xl border border-line bg-c0 px-3 py-2 text-[13px] outline-none focus:border-c4" rows={2} value={d.address} onInput={(e) => put({ address: (e.target as HTMLTextAreaElement).value })} /></Field>
+            <Field label="Address on the quotation (optional)"><textarea class="w-full rounded-xl border border-line bg-c0 px-3 py-2 text-[13px] outline-none focus:border-acc" rows={2} value={d.address} onInput={(e) => put({ address: (e.target as HTMLTextAreaElement).value })} /></Field>
             <div class={t}>
               <Field label="Needed by (optional)"><input class={inputCls} type="date" value={d.due} onInput={(e) => put({ due: (e.target as HTMLInputElement).value })} /></Field>
               <Field label="Valid until"><input class={inputCls} type="date" value={d.valid} onInput={(e) => put({ valid: (e.target as HTMLInputElement).value })} /></Field>
@@ -107,7 +107,7 @@ export function QuoteWindow({ order, quote, seed, onClose, onSaved }: { order?: 
             <div class="flex items-center gap-2"><h3 class="text-[14px] font-semibold flex-1">Items · {d.items.length}</h3><Button variant="outline" icon="plus" onClick={addItem}>Add item</Button></div>
             <p class="t-meta">Pictures and print details are internal: they are not printed on the client's PDF, and they become the order's line pictures when the quote is approved. Prices here are before GST.</p>
             {d.items.map((i, k) => (
-              <div key={k} class={`rounded-2xl border p-2.5 flex gap-3 ${k === cur ? "border-c4" : "border-line"}`} onFocusIn={() => setCur(k)}>
+              <div key={k} class={`rounded-2xl border p-2.5 flex gap-3 ${k === cur ? "border-acc" : "border-line"}`} onFocusIn={() => setCur(k)}>
                 <ImageSlot item={i} label={`${i.name || `Item ${k + 1}`}`} onPut={(p) => putItem(k, p)} />
                 <div class="min-w-0 flex-1 grid gap-2">
                   <input class={inputCls} placeholder="Item name / description" aria-label="Item name" value={i.name} onInput={(e) => putItem(k, { name: (e.target as HTMLInputElement).value })} />
@@ -131,7 +131,7 @@ export function QuoteWindow({ order, quote, seed, onClose, onSaved }: { order?: 
           </section>
 
           <section class="grid gap-2">
-            <Field label="Notes on the quotation (optional, one per line)"><textarea class="w-full rounded-xl border border-line bg-c0 px-3 py-2 text-[13px] outline-none focus:border-c4" rows={2} value={d.tech} onInput={(e) => put({ tech: (e.target as HTMLTextAreaElement).value })} /></Field>
+            <Field label="Notes on the quotation (optional, one per line)"><textarea class="w-full rounded-xl border border-line bg-c0 px-3 py-2 text-[13px] outline-none focus:border-acc" rows={2} value={d.tech} onInput={(e) => put({ tech: (e.target as HTMLTextAreaElement).value })} /></Field>
             <div class="rounded-xl bg-c1/60 p-3 grid gap-1 text-[13px]">
               <div class="flex justify-between"><span class="text-c3">Sub-total</span><span class="num">{inr(sub)}</span></div>
               <div class="flex justify-between"><span class="text-c3">GST {gst}%</span><span class="num">{inr(tax)}</span></div>

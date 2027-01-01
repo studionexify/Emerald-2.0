@@ -1,62 +1,55 @@
-export type NavItem = { href: string; label: string; icon: string };
+export type NavItem = { href: string; label: string; icon: string; /** nested under the item above it */ sub?: boolean };
 
-/** Sidebar groups. Production is split by who the work is for. */
+/** Sidebar groups, in the order work moves through the studio. */
 export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
-  { label: "", items: [{ href: "/", label: "Dashboard", icon: "home" }, { href: "/quotation", label: "Quotation", icon: "doc" }] },
-  { label: "Production", items: [
-    { href: "/work/b2b", label: "Bulk & B2B", icon: "work" },
-    { href: "/work", label: "Client", icon: "user" },
-    { href: "/work/inhouse", label: "In-house", icon: "wrench" },
-    { href: "/work/warehouse", label: "Warehouse", icon: "box" },
+  { label: "", items: [
+    { href: "/", label: "Home", icon: "home" },
+    { href: "/todo", label: "To-do", icon: "check" },
   ] },
-  { label: "Operations", items: [
-    { href: "/workshop", label: "Store", icon: "box" },
-    { href: "/calculator", label: "Nexcal", icon: "calc" },
-    { href: "/nexder", label: "Nexder", icon: "nexder" },
-    { href: "/retail", label: "Shop Retail", icon: "box" },
-    { href: "/mauny", label: "Mauny", icon: "money" },
+  { label: "Work", items: [
+    { href: "/work/orders", label: "Orders", icon: "work" },
+    { href: "/work", label: "Client", icon: "user", sub: true },
+    { href: "/work/b2b", label: "Bulk & B2B", icon: "work", sub: true },
+    { href: "/work/inhouse", label: "In-house", icon: "wrench", sub: true },
+    { href: "/work/warehouse", label: "Warehouse", icon: "box", sub: true },
+    { href: "/quotation", label: "Quotation", icon: "doc" },
     { href: "/work/invoice", label: "Invoice", icon: "receipt" },
   ] },
-  { label: "Workspace", items: [
-    { href: "/alerts", label: "Attention", icon: "bell" },
-    { href: "/todo", label: "To-do", icon: "check" },
-    { href: "/logs", label: "Logs", icon: "list" },
-    { href: "/bin", label: "Bin", icon: "bin" },
+  { label: "Studio", items: [
+    { href: "/workshop", label: "Store", icon: "spool" },
+    { href: "/calculator", label: "Nexcal", icon: "calc" },
+    { href: "/nexder", label: "Nexder", icon: "nexder" },
+  ] },
+  { label: "Business", items: [
+    { href: "/retail", label: "Shop Retail", icon: "shop" },
+    { href: "/mauny", label: "Mauny", icon: "money" },
   ] },
 ];
-
-export const NAV: NavItem[] = [
-  { href: "/", label: "Dashboard", icon: "home" },
-  { href: "/quotation", label: "Quotation", icon: "doc" },
-  { href: "/work", label: "Production", icon: "work" },
-  { href: "/workshop", label: "Store", icon: "box" },
-  { href: "/calculator", label: "Nexcal", icon: "calc" },
-  { href: "/nexder", label: "Nexder", icon: "nexder" },
-  { href: "/retail", label: "Shop Retail", icon: "box" },
-  { href: "/mauny", label: "Mauny", icon: "money" },
-  { href: "/work/invoice", label: "Invoice", icon: "receipt" },
-  { href: "/alerts", label: "Attention", icon: "bell" },
-  { href: "/todo", label: "To-do", icon: "check" },
+/** Housekeeping: small icons at the foot of the sidebar. */
+export const NAV_TOOLS: NavItem[] = [
   { href: "/logs", label: "Logs", icon: "list" },
   { href: "/bin", label: "Bin", icon: "bin" },
+  { href: "/settings", label: "Settings", icon: "settings" },
 ];
 
+export const NAV: NavItem[] = [...NAV_GROUPS.flatMap((g) => g.items.filter((n) => !n.sub)), { href: "/alerts", label: "Attention", icon: "bell" }, ...NAV_TOOLS.slice(0, 2)];
+
 export const WORK_TABS = [
-  { href: "/work", label: "Client orders" },
+  { href: "/work/orders", label: "Board" },
+  { href: "/work", label: "Client" },
   { href: "/work/b2b", label: "Bulk & B2B" },
   { href: "/work/inhouse", label: "In-house" },
-  { href: "/work/orders", label: "Orders" },
-  { href: "/work/production", label: "Production" },
-  { href: "/work/qc", label: "QC" },
-  { href: "/work/packing", label: "Packing" },
-  { href: "/work/invoice", label: "Invoice" },
-  { href: "/work/shipping", label: "Shipping" },
-  { href: "/work/archive", label: "Archive" },
   { href: "/work/warehouse", label: "Warehouse" },
-  { href: "/work/bulk", label: "Bulk batches" },
-  { href: "/work/failures", label: "Failures" },
   { href: "/work/clients", label: "Clients" },
-  { href: "/work/documents", label: "Documents" },
+  { href: "/work/production", label: "Production", group: "Stages" },
+  { href: "/work/qc", label: "QC", group: "Stages" },
+  { href: "/work/packing", label: "Packing", group: "Stages" },
+  { href: "/work/invoice", label: "Invoice", group: "Stages" },
+  { href: "/work/shipping", label: "Shipping", group: "Stages" },
+  { href: "/work/bulk", label: "Bulk batches", group: "Records" },
+  { href: "/work/failures", label: "Failures", group: "Records" },
+  { href: "/work/documents", label: "Documents", group: "Records" },
+  { href: "/work/archive", label: "Archive", group: "Records" },
 ];
 
 export const MAUNY_TABS = [

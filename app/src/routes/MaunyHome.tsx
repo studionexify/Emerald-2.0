@@ -41,14 +41,14 @@ function CatEditor({ c, onDone }: { c: Cat; onDone: () => void }) {
   return (
     <div class="rounded-xl border border-line bg-c1/60 p-3 flex flex-col gap-2.5">
       <div class="flex items-center gap-2">
-        <span class="w-9 h-9 rounded-full grid place-items-center text-white shrink-0" style={{ background: v.hue }}><Icon name={v.icon} size={16} /></span>
+        <span class="w-9 h-9 rounded-[10px] grid place-items-center text-white shrink-0" style={{ background: v.hue }}><Icon name={v.icon} size={16} /></span>
         <input autoFocus class="flex-1 min-w-0 h-9 px-3 rounded-lg border border-line bg-c0 text-[14px] outline-none" placeholder="Category name" value={v.label} onInput={(e) => setV({ ...v, label: (e.target as HTMLInputElement).value })} />
       </div>
       <div class="flex flex-wrap gap-1.5">{CHALK.map((h) => <button key={h} aria-label={`Colour ${h}`} onClick={() => setV({ ...v, hue: h })} class={`w-6 h-6 !min-h-0 rounded-full cursor-pointer ${v.hue === h ? "ring-2 ring-offset-2 ring-c3" : ""}`} style={{ background: h }} />)}</div>
-      <div class="flex flex-wrap gap-1">{ICONS.map((i) => <button key={i} aria-label={`Icon ${i}`} onClick={() => setV({ ...v, icon: i })} class={`w-8 h-8 !min-h-0 rounded-lg grid place-items-center cursor-pointer ${v.icon === i ? "bg-c4 text-c0" : "bg-c0 text-c3 hover:bg-c1"}`}><Icon name={i} size={14} /></button>)}</div>
+      <div class="flex flex-wrap gap-1">{ICONS.map((i) => <button key={i} aria-label={`Icon ${i}`} onClick={() => setV({ ...v, icon: i })} class={`w-8 h-8 !min-h-0 rounded-lg grid place-items-center cursor-pointer ${v.icon === i ? "bg-acc text-on-acc" : "bg-c0 text-c3 hover:bg-c1"}`}><Icon name={i} size={14} /></button>)}</div>
       <label class="text-[12px] font-semibold text-c3">Books as<select class="ml-2 h-8 px-2 rounded-md border border-line bg-c0 text-[13px]" value={v.kind} onChange={(e) => setV({ ...v, kind: (e.target as HTMLSelectElement).value as MoneyKind })}>{kinds.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
       <div class="flex items-center gap-2">
-        <button onClick={save} class="h-8 px-3 rounded-lg bg-c4 text-c0 text-[12px] font-bold cursor-pointer !min-h-0">Save</button>
+        <button onClick={save} class="h-8 px-3 rounded-lg bg-acc text-on-acc text-[12px] font-bold cursor-pointer !min-h-0">Save</button>
         <button onClick={onDone} class="h-8 px-3 rounded-lg text-[12px] font-semibold cursor-pointer hover:bg-c1 !min-h-0">Cancel</button>
         {!isNew && <button onClick={() => { catsSig.value = catsSig.value.filter((x) => x.k !== c.k); onDone(); }} class="ml-auto h-8 px-3 rounded-lg text-[12px] font-semibold cursor-pointer hover:bg-c1 !min-h-0" style={{ color: "#B97468" }}>Delete</button>}
       </div>
@@ -56,7 +56,7 @@ function CatEditor({ c, onDone }: { c: Cat; onDone: () => void }) {
   );
 }
 
-const GREEN = "#5E8F6C", RED = "#B06A5E";
+const GREEN = "var(--grn)", RED = "var(--red)";
 const ym = (d: string) => d.slice(0, 7);
 const monthName = (m: string) => new Date(m + "-01T00:00:00").toLocaleDateString("en-IN", { month: "long", year: "numeric" });
 
@@ -194,10 +194,10 @@ export function MaunyHome() {
           {can("books") && <MiniCard href="/mauny/books" icon="grid" label={`Year-end & ITR · FY ${fy}`} value={`${fyEnd} days left`} sub="Books · Tally XML · Year-end pack" />}
         </div>
         {full && <div class="flex flex-wrap items-center gap-2">
-          <button onClick={() => openForm("out")} class="h-10 px-4 rounded-full text-[13px] font-bold text-white cursor-pointer" style={{ background: RED }}>+ Expense</button>
-          <button onClick={() => openForm("in")} class="h-10 px-4 rounded-full text-[13px] font-bold text-white cursor-pointer" style={{ background: GREEN }}>+ Income</button>
-          <button onClick={() => openForm("transfer")} class="h-10 px-4 rounded-full text-[13px] font-bold border border-line bg-c0 cursor-pointer">Transfer</button>
-          <a href="/mauny/accounts" class="h-10 px-4 rounded-full text-[13px] font-bold border border-line bg-c0 inline-flex items-center">Upload statement</a>
+          <button onClick={() => openForm("out")} class="h-10 px-4 rounded-[10px] text-[13px] font-bold text-on-acc bg-acc cursor-pointer">+ Expense</button>
+          <button onClick={() => openForm("in")} class="h-10 px-4 rounded-[10px] text-[13px] font-bold bg-c0 border border-line cursor-pointer">+ Income</button>
+          <button onClick={() => openForm("transfer")} class="h-10 px-4 rounded-[10px] text-[13px] font-bold border border-line bg-c0 cursor-pointer">Transfer</button>
+          <a href="/mauny/accounts" class="h-10 px-4 rounded-[10px] text-[13px] font-bold border border-line bg-c0 inline-flex items-center">Upload statement</a>
         </div>}
       </section>
       <div class="grid gap-4 @4xl:grid-cols-[minmax(340px,420px)_minmax(0,1fr)] items-start">
@@ -217,12 +217,12 @@ export function MaunyHome() {
                 {cats.map((c) => (
                   <button key={c.k} onClick={() => (editCats ? setEditing(c) : setCat(c.k))} aria-pressed={cat === c.k} title={editCats ? `Edit ${c.label}` : c.label}
                     class={`flex flex-col items-center gap-1 py-2 px-1 rounded-xl cursor-pointer !min-h-0 border ${cat === c.k ? "border-current" : "border-transparent hover:bg-c1"}`} style={cat === c.k ? { color: c.hue, background: `color-mix(in srgb, ${c.hue} 10%, transparent)` } : undefined}>
-                    <span class="relative w-9 h-9 rounded-full grid place-items-center text-white" style={{ background: c.hue }}><Icon name={c.icon} size={16} />{editCats && <span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-c0 text-c4 grid place-items-center shadow"><Icon name="edit" size={9} /></span>}</span>
+                    <span class="relative w-9 h-9 rounded-[10px] grid place-items-center text-white" style={{ background: c.hue }}><Icon name={c.icon} size={16} />{editCats && <span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-c0 text-c4 grid place-items-center shadow"><Icon name="edit" size={9} /></span>}</span>
                     <span class={`text-[11px] leading-tight text-center ${cat === c.k ? "font-bold" : "text-c4"}`}>{c.label}</span>
                   </button>
                 ))}
                 {editCats && <button onClick={() => setEditing({ k: `new-${Date.now()}`, label: "", icon: "more", hue: CHALK[cats.length % CHALK.length], dir: type === "in" ? "in" : "out", kind: type === "in" ? "other_income" : "expense" })}
-                  class="flex flex-col items-center gap-1 py-2 px-1 rounded-xl cursor-pointer !min-h-0 border border-dashed border-line hover:bg-c1"><span class="w-9 h-9 rounded-full grid place-items-center bg-c1 text-c3"><Icon name="plus" size={16} /></span><span class="text-[11px]">Add</span></button>}
+                  class="flex flex-col items-center gap-1 py-2 px-1 rounded-xl cursor-pointer !min-h-0 border border-dashed border-line hover:bg-c1"><span class="w-9 h-9 rounded-[10px] grid place-items-center bg-c1 text-c3"><Icon name="plus" size={16} /></span><span class="text-[11px]">Add</span></button>}
               </div>
             </div>
           ) : null}
@@ -302,7 +302,7 @@ export function MaunyHome() {
                 </div>
                 {list.map((m) => { const c = catOf(m); return (
                   <button key={m.id} onClick={() => peek(m)} class="w-full text-left flex items-center gap-3 px-4 min-h-[52px] py-2 border-t border-line first:border-0 hover:bg-c1/60 cursor-pointer !min-h-0">
-                    <span class="w-9 h-9 rounded-full grid place-items-center text-white shrink-0" style={{ background: c.hue }}><Icon name={c.icon} size={16} /></span>
+                    <span class="w-9 h-9 rounded-[10px] grid place-items-center text-white shrink-0" style={{ background: c.hue }}><Icon name={c.icon} size={16} /></span>
                     <span class="min-w-0 flex-1"><span class="block text-[14px] font-semibold truncate">{c.label}</span><span class="block text-[12px] text-c3 truncate">{m.note}{m.ref ? ` · ${m.ref}` : ""}{m.tag ? ` · ${m.tag === "inhouse" ? "In-house" : "Other"}` : ""} · {accs.find((a) => a.id === m.account)?.name}</span></span>
                     {m.photo && <MediaImg v={m.photo} alt="Photo" class="w-9 h-9 rounded-lg object-cover shrink-0" />}
                     <span class="num text-[14px] font-bold" style={{ color: m.kind.startsWith("transfer") ? "var(--c-3)" : m.amount > 0 ? GREEN : RED }}>{m.amount > 0 ? "+" : "−"}{inr(Math.abs(m.amount))}</span>

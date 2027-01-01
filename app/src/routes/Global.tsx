@@ -1,14 +1,12 @@
 import { sortAbc } from "../mock/types";
 import { vOrders } from "../data";
 import { useEffect, useState } from "preact/hooks";
-import { clientsSig } from "../data/inventory";
 import { rtShopsSig } from "../data/retail";
 import { adminUsers, cloudEnabled, cloudSignOut, deviceSyncPlan, fullSync, cloudUser, syncState, type SyncState } from "../data/sync";
-import { SETTINGS_TABS } from "../nav";
 import { booksModeSig, canSwitchMode, MODE_LABEL, type BooksMode } from "../data/mode";
 import { ask, askText, KV, Pick, Button, Card, Empty, Field, Icon, inputCls, Page, Section, Status, Table, Disclosure, Waterfall } from "../ui";
 import { Actions, Inspect, useRecord, type FDef } from "../ui/record";
-import { itemsSig, tasksSig, binSig, restoreBin, purgeBin, canRestore, teamNames, today, uid, log, type Task, type Log, type Binned, attention, batchesSig, can, changePassword, isLastOwner, logsSig, MATRIX, me, packSig, resetAll, resetPassword, ROLE_LABEL, saveUser, shortDate, spoolsSig, usersSig, type Role, type User } from "../data";
+import { tasksSig, binSig, restoreBin, purgeBin, canRestore, teamNames, today, uid, log, type Task, type Log, type Binned, attention, batchesSig, can, changePassword, isLastOwner, logsSig, MATRIX, me, moduleOf, packSig, resetAll, resetPassword, ROLE_LABEL, saveUser, shortDate, spoolsSig, usersSig, type Role, type User } from "../data";
 
 const tFields: FDef<Task>[] = [
   { k: "title", label: "Task", wide: true }, { k: "due", label: "Due", type: "date" },
@@ -33,9 +31,9 @@ export function Todo() {
           {list.map((t) => (
             <li key={t.id} class="flex items-center gap-3 min-h-10 py-1.5 border-t border-line first:border-0">
               <button aria-label={t.done ? "Mark open" : "Mark done"} onClick={() => { tasksSig.value = tasks.map((x) => (x.id === t.id ? { ...x, done: !x.done } : x)); log(t.done ? "Reopened task" : "Completed task", t.title); }}
-                class={`w-4 h-4 rounded-full border-[1.5px] border-c3 shrink-0 cursor-pointer flex items-center justify-center ${t.done ? "bg-c4 text-c0" : ""}`}>{t.done && <Icon name="check" size={10} />}</button>
+                class={`w-4 h-4 rounded-full border-[1.5px] border-c3 shrink-0 cursor-pointer flex items-center justify-center ${t.done ? "bg-acc text-on-acc" : ""}`}>{t.done && <Icon name="check" size={10} />}</button>
               <button class="flex-1 min-w-0 text-left cursor-pointer" onClick={() => r.open(t)}>
-                <div class={`text-[13px] font-medium truncate ${t.done ? "line-through text-c3 font-normal" : ""}`}>{t.title}{t.priority === "High" && <span class="ml-2 text-[10px] uppercase tracking-wider font-extrabold">High</span>}</div>
+                <div class={`text-[13px] font-medium truncate ${t.done ? "line-through text-c3 font-normal" : ""}`}>{t.title}{t.priority === "High" && <span class="ml-2 text-[10px] tracking-wider font-extrabold">High</span>}</div>
                 <div class="t-meta">{t.who} · due {shortDate(t.due)}{t.repeat ? ` · repeats ${t.repeat}` : ""}</div>
               </button>
               {t.link && <span class="hidden sm:inline text-[11px] bg-c1 rounded px-1.5 h-5 leading-5 whitespace-nowrap">{t.link.kind} · {t.link.ref}</span>}
@@ -63,12 +61,12 @@ export function Logs() {
       toolbar={<Pick title="Who" value={who} on={setWho} items={people} label={(p) => (p === "all" ? "Everyone" : p)} />}>
       {!rows.length && <Card><Empty title="Nothing logged yet" /></Card>}
       <Waterfall min={340} max={3} items={keys.map((k) => {
-        const [label, icon, hue] = LOG_GROUP[k] ?? LOG_EXTRA[k];
+        const [label, icon] = LOG_GROUP[k] ?? LOG_EXTRA[k];
         const list = rows.filter((l) => groupOfLog(l) === k), shown = more[k] ? list : list.slice(0, 10);
         return [2 + shown.length * 0.55, (
           <div key={k} class="rounded-[var(--radius-card)] bg-c0 border border-line overflow-hidden">
-            <div class="flex items-center gap-2.5 px-4 h-12 border-b border-line" style={{ background: `color-mix(in srgb, ${hue} 8%, transparent)` }}>
-              <span class="w-7 h-7 rounded-lg grid place-items-center text-white shrink-0" style={{ background: hue }}><Icon name={icon} size={14} /></span>
+            <div class="flex items-center gap-2.5 px-4 h-12 border-b border-line">
+              <span class="text-c2 shrink-0"><Icon name={icon} size={14} /></span>
               <span class="text-[15px] font-bold text-c4 flex-1">{label}</span><span class="num text-[12px] font-semibold text-c3">{list.length}</span>
             </div>
             <ul>{shown.map((l) => (
@@ -97,14 +95,14 @@ export function Bin() {
     <Page title="Bin" sub="Recoverable for 7 days · grouped by type" actions={items.length ? <Button variant="outline" onClick={() => { const r = items.filter(canRestore); r.forEach(restoreBin); log("Restored from Bin", `${r.length} items`); setMsg(`Restored ${r.length} items.`); }}>Restore all</Button> : undefined}
       detail={open && <Inspect title={open.label} row={{ kind: open.kind, deleted: shortDate(open.deletedAt), by: open.by, daysLeft: left(open.deletedAt), ...(open.data && typeof open.data === "object" ? open.data as Record<string, unknown> : {}) }} onClose={() => setOpen(null)}>
       <Actions>{canRestore(open) && <Button onClick={() => restore(open)}>Restore</Button>}<Button variant="ghost" icon="bin" onClick={() => purge(open)}>Delete forever</Button></Actions></Inspect>}>
-      {msg && <p role="status" class="rounded-xl px-4 py-2.5 text-[13px] font-semibold" style={{ color: "#6E9C7C", background: "color-mix(in srgb, #6E9C7C 12%, transparent)" }}>{msg}</p>}
+      {msg && <p role="status" class="rounded-xl px-4 py-2.5 text-[13px] font-semibold bg-acc-bg text-acc">{msg}</p>}
       {!items.length && <Card><Empty title="The Bin is empty" /></Card>}
       <Waterfall min={320} max={4} items={kinds.map((k) => {
-        const list = items.filter((b) => b.kind === k), [icon, hue] = BIN_ICON[k] ?? ["bin", "#8A93A3"];
+        const list = items.filter((b) => b.kind === k), [icon] = BIN_ICON[k] ?? ["bin", "#8A93A3"];
         return [2 + list.length * 0.8, (
           <div key={k} class="rounded-[var(--radius-card)] bg-c0 border border-line overflow-hidden">
-            <div class="flex items-center gap-2.5 px-4 h-12 border-b border-line" style={{ background: `color-mix(in srgb, ${hue} 8%, transparent)` }}>
-              <span class="w-7 h-7 rounded-lg grid place-items-center text-white shrink-0" style={{ background: hue }}><Icon name={icon} size={14} /></span>
+            <div class="flex items-center gap-2.5 px-4 h-12 border-b border-line">
+              <span class="text-c2 shrink-0"><Icon name={icon} size={14} /></span>
               <span class="text-[15px] font-bold text-c4 flex-1">{k === "Accessory / part" ? "Accessories & parts" : k + "s"}</span><span class="num text-[12px] font-semibold text-c3">{list.length}</span>
             </div>
             <ul>{list.map((b) => { const d = left(b.deletedAt); return (
@@ -223,8 +221,8 @@ function BooksModeCard() {
         <div class="flex flex-col gap-2" role="radiogroup" aria-label="Books view">
           {opts.map(([k, l, d]) => (
             <button key={k} role="radio" aria-checked={m === k} onClick={() => { booksModeSig.value = k; log("Switched books view", MODE_LABEL[k]); }}
-              class={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-left cursor-pointer border ${m === k ? "border-c4 bg-c1" : "border-line hover:bg-c1/50"}`}>
-              <span class={`w-4 h-4 rounded-full border-2 grid place-items-center ${m === k ? "border-c4" : "border-c2"}`}>{m === k && <span class="w-2 h-2 rounded-full bg-c4" />}</span>
+              class={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-left cursor-pointer border ${m === k ? "border-acc bg-acc-bg" : "border-line hover:bg-c1/50"}`}>
+              <span class={`w-4 h-4 rounded-full border-2 grid place-items-center ${m === k ? "border-acc" : "border-c2"}`}>{m === k && <span class="w-2 h-2 rounded-full bg-c4" />}</span>
               <span><span class="block text-[14px] font-bold">{l}</span><span class="block text-[12px] text-c3">{d}</span></span>
             </button>
           ))}
@@ -370,7 +368,7 @@ function IntegrationsBody() {
 import { RatesEditor } from "./Calculator";
 import { mapEmerald1, readExport, summarise, type Migrated } from "../data/e1-import";
 import { applyEmerald1, mergeEmerald1 } from "../data/e1-apply";
-import { navigate } from "../router";
+import { navigate, path } from "../router";
 import { bizSig, type Biz } from "../data/biz";
 
 const PANELS = [
@@ -403,58 +401,37 @@ export function SettingsPage() {
   const admin = can("settings"), owner = can("settings", "full");
   const show = (id: string) => id === "account" || id === "cloud" ? (id === "account" || (cloudEnabled && !!cloudUser.value)) : id === "books" ? canSwitchMode() : id === "data" ? owner : admin;
   const panels = PANELS.filter((x) => show(x.id));
-  useEffect(() => { const id = DEEP[location.pathname]; if (id) document.getElementById(`set-${id}`)?.scrollIntoView({ block: "start" }); }, []);
-  const go = (id: string) => document.getElementById(`set-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const deep = DEEP[path.value], [sec, setSec] = useState(deep ?? "account");
+  useEffect(() => { if (deep) setSec(deep); }, [deep]);
   const pane = (id: string) => {
     const x = PANELS.find((q) => q.id === id)!;
     const body = id === "account" ? <AccountBody /> : id === "books" ? <BooksModeCard /> : id === "cloud" ? <CloudCard /> : id === "team" ? <UsersBody /> : id === "business" ? <BusinessBody /> : id === "rates" ? <RatesEditor /> : id === "integrations" ? <IntegrationsBody /> :
       <Card class="flex flex-wrap items-center justify-between gap-2"><span class="text-sm">Prototype data is saved on this device.</span><span class="flex gap-2"><Button variant="outline" onClick={() => import("../data/backup").then((b) => b.exportBackup())}>Export backup</Button><Button variant="outline" onClick={() => ask("Erase all local data and reload the sample data?").then((ok) => ok && resetAll())}>Reset sample data</Button></span></Card>;
     return <Panel key={id} id={id} icon={x.icon} title={x.label} note={x.note} action={id === "cloud" ? <CloudStatus /> : undefined}>{body}</Panel>;
   };
-  const small = panels.filter((x) => ["account", "books", "cloud"].includes(x.id)), big = panels.filter((x) => !["account", "books", "cloud"].includes(x.id));
   return (
     <Page title="Settings">
-      <nav aria-label="Settings sections" class="flex gap-2 overflow-x-auto pb-2 -mx-1 px-1">
-        {panels.map((x) => <button key={x.id} type="button" onClick={() => go(x.id)} class="inline-flex items-center gap-2 h-9 px-3 rounded-full bg-c1 text-c4 text-[13px] font-semibold whitespace-nowrap cursor-pointer hover:bg-c2/30"><Icon name={x.icon} size={16} />{x.label}</button>)}
-      </nav>
-      <div class="flex flex-col gap-8 mt-2 pb-8">
-        <div class="grid gap-6 lg:grid-cols-2 xl:grid-cols-3 items-start">{small.map((x) => pane(x.id))}</div>
-        {big.map((x) => pane(x.id))}
+      <div class="grid gap-5 md:grid-cols-[208px_minmax(0,1fr)] md:gap-8 items-start pb-8">
+        <nav aria-label="Settings sections" class="flex md:flex-col gap-1 max-md:gap-1.5 max-md:-mx-3 max-md:px-3 overflow-x-auto hide-scroll md:sticky md:top-0 [&>*]:shrink-0">
+          {panels.map((x) => { const on = x.id === sec; return <button key={x.id} type="button" aria-current={on ? "page" : undefined} onClick={() => setSec(x.id)} class={`inline-flex items-center gap-2.5 h-10 px-3 rounded-[10px] text-[14px] whitespace-nowrap text-left cursor-pointer max-md:border ${on ? "bg-acc-bg text-acc font-semibold max-md:border-transparent" : "text-c3 font-medium hover:bg-c1 max-md:bg-c0 max-md:border-line"}`}><Icon name={x.icon} size={17} />{x.label}</button>; })}
+        </nav>
+        <div class="min-w-0">{pane(panels.some((x) => x.id === sec) ? sec : "account")}</div>
       </div>
     </Page>
   );
 }
 
 import { searchQ } from "../data/search";
-import { invoicesSig, quotesSig, expensesSig, billsSig } from "../data";
-import { NAV, WORK_TABS, MAUNY_TABS, WORKSHOP_TABS, CALC_TABS } from "../nav";
+import { searchGroups } from "./hits";
+/** Full-page results for a typed search (the ⌘K palette shows the same hits, a few per group). */
 export function Search() {
-  const q = searchQ.value.trim().toLowerCase();
-  const hit = (...xs: (string | undefined)[]) => !!q && xs.some((x) => x?.toLowerCase().includes(q));
-  const pages = [...NAV, ...WORK_TABS, ...MAUNY_TABS, ...WORKSHOP_TABS, ...CALC_TABS, ...SETTINGS_TABS].filter((p) => hit(p.label));
-  const groups: [string, { k: string; t: string; d: string; href: string }[]][] = [
-    ["Orders", vOrders().filter((o) => hit(o.no, o.customer, ...o.items.map((i) => i.name))).map((o) => ({ k: o.id, t: `${o.no} · ${o.customer}`, d: o.items.map((i) => i.name).join(", "), href: "/work/orders" }))],
-    ["Customers", [...new Set(vOrders().map((o) => o.customer).concat(clientsSig.value.map((c) => c.name)))].filter((c) => hit(c)).map((c) => ({ k: c, t: c, d: "Client", href: "/work/clients" }))],
-    ["Invoices", invoicesSig.value.filter((i) => hit(i.no, i.customer, i.orderNo)).map((i) => ({ k: i.id, t: `${i.no} · ${i.customer}`, d: i.kind, href: "/work/invoice" }))],
-    ["Quotations", quotesSig.value.filter((x) => hit(x.no, x.customer)).map((x) => ({ k: x.id, t: `${x.no} · ${x.customer}`, d: x.outcome, href: "/work/quotes" }))],
-    ["Bills & expenses", [...billsSig.value.filter((b) => hit(b.vendor, b.no)).map((b) => ({ k: b.id, t: `${b.vendor} ${b.no}`, d: "Bill", href: "/mauny/purchases" })), ...expensesSig.value.filter((e) => hit(e.vendor, e.head)).map((e) => ({ k: e.id, t: `${e.vendor} · ${e.head}`, d: "Expense", href: "/mauny/finance" }))]],
-    ["Filament", Object.values(spoolsSig.value.filter((x) => x.active !== false && hit(x.material, x.colour, x.brand, x.spoolNo)).reduce<Record<string, { k: string; t: string; d: string; href: string; n: number; g: number }>>((o, x) => { const k = `${x.material}|${x.colour}|${x.brand}`; const r = (o[k] ??= { k, t: `${x.material} ${x.colour} · ${x.brand}`, d: "", href: "/workshop", n: 0, g: 0 }); r.n++; r.g += x.grams; r.d = `${r.n} spools · ${(r.g / 1000).toFixed(1)} kg`; return o; }, {})).slice(0, 30)],
-    ["Store items", [...packSig.value, ...itemsSig.value].filter((x) => hit(x.name, x.vendor)).map((x) => ({ k: x.id, t: x.name, d: `${x.qty} ${x.unit}`, href: x.cat ? "/workshop/parts" : "/workshop/packing" }))],
-    ["Pages", pages.map((p) => ({ k: p.href, t: p.label, d: p.href, href: p.href }))],
-  ];
-  const any = groups.some(([, l]) => l.length);
+  const groups = searchGroups(searchQ.value).map(([g, l]) => [g, l.filter((h) => can(moduleOf(h.href)))] as const).filter(([, l]) => l.length);
   return (
-    <Page title="Search" sub="Orders, customers, invoice and quote numbers, bills, every page">
-      {!q ? <Empty title="Type in the search bar" /> : !any ? <Empty title={`Nothing matches “${searchQ.value}”`} /> : (
-        <div class="flex flex-col gap-2">
-          {groups.filter(([, l]) => l.length).map(([g, l]) => (
-            <Disclosure key={g} open title={g} meta={String(l.length)}>
-              <ul class="-mx-3 border-t border-line">{l.slice(0, 12).map((r) => <li key={r.k} class="border-t border-line first:border-0"><a href={r.href} class="flex items-center gap-3 min-h-9 py-1.5 px-3 hover:bg-c1/60 min-w-0"><span class="text-[13px] font-medium truncate">{r.t}</span><span class="t-meta ml-auto whitespace-nowrap capitalize">{r.d}</span></a></li>)}</ul>
-            </Disclosure>
-          ))}
-        </div>
-      )}
+    <Page title="Search" narrow>
+      <input type="search" autofocus aria-label="Search" placeholder="Order, client, filament, page" class={`${inputCls} !h-11 !text-[16px]`} value={searchQ.value} onInput={(e) => (searchQ.value = (e.target as HTMLInputElement).value)} />
+      {!!searchQ.value.trim() && !groups.length && <Empty title={`Nothing matches “${searchQ.value}”`} />}
+      {groups.map(([g, l]) => <Section key={g} title={g} note={String(l.length)}><div class="listbox">{l.slice(0, 20).map((r) => (
+        <a key={r.k} href={r.href} onClick={(e) => { e.preventDefault(); r.on?.(); navigate(r.href); }} class="flex items-center gap-3 min-h-11 py-1.5 px-4 hover:bg-c1/60 min-w-0"><span class="text-c2"><Icon name={r.icon} size={17} /></span><span class="font-medium flex-1 min-w-0">{r.t}</span><span class="t-meta whitespace-nowrap capitalize">{r.d}</span></a>))}</div></Section>)}
     </Page>
   );
 }
-

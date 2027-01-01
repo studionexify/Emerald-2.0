@@ -86,7 +86,7 @@ function Steps({ steps }: { steps: [string, string, preact.ComponentChildren][] 
           <section key={title} class={i ? "border-t border-line mt-3 pt-3" : ""}>
             <button type="button" onClick={() => phone && setCur(open ? -1 : i)} aria-expanded={open} disabled={!phone}
               class="w-full flex items-center gap-3 text-left disabled:cursor-default cursor-pointer min-h-11 md:min-h-0 md:mb-2">
-              <span class={`w-6 h-6 shrink-0 rounded-full text-[12px] font-semibold flex items-center justify-center ${open ? "bg-c4 text-c0" : "bg-c1 text-c3"}`}>{i + 1}</span>
+              <span class={`w-6 h-6 shrink-0 rounded-full text-[12px] font-semibold flex items-center justify-center ${open ? "bg-acc text-on-acc" : "bg-c1 text-c3"}`}>{i + 1}</span>
               <span class="flex-1 min-w-0"><span class="block text-[15px] md:text-[13px] font-semibold">{title}</span>{phone && !open && <span class="block t-meta truncate">{meta}</span>}</span>
               {phone && <span class={`chev text-c2 transition-transform ${open ? "rotate-90" : ""}`}><Icon name="right" size={14} /></span>}
             </button>

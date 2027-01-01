@@ -3,7 +3,7 @@ import { sortAbc } from "../../mock/types";
 import { Fragment } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { Thumb } from "../../ui/media";
-import { Button, isPhone, Sheet } from "../../ui";
+import { Button, Icon, isPhone, Sheet } from "../../ui";
 import { ordersSig, printersSig, filMasterSig, spoolsSig, batchesSig, shortDate, shrinkImage, storeMedia, patchOrder, type Order, type LineItem, type Spool, type Batch, spoolGross, runHours, lineProgress } from "../../data";
 import { StockPanel } from "./StockPanel";
 import { PartsButton } from "./Parts";
@@ -17,7 +17,7 @@ const Sq = ({ hex, size = "w-6 h-6" }: { hex?: string; size?: string }) => <span
 
 function Toggle({ paid, onChange }: { paid: boolean; onChange: (v: boolean) => void }) {
   const b = (on: boolean, l: string, tone: string) => <button type="button" onClick={(e) => { e.stopPropagation(); onChange(l === "Paid"); }} class={`h-6 px-2 rounded-full text-[11px] font-semibold !min-h-0 cursor-pointer ${on ? tone : "text-c2"}`}>{l}</button>;
-  return <span class="inline-flex rounded-full bg-c1 p-0.5">{b(!paid, "Free", "bg-grn text-c0")}{b(paid, "Paid", "bg-red text-c0")}</span>;
+  return <span class="inline-flex rounded-full bg-c1 p-0.5">{b(!paid, "Free", "bg-acc text-on-acc")}{b(paid, "Paid", "bg-c4 text-c0")}</span>;
 }
 function MachineSelect({ value, onChange, cls = "" }: { value?: string; onChange: (v: string) => void; cls?: string }) {
   const names = sortAbc(printersSig.value.filter((p) => p.active !== false).map((p) => p.name));
@@ -64,28 +64,28 @@ export function Floor({ order, onClose }: { order: Order; onClose: () => void })
   const put = (k: number, p: Partial<LineItem>) => patchOrder(o, { items: o.items.map((x, j) => (j === k ? { ...x, ...p } : x)) });
   const attach = async (k: number, file?: File | null) => { if (!file?.type.startsWith("image/")) return; const [full, thumb] = await Promise.all([shrinkImage(file, 1920, 0.72), shrinkImage(file, 160, 0.6)]); put(k, { img: storeMedia(full, `${o.no} ${o.items[k].name}`), thumb }); };
 
-  const th = "px-2 py-2.5 text-[11.5px] font-bold uppercase tracking-wide !text-c0 whitespace-nowrap select-none cursor-pointer hover:opacity-75 align-bottom";
+  const th = "px-2 py-2.5 text-[11.5px] font-semibold !text-c3 whitespace-nowrap select-none cursor-pointer hover:opacity-75 align-bottom";
   const H = ({ k, children, left }: { k: SortKey; children: preact.ComponentChildren; left?: boolean }) =>
     <th class={`${th} ${left ? "text-left" : "text-center"}`} onClick={() => setSort({ k, up: sort.k === k ? !sort.up : true })} aria-sort={sort.k === k ? (sort.up ? "ascending" : "descending") : "none"}>
-      {children}<span class={`ml-0.5 text-[9px] max-[1100px]:hidden ${sort.k === k ? "text-grn-bg" : "opacity-50"}`}>{sort.k === k ? (sort.up ? "▲" : "▼") : "⇅"}</span></th>;
+      {children}<span class={`ml-0.5 text-[9px] max-[1100px]:hidden ${sort.k === k ? "text-acc" : "opacity-50"}`}>{sort.k === k ? (sort.up ? "▲" : "▼") : "⇅"}</span></th>;
   const td = "px-2 py-2 text-center";
   const kpi = (l: string, v: string | number, c = "") => <div><div class="text-[11px] text-c2">{l}</div><div class={`num text-[20px] sm:text-[22px] font-semibold leading-tight ${c}`}>{v}</div></div>;
 
   return <div class="fixed inset-0 z-40 bg-black/50 pop-in" onClick={(e) => e.target === e.currentTarget && onClose()}>
     <div role="dialog" aria-modal="true" aria-label={`Floor · ${o.no}`} onClick={(e) => e.stopPropagation()} class={`absolute top-[2.5dvh] bottom-[2.5dvh] left-1/2 -translate-x-1/2 ${stock ? "w-[95vw]" : "w-max min-w-[min(900px,95vw)] max-w-[95vw]"} bg-c0 rounded-2xl shadow-2xl flex flex-col max-[640px]:inset-0 max-[640px]:translate-x-0 max-[640px]:left-0 max-[640px]:w-full max-[640px]:min-w-0 max-[640px]:max-w-none max-[640px]:rounded-none max-[640px]:pt-[env(safe-area-inset-top)] max-[640px]:pb-[env(safe-area-inset-bottom)]`}>
-      <button type="button" aria-label="Close Floor" onClick={onClose} class="absolute -top-3 -right-3 max-[640px]:top-[calc(env(safe-area-inset-top)+8px)] max-[640px]:right-2 max-[640px]:w-11 max-[640px]:h-11 max-[640px]:text-[20px] z-20 w-13 h-13 ring-4 ring-c0 !min-h-0 rounded-full bg-c4 text-c0 grid place-items-center text-[26px] leading-none cursor-pointer shadow-lg">✕</button>
+      <button type="button" aria-label="Close Floor" onClick={onClose} class="absolute top-4 right-4 max-[640px]:top-[calc(env(safe-area-inset-top)+8px)] max-[640px]:right-2 w-11 h-11 z-20 rounded-[10px] bg-c1 text-c4 hover:bg-c2/30 grid place-items-center cursor-pointer"><Icon name="close" size={18} /></button>
       <div class={`flex-1 min-h-0 flex rounded-2xl max-[640px]:rounded-none overflow-hidden ${stock ? "max-[900px]:flex-col" : ""}`}>
       <div class={`flex-1 min-h-0 min-w-0 overflow-y-auto ${stock ? "overflow-x-auto" : "overflow-x-hidden"} overscroll-contain`}><div class="px-[clamp(12px,2vw,28px)] pt-6 pb-8 max-[640px]:pt-4 max-[640px]:pb-6">
-        <div class="flex flex-wrap items-start gap-3 pr-16 max-[640px]:pr-12 min-w-0">
+        <div class="flex flex-wrap items-start gap-3 pr-14 max-[640px]:pr-12 min-w-0">
           <div class="mr-auto min-w-0"><h2 class="text-[20px] max-[640px]:text-[17px] font-semibold leading-tight break-words">{o.no} · {o.customer}</h2>
             <div class="t-meta mt-1">Due {shortDate(o.due)} · {rows.length} designs · {tot.q} pcs</div></div>
-          {done > 0 && <label class="h-9 inline-flex items-center gap-2 px-3 rounded-full border border-line text-[13px] font-semibold cursor-pointer select-none">
+          {done > 0 && <label class="h-9 inline-flex items-center gap-2 px-3 rounded-[10px] border border-line text-[13px] font-semibold cursor-pointer select-none">
             <input type="checkbox" checked={showDone} onChange={toggleDone} class="accent-grn w-4 h-4 !min-h-0 cursor-pointer" />Show completed ({done})</label>}
-          <div class="flex flex-wrap gap-2 w-full md:w-auto min-w-0 -mr-16 max-[640px]:-mr-12 md:m-0 max-md:order-last max-md:[&>*]:flex-1 max-md:[&>*]:min-w-fit">
-            <Button variant="outline" onClick={() => setLines(true)}>✎ Edit line items</Button>
-            <Button variant="outline" onClick={() => setCols(true)}>✎ Edit colours</Button>
-            <Button variant="outline" onClick={() => setLd(true)}>◎ Loaded spools ({spoolsSig.value.filter((x) => x.status === "loaded" && x.active !== false).length})</Button>
-            <Button variant="outline" onClick={toggleStock}>{stock ? "Hide stock" : "▥ Filament stock"}</Button>
+          <div class="flex flex-wrap gap-2 w-full md:w-auto min-w-0 -mr-14 max-[640px]:-mr-12 md:m-0 max-md:order-last max-md:[&>*]:flex-1 max-md:[&>*]:min-w-fit">
+            <Button variant="outline" icon="edit" onClick={() => setLines(true)}>Edit line items</Button>
+            <Button variant="outline" icon="edit" onClick={() => setCols(true)}>Edit colours</Button>
+            <Button variant="outline" icon="spool" onClick={() => setLd(true)}>Loaded spools ({spoolsSig.value.filter((x) => x.status === "loaded" && x.active !== false).length})</Button>
+            <Button variant="outline" icon="rows" onClick={toggleStock}>{stock ? "Hide stock" : "Filament stock"}</Button>
           </div>
         </div>
         <div class="grid grid-cols-3 gap-x-3 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-9 mt-4 mb-4 sm:mt-5 sm:mb-5">
@@ -96,20 +96,20 @@ export function Floor({ order, onClose }: { order: Order; onClose: () => void })
             <b class="text-[13px]">{i.name}</b><span class="t-meta min-w-0 flex-1">{t.length ? `${t.length} of ${names.length} parts ticked` : "These parts have no printer yet. Tick some to print them together, or allot them to a printer in Parts."}</span>
             <button type="button" onClick={() => setTick((x) => ({ ...x, [k]: open2.map((p) => p.name) }))} class="text-[12px] underline text-c3 cursor-pointer !min-h-0">Tick all not printed</button>
             {t.length > 0 && <button type="button" onClick={() => setTick((x) => ({ ...x, [k]: [] }))} class="text-[12px] underline text-c3 cursor-pointer !min-h-0">Clear</button>}
-            <button type="button" disabled={t.length < 2} onClick={() => open(k, "", "", names.filter((n) => t.includes(n)))} class="h-9 px-4 !min-h-0 rounded-full bg-grn-bg text-grn text-[13px] font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">▶ Print {t.length >= 2 ? t.length : "several"} parts together on one machine</button></div>; })}
+            <button type="button" disabled={t.length < 2} onClick={() => open(k, "", "", names.filter((n) => t.includes(n)))} class="h-9 px-4 !min-h-0 rounded-[10px] bg-grn-bg text-grn text-[13px] font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">Print {t.length >= 2 ? t.length : "several"} parts together on one machine</button></div>; })}
         <div class={stock ? "max-[1799px]:hidden" : "max-[1099px]:hidden"}><table class="w-full border-collapse text-[14px] num">
-          <thead class="sticky top-0 z-[5] bg-c4 text-c0"><tr>
+          <thead class="sticky top-0 z-[5] bg-c1"><tr>
             <H k="sr">Sr</H><th class={`${th} !cursor-default`}>Print</th><th class={`${th} !cursor-default`}>Img</th><H k="name" left>Name</H><H k="qty">Qty</H><H k="printed">Printed</H><H k="wasted">Wasted</H><H k="remaining">Remaining</H><H k="extra">Extra</H><H k="model">Model</H><H k="machine">Machine</H>
             {columns.map((c) => { const empty = !store[c]; return <th key={c} class={`${th} !align-bottom !px-0.5 w-6 min-w-0 ${empty ? "floor-empty text-red" : ""}`} onClick={() => setSort({ k: `c:${c}`, up: sort.k === `c:${c}` ? !sort.up : false })}>
               <div class="flex flex-col items-center justify-end gap-1.5">
-                <span class="text-[11px] font-semibold leading-none normal-case tracking-normal whitespace-nowrap [writing-mode:vertical-rl] rotate-180 bg-c4 rounded py-1 px-0.5" title={c}>{c}</span><Sq hex={colourHex(c)} size="w-4 h-4 ring-1 ring-white/70" /></div></th>; })}
+                <span class="text-[11px] font-semibold leading-none normal-case tracking-normal whitespace-nowrap [writing-mode:vertical-rl] rotate-180 bg-c0 text-c4 rounded py-1 px-0.5" title={c}>{c}</span><Sq hex={colourHex(c)} size="w-4 h-4 ring-1 ring-white/70" /></div></th>; })}
           </tr></thead>
           <tbody>
             {shown.map(({ i, k, f }) => { const fin = !f.remaining, cs = lineColours(i); return (
               <Fragment key={k}><tr class={`border-b border-line ${fin ? "bg-c1 text-c2 [&>td]:grayscale [&>td]:opacity-60" : ""}`}>
                 <td class={td}>{k + 1}</td>
                 <td class={td}><div class="flex flex-col items-center gap-1">{lineRuns(o, i).map((run) => <button key={run.id} type="button" onClick={() => open(k, run.id)} class="!min-h-0 rounded-full bg-amb-bg text-amb px-2.5 py-1 text-[12px] font-semibold whitespace-nowrap cursor-pointer leading-tight">■ Finish<span class="block text-[9.5px] font-medium">{run.printer || "on plate"} · {run.units} pcs{run.part ? ` · ${run.part}` : ""}</span></button>)}
-                  {i.parts?.length ? <span class="t-meta whitespace-nowrap">{i.parts.length} parts ↓</span> : <button type="button" onClick={() => open(k)} class="h-7 px-2.5 !min-h-0 rounded-full bg-grn-bg text-grn text-[12px] font-semibold whitespace-nowrap cursor-pointer">{runsOf(o, i).length ? "+ Machine" : "▶ Start"}</button>}</div></td>
+                  {i.parts?.length ? <span class="t-meta whitespace-nowrap">{i.parts.length} parts ↓</span> : <button type="button" onClick={() => open(k)} class="h-7 px-2.5 !min-h-0 rounded-full bg-grn-bg text-grn text-[12px] font-semibold whitespace-nowrap cursor-pointer">{runsOf(o, i).length ? "+ Machine" : "Start"}</button>}</div></td>
                 <td class={td}><div class="inline-block align-middle"><Thumb thumb={i.thumb} full={i.img} alt={i.name} class="w-12 h-12 max-[1100px]:w-9 max-[1100px]:h-9" onAdd={(fl) => attach(k, fl)} /></div></td>
                 <td class="px-2.5 py-2 text-left font-sans font-semibold leading-snug min-w-[8rem]">{i.name}<div class="mt-1 font-normal flex flex-wrap items-center gap-1"><PartsButton o={o} k={k} compact />{hasHistory(o, i) && <button type="button" onClick={() => setHist(k)} class="ml-1 h-6 px-2 !min-h-0 rounded-full border border-line text-[11.5px] font-semibold text-c3 cursor-pointer whitespace-nowrap">🕘 History</button>}</div></td>
                 <td class={td}>{i.qty}</td>
@@ -137,7 +137,7 @@ export function Floor({ order, onClose }: { order: Order; onClose: () => void })
                 <div class="min-w-0 flex-1"><div class="font-semibold text-[14px] leading-snug">{k + 1}. {i.name}</div>
                   <div class="t-meta">Qty {i.qty} · {f.printed} printed · {f.remaining} left{f.wasted ? <span class="text-red"> · {f.wasted} wasted</span> : null}{f.extra ? ` · +${f.extra} extra` : ""}</div><div class="mt-1 flex flex-wrap items-center gap-1"><PartsButton o={o} k={k} compact />{hasHistory(o, i) && <button type="button" onClick={() => setHist(k)} class="ml-1 h-6 px-2 !min-h-0 rounded-full border border-line text-[11.5px] font-semibold text-c3 cursor-pointer whitespace-nowrap">🕘 History</button>}</div></div>
                 <div class="flex flex-col items-end gap-1 shrink-0">{lineRuns(o, i).map((run) => <button key={run.id} type="button" onClick={() => open(k, run.id)} class="!min-h-0 rounded-full bg-amb-bg text-amb px-3 py-1.5 text-[12px] font-semibold cursor-pointer leading-tight">■ Finish<span class="block text-[10px] font-medium">{run.printer || "on plate"} · {run.units} pcs{run.part ? ` · ${run.part}` : ""}</span></button>)}
-                  {i.parts?.length ? <span class="t-meta whitespace-nowrap">{i.parts.length} parts ↓</span> : <button type="button" onClick={() => open(k)} class="h-8 px-3 !min-h-0 rounded-full bg-grn-bg text-grn text-[12px] font-semibold cursor-pointer">{runsOf(o, i).length ? "+ Machine" : "▶ Start"}</button>}</div>
+                  {i.parts?.length ? <span class="t-meta whitespace-nowrap">{i.parts.length} parts ↓</span> : <button type="button" onClick={() => open(k)} class="h-8 px-3 !min-h-0 rounded-full bg-grn-bg text-grn text-[12px] font-semibold cursor-pointer">{runsOf(o, i).length ? "+ Machine" : "Start"}</button>}</div>
               </div>
               <div class="flex flex-wrap items-center gap-2 mt-2"><Toggle paid={!!i.paid} onChange={(v) => put(k, { paid: v })} /><MachineSelect value={i.machine} onChange={(v) => put(k, { machine: v || undefined })} /></div>
               {i.parts?.length ? <div class="grid gap-1.5 mt-2">{partRows(i, k, true)}</div> : null}
@@ -172,7 +172,7 @@ function LoadedSpools({ onClose }: { onClose: () => void }) {
   const by = sortAbc([...new Set(on.map((s) => s.printer || "No machine"))]);
   return <Sheet open onClose={onClose} title="◎ Loaded spools" footer={<Button variant="outline" onClick={onClose}>Close</Button>}>
     {!on.length && <p class="t-meta">None loaded.</p>}
-    {by.map((m) => <div key={m} class="mb-3"><div class="text-[10.5px] font-bold tracking-wide text-c2 uppercase mb-1.5">{m}</div>
+    {by.map((m) => <div key={m} class="mb-3"><div class="text-[10.5px] font-bold tracking-wide text-c2 mb-1.5">{m}</div>
       {on.filter((s) => (s.printer || "No machine") === m).map((s) => { const runs = runsOnSpool(s.id), busy = runs.some((b) => b.running); return <div key={s.id} class="grid grid-cols-[16px_minmax(0,1fr)_auto_auto] items-center gap-2.5 px-2.5 py-2 mb-1.5 rounded-lg border border-line">
         <Sq hex={s.hex ?? colourHex(s.colour)} size="w-4 h-4" />
         <span class="min-w-0"><b class="block text-[13px] truncate">{s.material} · {s.colour} · #{spoolNum(s)}</b><span class="block text-[11px] text-c2 truncate">{s.brand} · {spoolGross(s)} g gross in store · {runs.length} runs{busy ? " · printing" : ""}</span></span>
@@ -207,9 +207,9 @@ function SpoolPicker({ colour, machine, value, onPick, self, picked, taken }: { 
     <div class="flex gap-1.5 mb-2 overflow-x-auto hide-scroll md:flex-wrap [&>*]:shrink-0">{chip(!mat, "All materials", () => setMat(""))}{mats.map((m) => chip(mat === m, m, () => setMat(mat === m ? "" : m)))}
       <select value={brand} onChange={(e) => setBrand((e.target as HTMLSelectElement).value)} class="h-7 px-2 rounded-full border border-line text-[11px] bg-c0 cursor-pointer"><option value="">Brand ▾</option>{brands.map((b) => <option key={b}>{b}</option>)}</select></div>
     <div class="md:max-h-[38vh] md:overflow-y-auto md:pr-1">
-      {!picked && <><div class="text-[10.5px] font-bold tracking-wide text-c2 uppercase my-1">{colour} family · any material (PLA, Silk, Matte, PETG…)</div>
+      {!picked && <><div class="text-[10.5px] font-bold tracking-wide text-c2 my-1">{colour} family · any material (PLA, Silk, Matte, PETG…)</div>
       {match.length ? match.map((s) => <Row key={s.id} s={s} />) : <p class="t-meta mb-2">No {colour} spool in store{q || mat || brand ? " for this search" : ""}.</p>}
-      {other.length > 0 && <div class="text-[10.5px] font-bold tracking-wide text-c2 uppercase mt-3 mb-1">Any other spool · the colour above is only a reference</div>}</>}
+      {other.length > 0 && <div class="text-[10.5px] font-bold tracking-wide text-c2 mt-3 mb-1">Any other spool · the colour above is only a reference</div>}</>}
       {picked ? [...match, ...other].map((s) => <Row key={s.id} s={s} />) : other.map((s) => <Row key={s.id} s={s} />)}
     </div>
   </div>;
@@ -242,7 +242,7 @@ function MachineRow({ o, i, k, m, open, card }: { o: Order; i: LineItem; k: numb
   const start = () => (todo.length > 1 ? open(k, "", "", todo) : open(k, "", todo[0]));
   const hrs = (n: number) => (n >= 60 ? `${Math.floor(n / 60)} h ${n % 60} min` : `${n} min`);
   const btns = <div class="flex flex-col items-center gap-1">{runs.map((run) => <button key={run.id} type="button" onClick={() => open(k, run.id)} class="!min-h-0 rounded-full bg-amb-bg text-amb px-3 py-1.5 text-[12px] font-semibold whitespace-nowrap cursor-pointer leading-tight">■ Finish<span class="block text-[9.5px] font-medium">{run.printer || m} · {run.partsOn ? `${run.partsOn.length} parts` : run.part} on plate</span></button>)}
-    {todo.length > 0 ? <button type="button" onClick={start} class="h-7 px-3 !min-h-0 rounded-full bg-grn-bg text-grn text-[12px] font-semibold whitespace-nowrap cursor-pointer">{runs.length ? `▶ Start the other ${todo.length}` : todo.length > 1 ? `▶ Start all ${todo.length}` : "▶ Start"}</button> : !runs.length && <span class="text-grn text-[12px] font-semibold">✓ done</span>}</div>;
+    {todo.length > 0 ? <button type="button" onClick={start} class="h-7 px-3 !min-h-0 rounded-full bg-grn-bg text-grn text-[12px] font-semibold whitespace-nowrap cursor-pointer">{runs.length ? `Start the other ${todo.length}` : todo.length > 1 ? `Start all ${todo.length}` : "Start"}</button> : !runs.length && <span class="text-grn text-[12px] font-semibold">✓ done</span>}</div>;
   const head = <div class="grid gap-1 min-w-0"><div class="flex items-center gap-2 flex-wrap"><b class="font-sans text-[13px]">🖨 {m}</b><span class="t-meta font-sans">{ps.length} part{ps.length > 1 ? "s" : ""} on one plate{cols.length ? ` · ${cols.join(" + ")}` : ""}{g ? ` · ${g} g` : ""}{min ? ` · ${hrs(min)}` : ""}</span></div>
     <div class="flex flex-wrap gap-1">{ps.map((p, x) => <span key={p.id} class={`inline-flex items-center rounded-full px-2 h-5 text-[11px] font-semibold font-sans ${per[x].good >= i.qty ? "bg-grn-bg text-grn" : "bg-c0 border border-line text-c4"}`}>{per[x].good >= i.qty ? "✓ " : ""}{p.name}</span>)}</div></div>;
   if (card) return <div class="rounded-lg bg-c1/70 p-2.5 grid gap-1.5"><div class="flex items-start gap-2"><div class="min-w-0 flex-1 grid gap-1">{head}<span class="t-meta">{good} good · {failed} failed · {left} left</span></div>{btns}</div></div>;
@@ -258,8 +258,8 @@ function PartRow({ o, i, k, j, open, card, ticked, onTick }: { o: Order; i: Line
   const spec = <span class="t-meta font-sans inline-flex items-center gap-1.5 flex-wrap"><Sq hex={colourHex(p.colour)} size="w-3 h-3" />{p.material} · {p.colour}{p.printer ? ` · ${p.printer}` : " · any printer"}{p.g ? ` · ${p.g} g` : ""}{p.min ? ` · ${p.min >= 60 ? `${Math.floor(p.min / 60)} h ${p.min % 60} min` : `${p.min} min`}` : ""}</span>;
   const tickBox = <input type="checkbox" checked={ticked} onChange={onTick} aria-label={`Tick ${p.name} to print together`} title="Tick several parts to print them together on one machine" class="w-4 h-4 !min-h-0 accent-grn cursor-pointer" />;
   const btns = <div class="flex flex-col items-center gap-1">{runs.map((run) => <button key={run.id} type="button" onClick={() => open(k, run.id)} class="!min-h-0 rounded-full bg-amb-bg text-amb px-2.5 py-1 text-[12px] font-semibold whitespace-nowrap cursor-pointer leading-tight">■ Finish<span class="block text-[9.5px] font-medium">{run.printer || "on plate"} · {run.units} pcs{run.partsOn ? ` · ${run.partsOn.length} together` : ""}</span></button>)}
-    {left > 0 ? <button type="button" onClick={() => open(k, "", p.name)} class="h-7 px-2.5 !min-h-0 rounded-full bg-grn-bg text-grn text-[12px] font-semibold whitespace-nowrap cursor-pointer">{runs.length ? "+ Machine" : "▶ Start"}</button> : <span class="text-grn text-[12px] font-semibold">✓ done</span>}</div>;
-  if (card) return <div class="rounded-lg bg-c1/70 p-2.5 grid gap-1.5"><div class="flex items-start gap-2">{tickBox}<span class="w-5 h-5 rounded-full bg-c4 text-c0 text-[11px] font-bold flex items-center justify-center shrink-0">{j + 1}</span><div class="min-w-0 flex-1 grid gap-1">{name}{spec}<span class="t-meta">{t.good} good · {t.failed} failed · {left} left{t.runs ? ` · ${t.g} g` : ""}</span></div>{btns}</div></div>;
+    {left > 0 ? <button type="button" onClick={() => open(k, "", p.name)} class="h-7 px-2.5 !min-h-0 rounded-full bg-grn-bg text-grn text-[12px] font-semibold whitespace-nowrap cursor-pointer">{runs.length ? "+ Machine" : "Start"}</button> : <span class="text-grn text-[12px] font-semibold">✓ done</span>}</div>;
+  if (card) return <div class="rounded-lg bg-c1/70 p-2.5 grid gap-1.5"><div class="flex items-start gap-2">{tickBox}<span class="w-5 h-5 rounded-full bg-acc text-on-acc text-[11px] font-bold flex items-center justify-center shrink-0">{j + 1}</span><div class="min-w-0 flex-1 grid gap-1">{name}{spec}<span class="t-meta">{t.good} good · {t.failed} failed · {left} left{t.runs ? ` · ${t.g} g` : ""}</span></div>{btns}</div></div>;
   return <tr class="border-b border-line bg-c1/50"><td class={td}><span class="inline-flex items-center gap-1.5">{tickBox}{k + 1}.{j + 1}</span></td><td class={td}>{btns}</td><td />
     <td class="px-2.5 py-1.5 text-left font-sans"><div class="grid gap-0.5">{name}{spec}</div></td>
     <td class={td}>{i.qty}</td><td class={`${td} font-semibold`}>{t.good}</td><td class={`${td} ${t.failed ? "text-red" : ""}`}>{t.failed}</td><td class={`${td} font-semibold`}>{left}</td><td /><td /><td class={td}>{p.printer || "—"}</td></tr>;
@@ -270,7 +270,7 @@ type RunRow = { /** pick any spools freely, ignoring the reference colours */ fr
 const idsOf = (r: RunRow, simple?: boolean) => (simple || r.free ? r.picked : Object.values(r.sp)).filter(Boolean);
 
 /**
- * ▶ Start: one or more machines, each with its own plates × copies and its own spools (a big piece is cut into parts and printed on several
+ * Start: one or more machines, each with its own plates × copies and its own spools (a big piece is cut into parts and printed on several
  * printers at once, each with its own filaments). Every machine becomes its own run, finished on its own. Skip logs counts for prints made before.
  */
 export function StartPrint({ o, k, onClose, simple, part: startPart, group }: { o: Order; k: number; onClose: () => void; simple?: boolean; /** several parts printed together on one plate: one machine, one choice of filament */ group?: string[]; /** start this part of a cut line: its printer, colour and spool are filled in */ part?: string }) {
@@ -315,15 +315,15 @@ export function StartPrint({ o, k, onClose, simple, part: startPart, group }: { 
   /** a bulk line: the pieces still to print are shared equally between the machines in this start (the first ones take the odd piece) */
   const spread = () => { const m = rows.length, base = Math.floor(f.remaining / m), extra = f.remaining % m; setRows((rs) => rs.map((r, j) => ({ ...r, plates: 1, per: Math.max(1, base + (j < extra ? 1 : 0)) }))); };
   const drop = (n: number) => { setRows((rs) => rs.filter((_, j) => j !== n)); setOpen(0); };
-  return <Sheet huge open onClose={onClose} title={`▶ Start print · ${i.name}`}
-    footer={<><Button variant="outline" onClick={onClose}>Cancel</Button>{!simple && !(group && group.length > 1) && <Button variant="outline" onClick={skip} disabled={bad > 0 && !why.trim()} title={bad > 0 && !why.trim() ? "Pick why the wasted pieces failed" : "Already printed before: log the counts only, no grams"}>Skip (already printed)</Button>}<Button onClick={start} disabled={!ready && (simple || cs.length > 0 || rows.some((r) => r.picked.length > 0))}>▶ Start {group && group.length > 1 ? `${group.length} parts together` : rows.length > 1 ? `${rows.length} machines` : "print"}</Button></>}>
+  return <Sheet huge open onClose={onClose} title={`Start print · ${i.name}`}
+    footer={<><Button variant="outline" onClick={onClose}>Cancel</Button>{!simple && !(group && group.length > 1) && <Button variant="outline" onClick={skip} disabled={bad > 0 && !why.trim()} title={bad > 0 && !why.trim() ? "Pick why the wasted pieces failed" : "Already printed before: log the counts only, no grams"}>Skip (already printed)</Button>}<Button onClick={start} disabled={!ready && (simple || cs.length > 0 || rows.some((r) => r.picked.length > 0))}>Start {group && group.length > 1 ? `${group.length} parts together` : rows.length > 1 ? `${rows.length} machines` : "print"}</Button></>}>
     <div class="max-w-[720px] mx-auto"><Head i={i} k={k} f={f} />
     {rows.map((r, n) => {
       const on = open === n, ok = rowOk(r, n), pcs = pcsOf(r), names = simple || r.free ? r.picked.map((id) => spoolName(id)?.t).filter(Boolean) : csOf(r).map((c) => spoolName(r.sp[c])?.t).filter(Boolean);
       const dup = idsOf(r, simple).some((id) => takenBy(n).includes(id)), sameMachine = !!r.machine && rows.some((x, j) => j !== n && x.machine === r.machine);
-      return <div key={r.key} class={`rounded-2xl border mb-3 ${on ? "border-c4/40 bg-c0" : "border-line bg-c0"}`}>
+      return <div key={r.key} class={`rounded-2xl border mb-3 ${on ? "border-acc/40 bg-c0" : "border-line bg-c0"}`}>
         <div class="flex items-center gap-2 px-3 py-2.5">
-          <span class="w-5 h-5 rounded-full bg-c4 text-c0 text-[11px] font-bold flex items-center justify-center shrink-0">{n + 1}</span>
+          <span class="w-5 h-5 rounded-full bg-acc text-on-acc text-[11px] font-bold flex items-center justify-center shrink-0">{n + 1}</span>
           <button type="button" onClick={() => setOpen(on ? -1 : n)} aria-expanded={on} class="min-w-0 flex-1 text-left !min-h-0 cursor-pointer"><b class="block text-[13px]">{r.machine || (rows.length > 1 ? "Pick a machine" : "Any machine")} · {pcs} pcs{r.part ? ` · ${r.part}` : ""}</b>
             <span class={`block text-[11.5px] truncate ${ok ? "text-c2" : "text-amb"}`}>{names.length ? names.join(" · ") : simple || r.free ? "No spools yet" : csOf(r).length ? "Pick a spool for each colour" : "No colours set"}{dup ? " · a spool is also used on another machine" : sameMachine ? " · this machine is used twice" : ""}</span></button>
           {rows.length > 1 && <button type="button" onClick={() => drop(n)} class="text-[12px] text-red underline cursor-pointer !min-h-0 shrink-0">Remove</button>}
@@ -344,11 +344,11 @@ export function StartPrint({ o, k, onClose, simple, part: startPart, group }: { 
           {!simple && <label class="flex items-start gap-2 mt-3 text-[12.5px] cursor-pointer"><input type="checkbox" class="mt-0.5 accent-grn" checked={!!r.free} onChange={(e) => set(n, { free: (e.target as HTMLInputElement).checked })} />
             <span><b>Pick any spools freely</b><span class="block text-[11.5px] text-c2 max-md:hidden">The colours of this design are only a reference. Use any material, colour, brand or number of spools (e.g. Silk White instead of Pure White).</span></span></label>}
           {simple || r.free ? <>
-            <div class="text-[10.5px] font-bold tracking-wide text-c2 uppercase mt-4 mb-1.5">Filaments on this machine · tap any spools: multi-material, multi-colour, any brand</div>
-            <div class="flex flex-wrap gap-1.5 mb-2 min-h-8">{r.picked.length ? r.picked.map((id) => { const nm = spoolName(id); return nm && <button key={id} type="button" onClick={() => set(n, { picked: r.picked.filter((x) => x !== id) })} class="h-8 px-2.5 !min-h-0 rounded-full bg-c4 text-c0 text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer"><Sq hex={nm.s.hex ?? colourHex(nm.s.colour)} size="w-3.5 h-3.5" />{nm.t} ✕</button>; }) : <span class="t-meta">None picked yet</span>}</div>
+            <div class="text-[10.5px] font-bold tracking-wide text-c2 mt-4 mb-1.5">Filaments on this machine · tap any spools: multi-material, multi-colour, any brand</div>
+            <div class="flex flex-wrap gap-1.5 mb-2 min-h-8">{r.picked.length ? r.picked.map((id) => { const nm = spoolName(id); return nm && <button key={id} type="button" onClick={() => set(n, { picked: r.picked.filter((x) => x !== id) })} class="h-8 px-2.5 !min-h-0 rounded-full bg-acc text-on-acc text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer"><Sq hex={nm.s.hex ?? colourHex(nm.s.colour)} size="w-3.5 h-3.5" />{nm.t} ✕</button>; }) : <span class="t-meta">None picked yet</span>}</div>
             <SpoolPicker colour="" machine={r.machine} picked={r.picked} taken={takenBy(n)} onPick={(id) => set(n, { picked: r.picked.includes(id) ? r.picked.filter((x) => x !== id) : [...r.picked, id] })} />
           </> : csOf(r).length ? <>
-            <div class="flex flex-wrap gap-1.5 mt-4 mb-2">{csOf(r).map((c) => { const nm = spoolName(r.sp[c]); return <button key={c} type="button" onClick={() => set(n, { tab: c })} class={`h-8 px-3 !min-h-0 rounded-full flex items-center gap-1.5 text-[12px] font-semibold cursor-pointer ${r.tab === c ? "bg-c4 text-c0" : "bg-c1 text-c4"}`}>
+            <div class="flex flex-wrap gap-1.5 mt-4 mb-2">{csOf(r).map((c) => { const nm = spoolName(r.sp[c]); return <button key={c} type="button" onClick={() => set(n, { tab: c })} class={`h-8 px-3 !min-h-0 rounded-full flex items-center gap-1.5 text-[12px] font-semibold cursor-pointer ${r.tab === c ? "bg-acc text-on-acc" : "bg-c1 text-c4"}`}>
               <Sq hex={colourHex(c)} size="w-3.5 h-3.5" />{c}{nm ? <span class={r.tab === c ? "opacity-80" : "text-grn"}>✓ #{spoolNum(nm.s)}</span> : <span class="opacity-70">· pick spool</span>}</button>; })}</div>
             {r.tab && <SpoolPicker colour={r.tab} machine={r.machine} value={r.sp[r.tab]} taken={takenBy(n)} onPick={(id) => { const next = { ...r.sp, [r.tab]: id }; const nx = csOf(r).find((c) => !next[c]); set(n, { sp: next, ...(nx ? { tab: nx } : {}) }); }} />}
           </> : <p class="t-meta mt-3">No colours set for this design. Use Edit colours first, or Skip to log counts only.</p>}
@@ -391,11 +391,11 @@ export function FinishPrint({ o, k, run, onClose, simple }: { o: Order; k: numbe
     <label class="flex items-center gap-2 mt-3 text-[12px] text-c2">Print time (hours)<input type="number" min={0} step="0.1" class={`${inp} w-24`} value={hrs || ""} onInput={(e) => setHrs(Number((e.target as HTMLInputElement).value) || 0)} aria-label="Print time in hours" /><span>{run.printer ? `logged on ${run.printer}: machine hours, service count, failure %, machine and power cost` : "no printer picked, so nothing is logged on a printer"}</span></label>
     {run.partsOn && i.parts?.length ? <div class="mt-1.5 text-[12px] rounded-lg bg-c1 px-3 py-2">This plate printed {run.partsOn.length} parts together: {run.partsOn.join(", ")}. Each good copy counts for every one of them. The grams and hours are for the whole plate. They are shared equally between the parts unless you type what each part used below.</div> : run.part && i.parts?.length ? <div class="mt-1.5 text-[12px] rounded-lg bg-c1 px-3 py-2">This run printed “{run.part}”, one part of each piece. A piece is counted automatically once every part of it has printed good. Grams and hours are logged either way.</div> : null}
     {wasted > 0 && <div class="mt-3 p-3 rounded-xl border border-red/40 bg-red-bg/30">
-      <div class="text-[10.5px] font-bold tracking-wide text-red uppercase mb-1.5">Why did {wasted} fail? · required</div>
+      <div class="text-[10.5px] font-bold tracking-wide text-red mb-1.5">Why did {wasted} fail? · required</div>
       <div class="flex flex-wrap gap-1.5 mb-2">{FAIL_REASONS.map((x) => <button key={x} type="button" aria-pressed={why === x} onClick={() => setWhy(why === x ? "" : x)} class={`h-8 px-3 !min-h-0 rounded-full text-[12px] font-semibold cursor-pointer border ${why === x ? "bg-red text-c0 border-red" : "border-line text-c3 bg-c0"}`}>{x}</button>)}</div>
       <input value={FAIL_REASONS.includes(why) ? "" : why} onInput={(e) => setWhy((e.target as HTMLInputElement).value)} placeholder="Or type the reason, e.g. nozzle clog at layer 40" aria-label="Failure reason" class="h-9 w-full px-2.5 rounded-lg border border-line bg-c0 text-[13px]" /></div>}
     <div class="t-meta mt-1.5">{pcs - wasted} good · {wasted} wasted. A plate halted mid-print counts all its pieces as wasted.</div>
-    <div class="text-[10.5px] font-bold tracking-wide text-c2 uppercase mt-4 mb-1.5">Spools · tick Off to weigh</div>
+    <div class="text-[10.5px] font-bold tracking-wide text-c2 mt-4 mb-1.5">Spools · tick Off to weigh</div>
     {ids.map((id) => { const n = spoolName(id), o2 = id in off, runs = runsOnSpool(id).length; return <div key={id} class="grid grid-cols-[16px_minmax(0,1fr)_auto] items-center gap-2.5 px-2.5 py-2 mb-1.5 rounded-lg border border-line">
       <Sq hex={n?.s.hex ?? colourHex(n?.s.colour ?? "")} size="w-4 h-4" />
       <span class="min-w-0"><b class="block text-[13px] truncate">{n ? n.t : "Not in store"}</b><span class="block text-[11px] text-c2 truncate">{n ? `${n.s.brand} · ${spoolGross(n.s)} g gross${o2 ? ` · covers ${Math.max(1, runs)} run${runs > 1 ? "s" : ""}` : " · stays loaded"}` : ""}</span></span>
@@ -431,8 +431,8 @@ function ColourPicker({ skip, onPick, label }: { skip: (n: string) => boolean; o
   return <div class="w-full">
     <input autoFocus value={q} placeholder={`${label} — type to filter`} onInput={(e) => setQ((e.target as HTMLInputElement).value)} class="h-9 w-full max-w-xs px-2 mb-2 rounded-lg border border-line bg-c0 text-[13px]" />
     <div class="max-h-[40vh] overflow-y-auto">
-      <div class="text-[10.5px] font-bold tracking-wide text-c2 uppercase px-2 mb-1">In store</div><div class={grid}>{f(stocked).map((n) => item(n, true))}</div>
-      {f(rest).length > 0 && <><div class="text-[10.5px] font-bold tracking-wide text-c2 uppercase px-2 mt-2 mb-1">Library · no stock</div><div class={grid}>{f(rest).map((n) => item(n, false))}</div></>}
+      <div class="text-[10.5px] font-bold tracking-wide text-c2 px-2 mb-1">In store</div><div class={grid}>{f(stocked).map((n) => item(n, true))}</div>
+      {f(rest).length > 0 && <><div class="text-[10.5px] font-bold tracking-wide text-c2 px-2 mt-2 mb-1">Library · no stock</div><div class={grid}>{f(rest).map((n) => item(n, false))}</div></>}
     </div>
   </div>;
 }

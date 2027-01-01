@@ -323,7 +323,7 @@ export function StockAudit() {
                 <div class="grid sm:grid-cols-2 gap-2 mt-3">
                   {([["finished", "Mark the rest as finished", "Set to 0 g, marked empty and moved to the archive"], ["lost", "Mark the rest as lost", "Written off and deleted (moved to the Bin)"],
                     ["ok", "Mark the rest as correct", "They stay exactly as they are in Emerald"], ["decide", "Decide for each spool", "Choose finished, lost or correct one by one"]] as const).map(([k, t, d]) => (
-                    <button type="button" key={k} onClick={() => setMode(k)} class={`text-left rounded-xl border px-3 py-2.5 ${mode === k ? "border-c4 bg-c1 ring-2 ring-c4" : "border-line hover:bg-c1"}`}>
+                    <button type="button" key={k} onClick={() => setMode(k)} class={`text-left rounded-xl border px-3 py-2.5 ${mode === k ? "border-acc bg-acc-bg ring-1 ring-acc" : "border-line hover:bg-c1"}`}>
                       <b class="text-sm block">{t}</b><span class="t-meta">{d}</span></button>))}
                 </div>
                 {mode === "decide" && <div class="flex flex-wrap items-center gap-2 mt-3"><span class="t-meta">Set every spool to</span>
@@ -335,7 +335,7 @@ export function StockAudit() {
                     <span class="min-w-0 flex flex-col gap-1"><span class="flex flex-wrap items-center gap-x-3 gap-y-1"><SpoolHead s={s} /><span class="text-c3">›</span><span class="num"><span class="t-meta">In Emerald </span><b>{g(s.grams)}</b></span></span>
                       <span class="t-meta block">{!f ? "Choose what happened" : f === "ok" ? "Stays as it is" : `${f === "lost" ? "Deleted → Bin" : "Emptied → archive"} · #${s.slot} becomes free · ${hasStock(s, gone) ? "others of this kind still in stock" : "none in stock, reorder"}`}</span></span>
                     {mode === "decide" ? <span class="inline-flex gap-1">{(["finished", "lost", "ok"] as Fate[]).map((k) => <button type="button" key={k} onClick={() => setPick({ ...pick, [s.id]: k })}
-                      class={`h-8 px-3 rounded-full border text-[13px] font-semibold ${f === k ? "bg-c4 text-c0 border-c4" : "border-line"}`}>{FATE[k]}</button>)}</span>
+                      class={`h-8 px-3 rounded-full border text-[13px] font-semibold ${f === k ? "bg-acc text-on-acc border-acc" : "border-line"}`}>{FATE[k]}</button>)}</span>
                       : <Status tone={f === "ok" ? "done" : f === "lost" ? "blocked" : "idle"}>{FATE[f!]}</Status>}
                   </div>; })}</div>}
                 {mode && (() => { const by = (k: Fate) => miss.filter((x) => fateOf(x.id) === k), left = miss.filter((x) => !fateOf(x.id)).length;

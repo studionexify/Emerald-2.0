@@ -26,7 +26,7 @@ export function Facts({ items }: { items: [string, ComponentChildren][] }) {
     <dl class="grid grid-cols-2 gap-x-4 gap-y-3">
       {items.map(([l, v]) => (
         <div key={l} class="min-w-0">
-          <dt class="text-[11px] uppercase tracking-[0.08em] font-medium text-c3">{l}</dt>
+          <dt class="text-[11px] font-medium text-c3">{l}</dt>
           <dd class="text-sm font-semibold mt-0.5 break-words">{v === "" || v === undefined || v === null ? <span class="text-c2 font-normal">—</span> : v}</dd>
         </div>
       ))}
@@ -37,7 +37,7 @@ export function Facts({ items }: { items: [string, ComponentChildren][] }) {
 /** Pane sub-heading. */
 export const PaneSection = ({ title, children }: { title: string; children: ComponentChildren }) => (
   <section class="flex flex-col gap-2 pt-4 mt-4 border-t border-line">
-    <h3 class="text-[11px] font-extrabold uppercase tracking-[0.14em]">{title}</h3>
+    <h3 class="text-[11px] font-extrabold">{title}</h3>
     {children}
   </section>
 );

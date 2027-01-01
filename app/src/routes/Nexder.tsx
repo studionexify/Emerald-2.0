@@ -27,7 +27,7 @@ function Grow({ value, placeholder, onInput }: { value: string; placeholder?: st
   const fit = () => { const t = r.current; if (t) { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; } };
   useEffect(fit, [value]);
   return <textarea ref={r} rows={1} value={value} placeholder={placeholder} aria-label="Name" onInput={(e) => { onInput((e.target as HTMLTextAreaElement).value.replace(/\n/g, " ")); fit(); }} onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
-    class="w-full min-h-8 px-3 py-[5px] rounded-xl border border-line bg-c0 text-c4 text-[13px] placeholder:text-c2 focus:border-c4 outline-none resize-none overflow-hidden leading-snug" />;
+    class="w-full min-h-8 px-3 py-[5px] rounded-xl border border-line bg-c0 text-c4 text-[13px] placeholder:text-c2 focus:border-acc outline-none resize-none overflow-hidden leading-snug" />;
 }
 const Row = ({ title, meta, open, children }: { title: string; meta?: ComponentChildren; open?: boolean; children: ComponentChildren }) => (
   <details open={open} class="rounded-xl border border-line bg-c0 min-w-0">
@@ -36,7 +36,7 @@ const Row = ({ title, meta, open, children }: { title: string; meta?: ComponentC
   </details>
 );
 const Seg = <T extends string>({ value, on, items }: { value: T; on: (v: T) => void; items: [T, string][] }) => (
-  <div class="inline-flex rounded-full bg-c1 p-0.5 max-w-full flex-wrap">{items.map(([k, l]) => <button type="button" key={k} aria-pressed={value === k} onClick={() => on(k)} class={`h-7 px-3 !min-h-0 rounded-full text-[12px] cursor-pointer ${value === k ? "bg-c4 text-c0 font-semibold" : "text-c3 font-medium"}`}>{l}</button>)}</div>
+  <div class="inline-flex rounded-full bg-c1 p-0.5 max-w-full flex-wrap">{items.map(([k, l]) => <button type="button" key={k} aria-pressed={value === k} onClick={() => on(k)} class={`h-7 px-3 !min-h-0 rounded-full text-[12px] cursor-pointer ${value === k ? "bg-acc text-on-acc font-semibold" : "text-c3 font-medium"}`}>{l}</button>)}</div>
 );
 
 /** A small drop-down panel that closes on an outside click, on Escape, and (for menus) after a choice. */
@@ -206,11 +206,11 @@ export default function Nexder() {
       {writable && !priceUndoSig.value.length && undoNote && <p role="status" class="rounded-xl bg-c0 px-3 py-2 text-[13px]">Price change undone: {undoNote}</p>}
       {writable && priceUndoSig.value.length > 0 && <div role="status" class="rounded-xl bg-c0 px-3 py-2 text-[13px] flex items-center gap-3 flex-wrap">
         <span class="min-w-0 flex-1 break-words">Prices changed for {priceUndoSig.value[0].items.length} design{priceUndoSig.value[0].items.length > 1 ? "s" : ""} ({priceUndoSig.value[0].label || "bulk change"}){priceUndoSig.value.length > 1 ? ` · ${priceUndoSig.value.length - 1} earlier change${priceUndoSig.value.length > 2 ? "s" : ""} can be undone after` : ""}.{undoNote && <b> {undoNote}</b>}</span>
-        <button type="button" onClick={() => import("../data/nexder-cats").then((m) => { const r = m.undoPrice(); setUndoNote(`${r.restored} restored${r.skipped ? `, ${r.skipped} left as they are (edited since)` : ""}.`); })} class="h-8 px-3 !min-h-0 rounded-full bg-c4 text-c0 text-[13px] font-semibold cursor-pointer">Undo price change</button>
+        <button type="button" onClick={() => import("../data/nexder-cats").then((m) => { const r = m.undoPrice(); setUndoNote(`${r.restored} restored${r.skipped ? `, ${r.skipped} left as they are (edited since)` : ""}.`); })} class="h-8 px-3 !min-h-0 rounded-full bg-acc text-on-acc text-[13px] font-semibold cursor-pointer">Undo price change</button>
         <button type="button" onClick={() => { setPriceUndo([]); setUndoNote(""); }} class="text-[12px] text-c3 underline underline-offset-2 cursor-pointer !min-h-0">Keep, dismiss</button></div>}
       {writable && resumableSig.value.length > 0 && !uploadsSig.value.some((j) => j.state === "run" || j.state === "wait") && <div role="status" class="rounded-xl bg-amb-bg text-amb px-3 py-2 text-[13px] flex items-center gap-3 flex-wrap">
         <span class="min-w-0 flex-1 break-words">{resumableSig.value.length} file{resumableSig.value.length > 1 ? "s were" : " was"} still uploading when this tab was closed or refreshed. Your designs are all here; the files are saved on this device. Continue from this same device to finish sending them to Google Drive.</span>
-        <button type="button" onClick={resumeUploads} class="h-8 px-3 !min-h-0 rounded-full bg-c4 text-c0 text-[13px] font-semibold cursor-pointer">Continue upload</button></div>}
+        <button type="button" onClick={resumeUploads} class="h-8 px-3 !min-h-0 rounded-full bg-acc text-on-acc text-[13px] font-semibold cursor-pointer">Continue upload</button></div>}
       {writable && !resumableSig.value.length && !uploadsSig.value.length && designs.some((d) => incomplete(d).length) && <p role="status" class="rounded-xl bg-amb-bg text-amb px-3 py-2 text-[13px]">Some files were saved but never reached Google Drive, and they are not on this device. Continue from the device you added them on, or open a design marked “Upload incomplete” and press Upload again for each file.</p>}
       {!nexderReady && <p role="status" class="rounded-xl bg-amb-bg text-amb px-3 py-2 text-[13px]">Nexder keeps its files in Google Drive, so it needs cloud sync. Sign in to cloud sync to add or open files.</p>}
       {!designs.length
@@ -237,7 +237,7 @@ export default function Nexder() {
                     <button type="button" key={d.id} onClick={() => tap(d)} aria-pressed={mode !== "off" ? on : undefined} aria-label={`${d.name}, ${d.no}`} style={{ "--cols": tpl(pf.cols) } as never}
                       class={`grid grid-cols-[44px_minmax(0,1fr)] md:[grid-template-columns:var(--cols)] items-center gap-3 px-3 py-2 text-left cursor-pointer !min-h-0 ${on ? "bg-c1" : cur ? "bg-c1/60" : ""}`}>
                       <span class="relative block w-11 h-11 rounded-lg overflow-hidden bg-c1"><Pic id={d.photos[0]?.id} alt="" />
-                        {mode !== "off" && <span class={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full flex items-center justify-center ${on ? "bg-c4 text-c0" : "bg-c0/90 border border-c2/40"}`}>{on && <Icon name="check" size={10} />}</span>}</span>
+                        {mode !== "off" && <span class={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full flex items-center justify-center ${on ? "bg-acc text-on-acc" : "bg-c0/90 border border-c2/40"}`}>{on && <Icon name="check" size={10} />}</span>}</span>
                       {pf.cols.includes("no") && <Cell d={d} k="no" />}
                       <span class="min-w-0"><b class="block text-[13px] font-semibold leading-snug break-words">{d.name}</b>
                         <span class="md:hidden block t-meta mt-0.5"><span class="num">{d.no}</span>{d.price ? ` · ${inr(d.price)}` : ""}{gr ? ` · ${gr} g` : ""}{mn ? ` · ${mins(mn)}` : ""}</span>
@@ -253,25 +253,25 @@ export default function Nexder() {
                       class={`relative flex flex-col items-stretch justify-start text-left rounded-[20px] bg-c0 overflow-hidden min-w-0 cursor-pointer !p-0 !h-auto ${on ? "ring-2 ring-c4" : cur ? "ring-2 ring-acc" : ""}`}>
                       <span class="block aspect-square w-full shrink-0 overflow-hidden bg-c1"><Pic id={d.photos[0]?.id} alt="" /></span>
                       {incomplete(d).length > 0 && <span class="absolute top-2.5 right-2.5 rounded-full bg-amb-bg text-amb text-[11px] font-semibold px-2 h-5 inline-flex items-center">Upload incomplete</span>}
-                      {mode !== "off" && <span class={`absolute top-2.5 left-2.5 w-6 h-6 rounded-full flex items-center justify-center ${on ? "bg-c4 text-c0" : "bg-c0/90 border border-c2/40"}`}>{on && <Icon name="check" size={14} />}</span>}
+                      {mode !== "off" && <span class={`absolute top-2.5 left-2.5 w-6 h-6 rounded-full flex items-center justify-center ${on ? "bg-acc text-on-acc" : "bg-c0/90 border border-c2/40"}`}>{on && <Icon name="check" size={14} />}</span>}
                       <span class="block px-3 pt-2.5 pb-3 min-w-0"><b title={d.name} class="text-[13px] font-semibold leading-snug break-words line-clamp-2 min-h-[2.75em]">{d.name}</b><span class="block t-meta mt-0.5 truncate"><span class="num">{d.no}</span>{catsOf(d).length > 1 ? ` · ${catsOf(d).length} categories` : ""}</span></span>
                     </button>);
                 })}</div>}
           </section>); })}</div>}
       {mode !== "off" && (
         <div class="sticky bottom-2 flex justify-center pointer-events-none z-20">
-          <div class="pointer-events-auto inline-flex flex-wrap justify-center items-center gap-1 min-h-12 pl-4 pr-1.5 py-1 rounded-3xl bg-c4 text-c0 shadow-xl max-w-full">
+          <div class="pointer-events-auto inline-flex flex-wrap justify-center items-center gap-1 min-h-12 pl-4 pr-1.5 py-1 rounded-3xl bg-acc text-on-acc shadow-xl max-w-full">
             <span class="text-[13px] font-semibold mr-2 whitespace-nowrap">{sel.length} selected{mode === "pick" ? " · tap cards, search and filter freely" : ""}</span>
             {mode === "pick" ? <>
-              <button type="button" onClick={() => setSel(everyShown ? sel.filter((id) => !allIds.includes(id)) : [...new Set([...sel, ...allIds])])} class="h-9 px-3 !min-h-0 rounded-full text-[13px] font-semibold whitespace-nowrap hover:bg-c0/15 cursor-pointer">{everyShown ? "Unselect shown" : `Select all shown (${allIds.length})`}</button>
-              {sel.length > 0 && <button type="button" onClick={() => setSel([])} class="h-9 px-3 !min-h-0 rounded-full text-[13px] font-semibold whitespace-nowrap hover:bg-c0/15 cursor-pointer">Clear</button>}
-              <button type="button" disabled={!sel.length} onClick={() => setMode("act")} class="h-9 px-4 !min-h-0 rounded-full bg-c0 text-c4 text-[13px] font-semibold whitespace-nowrap cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5"><Icon name="check" size={14} /> Finish selection</button>
+              <button type="button" onClick={() => setSel(everyShown ? sel.filter((id) => !allIds.includes(id)) : [...new Set([...sel, ...allIds])])} class="h-9 px-3 !min-h-0 rounded-[10px] text-[13px] font-semibold whitespace-nowrap hover:bg-c0/15 cursor-pointer">{everyShown ? "Unselect shown" : `Select all shown (${allIds.length})`}</button>
+              {sel.length > 0 && <button type="button" onClick={() => setSel([])} class="h-9 px-3 !min-h-0 rounded-[10px] text-[13px] font-semibold whitespace-nowrap hover:bg-c0/15 cursor-pointer">Clear</button>}
+              <button type="button" disabled={!sel.length} onClick={() => setMode("act")} class="h-9 px-4 !min-h-0 rounded-[10px] bg-c0 text-c4 text-[13px] font-semibold whitespace-nowrap cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5"><Icon name="check" size={14} /> Finish selection</button>
             </> : <>
               {([["share", "Share", "share"], ["zip", "Client pack", "pack"], ["link", "Assign to order", "assign"], ["folder", "Categories", "cats"], ["money", "Price", "price"], ["copy", "Duplicate", "dup"], ["bin", "Delete", "del"]] as const).filter(([, , k]) => k === "share" || writable).map(([i, l, k]) => (
-                <button key={k} type="button" onClick={() => setDlg(k as Dlg)} class="h-9 px-3 !min-h-0 rounded-full inline-flex items-center gap-1.5 text-[13px] font-semibold whitespace-nowrap hover:bg-c0/15 cursor-pointer"><Icon name={i} size={15} />{l}</button>))}
-              <button type="button" onClick={() => csv(picked)} class="h-9 px-3 !min-h-0 rounded-full inline-flex items-center gap-1.5 text-[13px] font-semibold whitespace-nowrap hover:bg-c0/15 cursor-pointer"><Icon name="out" size={15} />CSV</button>
-              <button type="button" onClick={() => setMode("pick")} class="h-9 px-3 !min-h-0 rounded-full text-[13px] font-semibold whitespace-nowrap hover:bg-c0/15 cursor-pointer">Change selection</button>
-              <button type="button" aria-label="Clear selection" onClick={stopSelect} class="w-9 h-9 !min-h-0 rounded-full inline-flex items-center justify-center hover:bg-c0/15 cursor-pointer"><Icon name="close" size={14} /></button>
+                <button key={k} type="button" onClick={() => setDlg(k as Dlg)} class="h-9 px-3 !min-h-0 rounded-[10px] inline-flex items-center gap-1.5 text-[13px] font-semibold whitespace-nowrap hover:bg-c0/15 cursor-pointer"><Icon name={i} size={15} />{l}</button>))}
+              <button type="button" onClick={() => csv(picked)} class="h-9 px-3 !min-h-0 rounded-[10px] inline-flex items-center gap-1.5 text-[13px] font-semibold whitespace-nowrap hover:bg-c0/15 cursor-pointer"><Icon name="out" size={15} />CSV</button>
+              <button type="button" onClick={() => setMode("pick")} class="h-9 px-3 !min-h-0 rounded-[10px] text-[13px] font-semibold whitespace-nowrap hover:bg-c0/15 cursor-pointer">Change selection</button>
+              <button type="button" aria-label="Clear selection" onClick={stopSelect} class="w-9 h-9 !min-h-0 rounded-[10px] inline-flex items-center justify-center hover:bg-c0/15 cursor-pointer"><Icon name="close" size={14} /></button>
             </>}
           </div>
         </div>)}
@@ -378,7 +378,7 @@ function DesignWindow({ editId, presetCat, onClose, onSaved }: { editId?: string
       </div>
       {cats.length > 1 && <div class="max-w-[640px]"><span class="block text-[11px] font-medium text-c3 mb-1">Also list in</span>
         <div class="flex flex-wrap gap-1.5">{cats.filter((c) => c.id !== catId).map((c) => { const on = extra.includes(c.id); return (
-          <button key={c.id} type="button" aria-pressed={on} onClick={() => setExtra((x) => (on ? x.filter((i) => i !== c.id) : [...x, c.id]))} class={`h-7 px-3 !min-h-0 rounded-full border text-[12px] cursor-pointer ${on ? "bg-c4 text-c0 border-c4 font-semibold" : "border-line bg-c0 text-c3 font-medium"}`}>{on ? "✓ " : "+ "}{c.name}</button>); })}</div></div>}
+          <button key={c.id} type="button" aria-pressed={on} onClick={() => setExtra((x) => (on ? x.filter((i) => i !== c.id) : [...x, c.id]))} class={`h-7 px-3 !min-h-0 rounded-full border text-[12px] cursor-pointer ${on ? "bg-acc text-on-acc border-acc font-semibold" : "border-line bg-c0 text-c3 font-medium"}`}>{on ? "✓ " : "+ "}{c.name}</button>); })}</div></div>}
       {shown.map((d, k) => (!multi || cur === k)
         ? <Product key={d.key} d={d} n={multi ? k + 1 : 0} set={(p) => set(k, p)} onCalc={(f) => calculate(k, f)} onRemove={multi && drafts.length > 1 ? () => { setDrafts((x) => x.filter((_, j) => j !== k)); setCur(0); } : undefined} />
         : <button type="button" key={d.key} onClick={() => pick(k)} class="w-full flex items-center gap-2.5 px-3 py-2.5 text-left rounded-xl border border-line bg-c0 cursor-pointer !min-h-0">
@@ -412,7 +412,7 @@ function DesignWindow({ editId, presetCat, onClose, onSaved }: { editId?: string
         <div class={`${tab === "form" ? "" : "max-lg:hidden"} h-full min-h-0 overflow-y-auto overscroll-contain`}>{form}</div>
         <div class={`${tab === "calc" ? "" : "max-lg:hidden"} h-full min-h-0 bg-canvas lg:border-l lg:border-line flex flex-col`}>
           {!calcOpen && <button type="button" onClick={() => setCalcOpen(true)} aria-label="Open the calculator" aria-expanded={false} class="hidden lg:flex flex-1 w-full flex-col items-center justify-center gap-3 text-c4 cursor-pointer !min-h-0 hover:bg-c1/60">
-            <span class="w-8 h-8 rounded-full bg-c4 text-c0 flex items-center justify-center"><Icon name="back" size={14} /></span>
+            <span class="w-8 h-8 rounded-full bg-acc text-on-acc flex items-center justify-center"><Icon name="back" size={14} /></span>
             <span class="text-[13px] font-semibold tracking-wide [writing-mode:vertical-rl] rotate-180">Open calculator</span></button>}
           <div class={`${calcOpen ? "" : "lg:hidden"} flex-1 min-h-0 overflow-y-auto overscroll-contain`}>
             <div class="hidden lg:flex items-center justify-between gap-2 px-4 pt-3"><span class="text-[13px] font-semibold">Calculator</span>
@@ -446,14 +446,14 @@ function Product({ d, n, set, onCalc, onRemove }: { d: Draft; n: number; set: (p
   const drop = (e: DragEvent) => { e.preventDefault(); setOver(false); const fs = [...(e.dataTransfer?.files ?? [])]; pick(fs.filter((f) => f.type.startsWith("image/")), true); pick(fs.filter((f) => !f.type.startsWith("image/")), false); };
   const size = (k: number, p: Partial<Draft["sizes"][number]>) => set({ sizes: d.sizes.map((x, j) => (j === k ? { ...x, ...p } : x)) });
   return (
-    <div class={`grid gap-x-6 gap-y-4 grid-cols-[repeat(auto-fit,minmax(340px,1fr))] items-start ${n ? "rounded-xl border border-c4 bg-c0 p-3" : ""}`} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={drop}>
-      {n > 0 && <div class="col-span-full flex items-center gap-2"><span class="w-5 h-5 rounded-full bg-c4 text-c0 text-[11px] font-bold flex items-center justify-center">{n}</span><b class="text-[13px] flex-1">Product {n}</b>{onRemove && <button type="button" onClick={onRemove} class="text-[12px] text-red underline cursor-pointer !min-h-0">Remove</button>}</div>}
+    <div class={`grid gap-x-6 gap-y-4 grid-cols-[repeat(auto-fit,minmax(340px,1fr))] items-start ${n ? "rounded-xl border border-line bg-c0 p-3" : ""}`} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={drop}>
+      {n > 0 && <div class="col-span-full flex items-center gap-2"><span class="w-5 h-5 rounded-full bg-acc text-on-acc text-[11px] font-bold flex items-center justify-center">{n}</span><b class="text-[13px] flex-1">Product {n}</b>{onRemove && <button type="button" onClick={onRemove} class="text-[12px] text-red underline cursor-pointer !min-h-0">Remove</button>}</div>}
       <div class="grid gap-4 content-start">
       <Field label="Name"><Grow value={d.name} placeholder="Product name" onInput={(v) => set({ name: v })} /></Field>
       <Designer value={d.designer} onChange={(v) => set({ designer: v })} />
       <Field label="Link to the original page (optional)"><input type="url" inputMode="url" value={d.source} placeholder="https://www.printables.com/model/…" onInput={(e) => set({ source: (e.target as HTMLInputElement).value })} aria-invalid={cleanLink(d.source) === null} class={`${inputCls} ${cleanLink(d.source) === null ? "!border-red" : ""}`} />
         {cleanLink(d.source) === null && <span role="alert" class="block text-[12px] text-red mt-1">That is not a web address. It must look like www.site.com/page or https://…</span>}</Field>
-      <Field label="Description (optional)"><textarea value={d.desc} rows={3} onInput={(e) => set({ desc: (e.target as HTMLTextAreaElement).value })} class="w-full rounded-xl border border-line bg-c0 px-3 py-2 text-[13px] outline-none focus:border-c4" /></Field>
+      <Field label="Description (optional)"><textarea value={d.desc} rows={3} onInput={(e) => set({ desc: (e.target as HTMLTextAreaElement).value })} class="w-full rounded-xl border border-line bg-c0 px-3 py-2 text-[13px] outline-none focus:border-acc" /></Field>
       </div>
       <div class="grid gap-4 content-start">
       <div>
@@ -522,7 +522,7 @@ function PackModal({ initial, onClose }: { initial: NxDesign[]; onClose: () => v
   return (
     <Sheet onClose={onClose} title="Client pack" footer={<><Button variant="outline" onClick={onClose}>Close</Button><Button icon="in" disabled={busy || !nImg || tooBig} onClick={run}>{busy ? `Building ${done[0]} of ${done[1]}…` : "Download zip"}</Button></>}>
       <p class="t-meta mb-3">One zip: a folder per category, a folder per product, photos named after the product. Each photo is fetched from Google Drive in its original quality.</p>
-      <div class="flex items-center gap-2 flex-wrap mb-3"><span class="t-meta">Designs</span><span class={`${chipCls} bg-c4 text-c0`}>{ds.length} selected</span>
+      <div class="flex items-center gap-2 flex-wrap mb-3"><span class="t-meta">Designs</span><span class={`${chipCls} bg-acc text-on-acc`}>{ds.length} selected</span>
         <select aria-label="Add a whole category" value="" onChange={(e) => { const c = (e.target as HTMLSelectElement).value; if (c) setIds([...new Set([...ids, ...all.filter((d) => catsOf(d).includes(c)).map((d) => d.id)])]); }} class="h-7 px-2 rounded-full border border-line bg-c0 text-[12px] font-semibold cursor-pointer">
           <option value="">+ Whole category</option>{nexderCatsSig.value.filter((c) => !c.archived).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
       {ds.length ? <div class="rounded-xl bg-c1/60 p-3 grid gap-2 mb-3">{cats.map((c) => (
@@ -551,7 +551,7 @@ function AssignModal({ ds, onClose }: { ds: NxDesign[]; onClose: (done?: boolean
       <input type="search" value={q} placeholder="Find order or client" aria-label="Find order or client" onInput={(e) => setQ((e.target as HTMLInputElement).value)} class={`${inputCls} mb-2`} />
       <div class="grid gap-1 max-h-[40dvh] overflow-y-auto">{shown.map((x) => { const on = pick === x.id;
         return <button type="button" key={x.id} aria-pressed={on} onClick={() => setPick(x.id)} class={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-left cursor-pointer !min-h-0 ${on ? "bg-c1" : ""}`}>
-          <span class={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${on ? "bg-c4 text-c0" : "border border-c2/50"}`}>{on && <Icon name="check" size={12} />}</span>
+          <span class={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${on ? "bg-acc text-on-acc" : "border border-c2/50"}`}>{on && <Icon name="check" size={12} />}</span>
           <span class="min-w-0 flex-1"><b class="block text-[13px] num">{x.no}</b><span class="t-meta break-words">{x.customer || "In-house"}</span></span><span class={`${chipCls} ${x.stage === "production" ? "bg-grn-bg text-grn" : "bg-amb-bg text-amb"}`}>{x.stage === "production" ? "Production" : "Quotation"}</span></button>; })}
         {!shown.length && <p class="t-meta">{orders.length ? "No order matches." : "No open order to assign to. Create an order first."}</p>}</div>
       {ds.some((d) => (d.sizes?.length ?? 0) > 1) && <div class="mt-3 grid gap-2"><span class="t-meta">Size</span>{ds.filter((d) => (d.sizes?.length ?? 0) > 1).map((d) => (

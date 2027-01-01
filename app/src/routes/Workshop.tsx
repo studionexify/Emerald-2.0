@@ -30,7 +30,7 @@ const stockTone = (q: number, at: number) => (q <= 0 ? <Status tone="blocked">Ou
 /** Quick search: inline in the desktop toolbar; full-width at the top of the list on phone (outside the filter sheet). */
 function SearchBar({ q, setQ, ph }: { q: string; setQ: (v: string) => void; ph: string }) {
   return (
-    <label class="flex items-center gap-2 h-11 md:h-7 2xl:h-8 px-3 rounded-full bg-c0 md:bg-c0 border border-line md:border-0 text-c2 w-full md:w-44">
+    <label class="flex items-center gap-2 h-11 md:h-7 2xl:h-8 px-3 rounded-[10px] bg-c0 md:bg-c0 border border-line md:border-0 text-c2 w-full md:w-44">
       <Icon name="search" size={14} />
       <input type="search" enterKeyHint="search" autoComplete="off" class="flex-1 min-w-0 bg-transparent outline-none text-c4 text-[16px] md:text-xs placeholder:text-c2" placeholder={ph} value={q} onInput={(e) => setQ(val(e))} aria-label={ph} />
     </label>
@@ -73,7 +73,7 @@ export function Printers() {
     blank: () => ({ id: uid(), name: "", model: "", status: "idle", hours: 0, nozzle: "0.4 mm", volume: "256×256×256", serviceEvery: 300, active: true }),
     facts: (p) => { const m = mlog(p); return [["Status", <Status tone={pTone(machineLive(p))}>{machineLive(p)}</Status>], ["Current job", (() => { const w = machineWork(p); return w.job ? `${w.job.orderNo} · ${w.job.item}` : w.run ? `${w.run.orderNo} · ${w.run.name}` : p.job ?? "—"; })()], ["Utilisation", `${m.util}%`], ["Uptime", `${m.uptime}%`], ["Fail rate", `${m.fail}%`], ["Hours lost to blocks", `${m.lost} h`]]; },
     actions: (p, put) => <>
-      <select class="h-9 md:h-10 pl-4 pr-3 rounded-full border border-c4 bg-c0 text-[13px] md:text-sm font-semibold cursor-pointer" value={p.status} aria-label="Set status" onChange={(e) => put({ status: (e.target as HTMLSelectElement).value as Printer["status"] }, `Status → ${(e.target as HTMLSelectElement).value}`)}>{STATUS.map((s) => <option key={s}>{s}</option>)}</select>
+      <select class="h-9 md:h-10 pl-4 pr-3 rounded-[10px] border border-line bg-c0 text-[13px] md:text-sm font-semibold cursor-pointer" value={p.status} aria-label="Set status" onChange={(e) => put({ status: (e.target as HTMLSelectElement).value as Printer["status"] }, `Status → ${(e.target as HTMLSelectElement).value}`)}>{STATUS.map((s) => <option key={s}>{s}</option>)}</select>
       <Button variant="outline" onClick={() => put({ lastService: today() }, "Serviced")}>Log service</Button>
     </>,
     extra: (p) => {
@@ -96,7 +96,7 @@ export function Printers() {
   const rows = byActive(printersSig.value, f).filter((p) => ps === "all" || machineLive(p) === ps).sort((a, b) => abc(a.name, b.name));
   const chip = (k: typeof ps, n: number, label: string, warn?: boolean) => (
     <button key={k} onClick={() => setPs(ps === k ? "all" : k)} aria-pressed={ps === k}
-      class={`shrink-0 h-11 md:h-8 px-3.5 rounded-full inline-flex items-center gap-1.5 text-[14px] md:text-[13px] font-semibold cursor-pointer ${ps === k ? "bg-c4 text-c0" : "bg-c0 text-c4"}`}>
+      class={`shrink-0 h-11 md:h-8 px-3.5 rounded-[10px] inline-flex items-center gap-1.5 text-[14px] md:text-[13px] font-semibold cursor-pointer ${ps === k ? "bg-acc text-on-acc" : "bg-c0 text-c4"}`}>
       {warn && n > 0 && <span class="w-2 h-2 rounded-full bg-warn" />}<span class="num">{n}</span> {label}
     </button>
   );
@@ -106,7 +106,7 @@ export function Printers() {
         {chip("printing", live.filter((p) => machineLive(p) === "printing").length, "Printing")}
         {chip("idle", live.filter((p) => machineLive(p) === "idle").length, "Idle")}
         {chip("down", live.filter((p) => p.status === "down").length, "Down", true)}
-        <a href="/work/production" class="shrink-0 h-11 md:h-8 px-3.5 rounded-full inline-flex items-center gap-1.5 text-[14px] md:text-[13px] font-semibold bg-c0 text-c4"><span class="num">{queued}</span> Queued <Icon name="right" size={12} /></a>
+        <a href="/work/production" class="shrink-0 h-11 md:h-8 px-3.5 rounded-[10px] inline-flex items-center gap-1.5 text-[14px] md:text-[13px] font-semibold bg-c0 text-c4"><span class="num">{queued}</span> Queued <Icon name="right" size={12} /></a>
       </div>
       <Card class="!py-1">
         <Table rows={rows} rowKey={(p) => p.id} onRow={r.open} act={(p) => <PrinterAct p={p} open={r.open} />} cols={[
@@ -144,15 +144,15 @@ function SpoolEdit({ s, done }: { s: Spool; done: () => void }) {
     log(`Updated spool ${s.spoolNo}: ${net} g net`, s.spoolNo, "stock"); done();
   };
   const empty = () => { if (s.grams) applyMove({ id: uid(), date: today(), cat: "filament", item: `${s.material} ${s.colour} · ${s.spoolNo}`, dir: "out", qty: s.grams, unit: "g", unitCost: (s.costKg ?? 0) / 1000, vendor: "", notes: "Spool emptied", by: who() }); putSpool(s.id, { grams: 0, gross: s.tare ?? 0, status: "empty" }); log(`Emptied spool ${s.spoolNo}`, s.spoolNo, "stock"); done(); };
-  const L = (t: string) => <span class="block t-meta uppercase tracking-[0.06em] !text-[10px] mb-0.5">{t}</span>;
+  const L = (t: string) => <span class="block t-meta !text-[10px] mb-0.5">{t}</span>;
   return <div class="grid grid-cols-2 gap-x-2 gap-y-1.5 pt-2 pb-1 border-t border-line">
     <label>{L("Weigh spool (gross)")}<input class={fIn} inputMode="numeric" value={gross} onInput={(e) => setGross((e.target as HTMLInputElement).value)} /></label>
     <label>{L("Spool material")}<select class={fIn} value={mat} onChange={(e) => setMat((e.target as HTMLSelectElement).value)}>{sortAbc(Object.keys(SPOOL_MATS())).map((m) => <option key={m}>{m}</option>)}</select></label>
-    <label>{L("Hex colour")}<input class={`${fIn} font-mono uppercase`} value={hex} onInput={(e) => setHx((e.target as HTMLInputElement).value)} /></label>
+    <label>{L("Hex colour")}<input class={`${fIn} font-mono`} value={hex} onInput={(e) => setHx((e.target as HTMLInputElement).value)} /></label>
     <label>{L("Price (₹ / kg)")}<input class={fIn} inputMode="numeric" value={price} onInput={(e) => setPrice((e.target as HTMLInputElement).value)} /></label>
     <p class="col-span-2 t-meta">Net = {Number(gross) || 0} − {tare} g tare = <b class="text-c4">{net} g</b></p>
     <div class="col-span-2 grid grid-cols-2 gap-2 mt-0.5">
-      <button class="h-8 !min-h-0 rounded-lg bg-c4 text-c0 text-[12px] font-semibold" onClick={save}>Save</button>
+      <button class="h-8 !min-h-0 rounded-lg bg-acc text-on-acc text-[12px] font-semibold" onClick={save}>Save</button>
       <button class="h-8 !min-h-0 rounded-lg border border-line text-red text-[12px] font-semibold" onClick={empty}>Empty spool</button>
     </div>
   </div>;
@@ -193,10 +193,10 @@ function CardEdit({ list, hex, done }: { list: Spool[]; hex: string; done: () =>
   return <div class="grid grid-cols-[auto_minmax(0,1fr)_84px] items-center gap-2 mt-2 pop-in">
     <input type="color" class="w-7 h-7 !min-h-0 p-0 border-0 bg-transparent cursor-pointer" value={hx} onInput={(e) => setHx((e.target as HTMLInputElement).value)} aria-label="Pick colour" />
     <input class="h-7 !min-h-0 rounded-md border border-line bg-c1 px-2 text-[12px]" value={name} onInput={(e) => setName((e.target as HTMLInputElement).value)} aria-label="Colour name" />
-    <input class="h-7 !min-h-0 rounded-md border border-line bg-c1 px-1.5 text-[11px] font-mono uppercase" value={hx} onInput={(e) => { const v = (e.target as HTMLInputElement).value.trim(); setHx(v.startsWith("#") ? v : `#${v}`); }} aria-label="Hex colour" />
+    <input class="h-7 !min-h-0 rounded-md border border-line bg-c1 px-1.5 text-[11px] font-mono" value={hx} onInput={(e) => { const v = (e.target as HTMLInputElement).value.trim(); setHx(v.startsWith("#") ? v : `#${v}`); }} aria-label="Hex colour" />
     <span class="col-span-3 flex items-center gap-2"><span class="t-meta flex-1">Applies to all {list.length > 1 ? `${list.length} spools` : "this spool"}</span>
       <button class="h-7 !min-h-0 px-2.5 rounded-lg border border-line text-[11px] font-semibold" onClick={done}>Cancel</button>
-      <button class="h-7 !min-h-0 px-2.5 rounded-lg bg-c4 text-c0 text-[11px] font-semibold disabled:opacity-40" disabled={!ok} onClick={save}>Save</button></span>
+      <button class="h-7 !min-h-0 px-2.5 rounded-lg bg-acc text-on-acc text-[11px] font-semibold disabled:opacity-40" disabled={!ok} onClick={save}>Save</button></span>
   </div>;
 }
 function SpoolCard({ list }: { list: Spool[]; open: (s: Spool) => void }) {
@@ -205,12 +205,12 @@ function SpoolCard({ list }: { list: Spool[]; open: (s: Spool) => void }) {
   const [showSealed, setShowSealed] = useState(false);
   const sealed = list.filter((x) => x.status === "sealed" && x.grams > 0);
   const rows = list; void sealed; void showSealed; void setShowSealed;
-  return <div class="rounded-[var(--radius-card)] bg-c0 border border-line px-3 py-2.5 flex flex-col" style={{ borderLeft: `3px solid ${mc}` }}>
+  return <div class="rounded-[var(--radius-card)] bg-c0 border border-line px-3 py-2.5 flex flex-col">
     <div class="flex items-center gap-2.5 -mx-3 -mt-2.5 px-3 py-2.5 rounded-t-[var(--radius-card)]" style={{ background: hex, color: lightHex(hex) ? "#1a1a1a" : "#fff" }}>
       <span class="w-9 h-5 rounded-md border border-current/30 shrink-0" style={{ background: hex }} />
       <div class="min-w-0 flex-1"><div class="font-semibold text-[13px] leading-tight truncate">{h.colour || h.material}</div><div class="text-[11px] opacity-75 truncate">{h.brand || "—"}</div></div>
-      {isOwner() ? <button class="text-[10px] font-bold tracking-[0.06em] px-1.5 py-0.5 !min-h-0 rounded-md bg-c0 cursor-pointer" style={{ color: mc, outline: hexOpen ? "2px solid var(--acc)" : undefined }} onClick={() => setHexOpen(!hexOpen)} title="Edit colour for this card">{h.material}</button>
-        : <span class="text-[10px] font-bold tracking-[0.06em] px-1.5 py-0.5 rounded-md bg-c0" style={{ color: mc }}>{h.material}</span>}
+      {isOwner() ? <button class="text-[10px] font-bold px-1.5 py-0.5 !min-h-0 rounded-md bg-c0 cursor-pointer" style={{ color: mc, outline: hexOpen ? "2px solid var(--acc)" : undefined }} onClick={() => setHexOpen(!hexOpen)} title="Edit colour for this card">{h.material}</button>
+        : <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-c0" style={{ color: mc }}>{h.material}</span>}
     </div>
     {hexOpen && <CardEdit list={list} hex={hex} done={() => setHexOpen(false)} />}
     <div class="mt-2 flex flex-col">
@@ -226,7 +226,7 @@ function SpoolCard({ list }: { list: Spool[]; open: (s: Spool) => void }) {
             <div class="h-1.5 rounded-full bg-c1 overflow-hidden"><div class="h-full rounded-full" style={{ background: hex, boxShadow: lightHex(hex) ? "inset 0 0 0 1px rgba(0,0,0,.25)" : undefined, width: `${Math.max(spoolPct(s), s.grams > 0 ? 2 : 0)}%` }} /></div>
             <div class="flex justify-between mt-1 text-[11px]"><span class="text-c2">Net <b class="num text-c4">{s.grams.toLocaleString("en-IN")} g</b></span><span class="text-c2">Gross <b class="num text-c4">{spoolGross(s).toLocaleString("en-IN")} g</b></span></div>
           </div>
-          <button class={`h-7 !min-h-0 px-2.5 rounded-lg border text-[11px] font-semibold ${ed === s.id ? "bg-c4 text-c0 border-c4" : "border-line"}`} onClick={() => setEd(ed === s.id ? null : s.id)}>{ed === s.id ? "Done" : "Edit"}</button>
+          <button class={`h-7 !min-h-0 px-2.5 rounded-lg border text-[11px] font-semibold ${ed === s.id ? "bg-acc text-on-acc border-acc" : "border-line"}`} onClick={() => setEd(ed === s.id ? null : s.id)}>{ed === s.id ? "Done" : "Edit"}</button>
         </div>
         {ed === s.id && <SpoolEdit s={s} done={() => setEd(null)} />}
       </div>)}
@@ -322,7 +322,7 @@ export function Filament() {
       ["Cost per gram", `₹${((s.costKg ?? 0) / 1000).toFixed(2)}`], ["State", spTone(s)],
     ],
     actions: (s, put) => <>
-      <select class="h-9 md:h-10 pl-4 pr-3 rounded-full border border-c4 bg-c0 text-[13px] md:text-sm font-semibold cursor-pointer" value={s.status === "loaded" ? s.printer ?? "" : ""} aria-label="Load on printer"
+      <select class="h-9 md:h-10 pl-4 pr-3 rounded-[10px] border border-line bg-c0 text-[13px] md:text-sm font-semibold cursor-pointer" value={s.status === "loaded" ? s.printer ?? "" : ""} aria-label="Load on printer"
         onChange={(e) => { const p = (e.target as HTMLSelectElement).value; put(p ? { status: "loaded", printer: p, opened: s.opened || today() } : { status: s.grams > 0 ? "open" : "empty", printer: "" }, p ? `Loaded on ${p}` : "Unloaded"); }}>
         <option value="">Not loaded</option>{sortAbc(printersSig.value.filter((p) => p.active !== false), (p) => p.name).map((p) => <option key={p.id} value={p.name}>Load on {p.name}</option>)}
       </select>
@@ -350,7 +350,7 @@ export function Filament() {
         {ms.length > 1 && <nav class="flex gap-1.5 overflow-x-auto pt-1">{ms.map((m) => <button key={m} class={`shrink-0 inline-flex items-center gap-1.5 h-7 !min-h-0 px-2.5 rounded-full border text-[12px] font-semibold ${m === c ? "bg-c1 border-c3" : "bg-c0 border-line"}`} onClick={() => document.getElementById(matId(m))?.scrollIntoView({ behavior: "smooth", block: "start" })}>
           <i class="w-2 h-2 rounded-full" style={{ background: matC(m) }} />{m}<span class="text-c2 font-medium">{shown.filter((s) => s.material === m).length}</span></button>)}</nav>}
         {c && (() => { const k = c; const g = tot.filter((s) => s.material === k).reduce((s, x) => s + x.grams, 0); return <div class="absolute left-0 right-0 top-full mt-2 md:mt-2.5 z-20 bg-canvas flex items-center gap-2 pb-2 shadow-[0_6px_8px_-4px_rgba(0,0,0,.6)]" style={{ borderBottom: `2px solid ${matC(k)}` }}>
-          <b class="text-[14px] tracking-[0.04em]" style={{ color: matC(k) }}>{k}</b><span class="t-meta">{shown.filter((s) => s.material === k).length} spools</span>
+          <b class="text-[14px] " style={{ color: matC(k) }}>{k}</b><span class="t-meta">{shown.filter((s) => s.material === k).length} spools</span>
           <span class="ml-auto t-meta num whitespace-nowrap">{(g / 1000).toFixed(2)} kg net · {inr(tot.filter((s) => s.material === k).reduce((s, x) => s + spoolValue(x), 0))}</span></div>; })()}
       </div>; })()}
       toolbar={<div class="flex flex-wrap items-center gap-2">
@@ -372,7 +372,7 @@ export function Filament() {
         return (
           <section key={m} id={matId(m)} data-mat={m}>
             <div class="flex items-center gap-2 pb-2" style={{ borderBottom: `2px solid ${mc}` }}>
-              <b class="text-[14px] tracking-[0.04em]" style={{ color: mc }}>{m}</b>
+              <b class="text-[14px] " style={{ color: mc }}>{m}</b>
               <span class="t-meta">{sp.length} spools</span>
               {g <= (filMasterSig.value.reorderG || REORDER_G) && <span class="text-[11px] font-semibold px-1.5 rounded bg-warn/15">{g <= 0 ? "Out" : "Reorder"}</span>}
               <span class="ml-auto t-meta num whitespace-nowrap">{(g / 1000).toFixed(2)} kg net · {inr(tot.filter((s) => s.material === m).reduce((s, x) => s + spoolValue(x), 0))}</span>
@@ -403,7 +403,7 @@ function HexBox({ v, on, label }: { v?: string; on: (h: string) => void; label: 
     <label class="relative w-8 h-8 rounded-lg border border-line cursor-pointer shrink-0" style={{ background: ok ? v : "repeating-conic-gradient(#ccc 0 25%, #fff 0 50%) 0 0/8px 8px" }} title="Pick visually">
       <input type="color" class="absolute inset-0 opacity-0 cursor-pointer" value={ok ? v : "#888888"} onChange={(e) => { const h = (e.target as HTMLInputElement).value; setT(h); on(h); }} aria-label={`${label} picker`} />
     </label>
-    <input class="h-8 !min-h-0 w-[92px] rounded-lg border border-line bg-c0 px-2 text-[13px] font-mono uppercase" value={t} placeholder="#RRGGBB" maxLength={7} aria-label={`${label} hex`}
+    <input class="h-8 !min-h-0 w-[92px] rounded-lg border border-line bg-c0 px-2 text-[13px] font-mono" value={t} placeholder="#RRGGBB" maxLength={7} aria-label={`${label} hex`}
       onInput={(e) => { let h = (e.target as HTMLInputElement).value.trim(); if (h && !h.startsWith("#")) h = `#${h}`; setT(h); if (/^#[0-9a-f]{6}$/i.test(h)) on(h.toLowerCase()); }} />
   </div>;
 }
@@ -431,7 +431,7 @@ function FilSettings({ close }: { close: () => void }) {
   const TABS: [typeof tab, string][] = [["materials", "Types"], ["colours", "Colours"], ["brands", "Brands"], ["bodies", "Spool types"], ["sizes", "Sizes & diameter"], ["defaults", "Defaults"]];
   const sm = "h-8 !min-h-0 rounded-lg border border-line bg-c0 px-2 text-[13px] min-w-0";
   const numIn = (v: number | undefined, on: (n: number) => void, w: string, ph: string, label: string) => <input class={`${sm} ${w} num text-right`} inputMode="decimal" placeholder={ph} value={v ?? ""} onInput={(e) => on(Number((e.target as HTMLInputElement).value) || 0)} aria-label={label} />;
-  const H = ({ cols }: { cols: string[] }) => <div class="flex items-center gap-2 px-0.5 pb-1 t-meta uppercase tracking-[0.06em] !text-[10px]">{cols.map((c, i) => <span key={i} class={c.startsWith("~") ? "flex-1" : ""} style={c.startsWith("~") ? undefined : { width: c.split("|")[1] }}>{c.replace(/^~/, "").split("|")[0]}</span>)}</div>;
+  const H = ({ cols }: { cols: string[] }) => <div class="flex items-center gap-2 px-0.5 pb-1 t-meta !text-[10px]">{cols.map((c, i) => <span key={i} class={c.startsWith("~") ? "flex-1" : ""} style={c.startsWith("~") ? undefined : { width: c.split("|")[1] }}>{c.replace(/^~/, "").split("|")[0]}</span>)}</div>;
   const chips = (k: "sizes" | "diameters", unit: string) => { const L = M[k]; return <div>
     <div class="flex flex-wrap gap-1.5">{L.map((v) => <span key={v} class="inline-flex items-center gap-1 h-8 pl-3 pr-1 rounded-full border border-line text-[13px] font-semibold num">{k === "sizes" && v >= 1000 ? `${v / 1000} kg` : `${v} ${unit}`}
       <button class="w-6 h-6 !min-h-0 grid place-items-center rounded-full hover:bg-c1" onClick={() => put({ [k]: L.filter((x) => x !== v) } as Partial<FilMaster>)} aria-label={`Remove ${v}`}><Icon name="close" size={12} /></button></span>)}</div>
@@ -441,7 +441,7 @@ function FilSettings({ close }: { close: () => void }) {
   const list = tab !== "sizes" && tab !== "defaults" ? tab : null;
   const sugg = list ? SUGGEST[list].filter((x) => !names(list).some((n) => n.toLowerCase() === x.toLowerCase())) : [];
   return <Sheet wide onClose={close} title="Filament settings" footer={<div class="flex justify-end"><Button onClick={close}>Done</Button></div>}>
-    <nav class="sticky top-0 z-10 bg-c0 flex gap-1.5 overflow-x-auto pb-3">{TABS.map(([k, l]) => <button key={k} onClick={() => { setTab(k); setNw(""); setNwN(""); }} class={`shrink-0 h-8 !min-h-0 px-3 rounded-full border text-[13px] font-semibold ${tab === k ? "bg-c4 text-c0 border-c4" : "border-line"}`}>{l}</button>)}</nav>
+    <nav class="sticky top-0 z-10 bg-c0 flex gap-1.5 overflow-x-auto pb-3">{TABS.map(([k, l]) => <button key={k} onClick={() => { setTab(k); setNw(""); setNwN(""); }} class={`shrink-0 h-8 !min-h-0 px-3 rounded-full border text-[13px] font-semibold ${tab === k ? "bg-acc text-on-acc border-acc" : "border-line"}`}>{l}</button>)}</nav>
     {tab === "sizes" ? <div class="flex flex-col gap-5">
       <section><b class="text-sm">Spool sizes (net filament)</b><div class="mt-2">{chips("sizes", "g")}</div></section>
       <section><b class="text-sm">Filament diameters</b><div class="mt-2">{chips("diameters", "mm")}</div></section>

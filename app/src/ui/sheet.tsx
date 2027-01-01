@@ -122,8 +122,8 @@ export function AskHost() {
   if (!a) return null;
   const btns = (
     <>
-      <button onClick={() => settle(false)} class="h-12 md:h-9 px-4 rounded-lg border border-line bg-c0 text-c4 text-[15px] md:text-[13px] font-semibold cursor-pointer">Cancel</button>
-      <button autofocus={!a.input} onClick={() => settle(true)} class="h-12 md:h-9 px-4 rounded-lg bg-c4 text-c0 text-[15px] md:text-[13px] font-semibold cursor-pointer">{a.ok}</button>
+      <button onClick={() => settle(false)} class="h-12 md:h-9 px-4 rounded-[10px] border border-line bg-c0 text-c4 text-[15px] md:text-[13px] font-semibold cursor-pointer">Cancel</button>
+      <button autofocus={!a.input} onClick={() => settle(true)} class="h-12 md:h-9 px-4 rounded-[10px] bg-acc text-on-acc text-[15px] md:text-[13px] font-semibold cursor-pointer">{a.ok}</button>
     </>
   );
   if (isPhone.value) return <Sheet onClose={() => settle(false)} footer={btns}><p class="text-[15px] leading-snug pt-2 pb-2">{a.msg}</p>{field(a)}</Sheet>;
@@ -144,11 +144,11 @@ export function FilterSheet({ children, label = "Filter & sort", compact }: { ch
   return (
     <>
       {compact
-        ? <button onClick={() => setOpen(true)} aria-label={label} class="shrink-0 h-10 px-3 rounded-full border border-line bg-c0 text-c4 text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"><Icon name="rows" size={14} /> Filter</button>
+        ? <button onClick={() => setOpen(true)} aria-label={label} class="shrink-0 h-10 px-3 rounded-[10px] border border-line bg-c0 text-c4 text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"><Icon name="rows" size={14} /> Filter</button>
         : <button onClick={() => setOpen(true)} class="h-11 w-full px-3 rounded-lg border border-line bg-c0 text-c4 text-[14px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer">
           <Icon name="rows" size={15} /> {label}
         </button>}
-      <Sheet open={open} onClose={() => setOpen(false)} title={label} footer={<button onClick={() => setOpen(false)} class="rounded-lg bg-c4 text-c0 text-[15px] font-semibold cursor-pointer">Done</button>}>
+      <Sheet open={open} onClose={() => setOpen(false)} title={label} footer={<button onClick={() => setOpen(false)} class="rounded-[10px] bg-acc text-on-acc text-[15px] font-semibold cursor-pointer">Done</button>}>
         <div class="flex flex-col items-stretch gap-3 pt-1 [&_select]:w-full [&_label]:w-full [&_label]:block">{children}</div>
       </Sheet>
     </>

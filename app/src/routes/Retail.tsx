@@ -37,7 +37,7 @@ export default function Retail() {
   const sheet = edit && <ProfileSheet s={edit} close={(saved) => { setEdit(null); if (saved) { dirty.lib = dirty.visit = false; setId(saved.id); } }} />;
   if (s) return <Page title={s.name} sub={[s.area, `shop keeps ${s.margin}%`, s.phone].filter(Boolean).join(" · ")}
     actions={write && <Button variant="outline" onClick={() => setEdit(s)}>Edit shop</Button>}>
-    <button type="button" onClick={back} class="self-start -ml-2 -my-1 flex items-center gap-1 h-10 pl-2 pr-4 rounded-full text-[15px] font-medium cursor-pointer hover:bg-c1 active:bg-c1"><span aria-hidden="true" class="text-[22px] leading-none">←</span>All shops</button>
+    <button type="button" onClick={back} class="self-start -ml-2 -my-1 flex items-center gap-1 h-10 pl-2 pr-4 rounded-[10px] text-[15px] font-medium cursor-pointer hover:bg-c1 active:bg-c1"><span aria-hidden="true" class="text-[22px] leading-none">←</span>All shops</button>
     <ShopView key={s.id} s={s} write={write} />{sheet}</Page>;
   return (
     <Page title="Shop Retail" sub="Tap a shop to update its stock." actions={write && <Button onClick={() => setEdit(newShop())}>+ Add shop</Button>}>
@@ -123,7 +123,7 @@ function Segmented<T extends string>({ value, on, items }: { value: T; on: (v: T
 /** Material 3 snackbar: short confirmation above the bottom bar, gone after 4 s. */
 function Snackbar({ text, close }: { text: string; close: () => void }) {
   useEffect(() => { const t = setTimeout(close, 4000); return () => clearTimeout(t); }, [text]);
-  return <div role="status" class="fixed z-50 left-3 right-3 md:left-auto md:right-6 md:w-96 bottom-[calc(9rem+env(safe-area-inset-bottom))] md:bottom-6 flex items-center gap-3 px-4 py-3 rounded-xl bg-c4 text-c0 shadow-lg text-[14px]">
+  return <div role="status" class="fixed z-50 left-3 right-3 md:left-auto md:right-6 md:w-96 bottom-[calc(9rem+env(safe-area-inset-bottom))] md:bottom-6 flex items-center gap-3 px-4 py-3 rounded-xl bg-acc text-on-acc shadow-lg text-[14px]">
     <span class="flex-1">{text}</span><button type="button" class="font-semibold underline cursor-pointer" onClick={close}>OK</button></div>;
 }
 
@@ -273,7 +273,7 @@ function VisitSteps({ lines, shown, live, changed, bad, q, setQ, set, addLine, s
   return <div ref={top} class="flex flex-col gap-3 scroll-mt-4">
     <ol class="grid grid-cols-4 gap-1" aria-label="Visit steps">{STEPS.map(([t], i) => <li key={t}>
       <button type="button" aria-current={i === step ? "step" : undefined} onClick={() => to(i)} class="w-full !min-h-0 py-1 flex flex-col items-center gap-1 cursor-pointer">
-        <span class={`w-8 h-8 rounded-full grid place-items-center text-[14px] font-semibold ${i === step ? "bg-c4 text-c0" : i < step ? "bg-acc text-on-acc" : "bg-c1 text-c3"}`}>{i < step ? "✓" : i + 1}</span>
+        <span class={`w-8 h-8 rounded-full grid place-items-center text-[14px] font-semibold ${i === step ? "bg-acc text-on-acc" : i < step ? "bg-acc text-on-acc" : "bg-c1 text-c3"}`}>{i < step ? "✓" : i + 1}</span>
         <span class={`text-[12px] ${i === step ? "font-semibold text-c4" : "text-c3"}`}>{t}</span></button></li>)}</ol>
     <p class="text-[16px] font-semibold leading-snug">{STEPS[step][1]}</p>
     {step < 3 && lines.length > 6 && <input type="search" class={inputCls + " !h-10 !text-[15px]"} placeholder="Search product" value={q} onInput={(e) => setQ(e.currentTarget.value)} />}
@@ -355,7 +355,7 @@ function PhotoSlot({ src, name, on }: { src?: string; name: string; on: (data: s
   const pick = (e: Event) => { const i = e.currentTarget as HTMLInputElement; take(i.files?.[0]); i.value = ""; };
   return <div class="flex flex-col items-center gap-0.5 shrink-0 w-16">
     <label tabIndex={0} title={touch ? "Tap to take a photo" : "Tap to choose, drop or paste a photo"} aria-label={`Photo of ${name || "new product"}`}
-      class={`w-16 h-16 rounded-xl overflow-hidden grid place-items-center cursor-pointer border-2 ${over ? "border-acc" : src ? "border-transparent" : "border-dashed border-line"} bg-c1 focus:border-c4 outline-none`}
+      class={`w-16 h-16 rounded-xl overflow-hidden grid place-items-center cursor-pointer border-2 ${over ? "border-acc" : src ? "border-transparent" : "border-dashed border-line"} bg-c1 focus:border-acc outline-none`}
       onPaste={(e) => { const f = [...(e.clipboardData?.files ?? [])].find((x) => x.type.startsWith("image/")); if (f) { e.preventDefault(); take(f); } }}
       onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); take(e.dataTransfer?.files?.[0]); }}>
       {src ? <img src={src} alt="" class="w-full h-full object-cover" /> : <span class="text-[11px] text-c3 text-center leading-tight px-1">{touch ? "📷 Photo" : "+ Photo"}</span>}
@@ -451,7 +451,7 @@ function ProfileSheet({ s, close }: { s: RtShop; close: (saved?: RtShop) => void
       <Field label="Shop keeps (margin %)"><input class={inputCls + " h-10"} inputMode="numeric" value={f.margin} onInput={(e) => up({ margin: Number(e.currentTarget.value) || 0 })} /></Field>
       {inp("owner", "Owner name")}{inp("phone", "Phone", { inputMode: "tel" })}{inp("email", "Email", { type: "email" })}{inp("addr", "Address")}
       <Field label="GST registration"><select class={inputCls + " h-10"} value={f.reg} onChange={(e) => up({ reg: e.currentTarget.value as RtReg })}>{["Regular", "Composition", "Unregistered"].map((x) => <option key={x}>{x}</option>)}</select></Field>
-      {f.reg !== "Unregistered" && <><Field label="GSTIN"><input class={inputCls + " h-10 uppercase"} maxLength={15} value={f.gst ?? ""} onInput={(e) => up({ gst: e.currentTarget.value.toUpperCase() })} /></Field>{inp("legal", "Legal name (as on GST)")}</>}
+      {f.reg !== "Unregistered" && <><Field label="GSTIN"><input class={inputCls + " h-10"} maxLength={15} value={f.gst ?? ""} onInput={(e) => up({ gst: e.currentTarget.value.toUpperCase() })} /></Field>{inp("legal", "Legal name (as on GST)")}</>}
       <Field label="State"><select class={inputCls + " h-10"} value={f.stc} onChange={(e) => up({ stc: e.currentTarget.value })}>{STATES.map(([c, n]) => <option key={c} value={c}>{c} · {n}</option>)}</select></Field>
       <p class="t-meta">Tax: {f.stc === OUR_STATE ? "CGST + SGST (same state)" : "IGST (other state)"}</p>
       <Field label="Notes"><textarea class={inputCls + " h-20 py-2"} value={f.notes ?? ""} onInput={(e) => up({ notes: e.currentTarget.value })} /></Field>

@@ -15,7 +15,7 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 const Chip = ({ tone, children }: { tone: "grn" | "amb" | "red" | "mute"; children: preact.ComponentChildren }) => <span class={`inline-flex items-center rounded-full px-2.5 h-6 text-[12px] font-semibold whitespace-nowrap ${tone === "grn" ? "bg-grn-bg text-grn" : tone === "amb" ? "bg-amb-bg text-amb" : tone === "red" ? "bg-red-bg text-red" : "bg-c1 text-c3"}`}>{children}</span>;
 const Block = ({ n, title, state, children, open }: { n: number; title: string; state?: preact.ComponentChildren; children: preact.ComponentChildren; open?: boolean }) => (
   <section class="rounded-2xl border border-line bg-c0 min-w-0">
-    <div class="flex items-center gap-2.5 px-3.5 pt-3"><span class="w-6 h-6 rounded-full bg-c4 text-c0 text-[12px] font-bold flex items-center justify-center shrink-0">{n}</span><h3 class="text-[14px] font-semibold flex-1 min-w-0">{title}</h3>{state}</div>
+    <div class="flex items-center gap-2.5 px-3.5 pt-3"><span class="w-6 h-6 rounded-full bg-acc text-on-acc text-[12px] font-bold flex items-center justify-center shrink-0">{n}</span><h3 class="text-[14px] font-semibold flex-1 min-w-0">{title}</h3>{state}</div>
     <div class="px-3.5 pb-3.5 pt-2.5 grid gap-3" data-open={open ? "" : undefined}>{children}</div>
   </section>
 );
@@ -82,7 +82,7 @@ export function QuoteFlow({ order, onClose, start }: { order: Order; onClose: ()
               <Field label="Phone (for WhatsApp)"><input class={inputCls} inputMode="tel" value={phone} placeholder="98765 43210" onInput={(e) => setPhone((e.target as HTMLInputElement).value)} onBlur={commitClient} /></Field>
               <Field label="Email"><input class={inputCls} type="email" value={email} placeholder="client@email.com" onInput={(e) => setEmail((e.target as HTMLInputElement).value)} onBlur={commitClient} /></Field>
             </div>
-            <Field label="Address on the quotation (optional)"><textarea class="w-full rounded-xl border border-line bg-c0 px-3 py-2 text-[13px] outline-none focus:border-c4" rows={2} value={addr} onInput={(e) => setAddr((e.target as HTMLTextAreaElement).value)} onBlur={commitAddr} /></Field>
+            <Field label="Address on the quotation (optional)"><textarea class="w-full rounded-xl border border-line bg-c0 px-3 py-2 text-[13px] outline-none focus:border-acc" rows={2} value={addr} onInput={(e) => setAddr((e.target as HTMLTextAreaElement).value)} onBlur={commitAddr} /></Field>
           </Block>
 
           <Block n={2} title="Quotation" state={q ? <span class="num text-[13px] font-semibold">{q.no}</span> : undefined}>
@@ -96,7 +96,7 @@ export function QuoteFlow({ order, onClose, start }: { order: Order; onClose: ()
                     <Field label={k === 0 ? "Qty" : ""}><input class={`${inputCls} num`} type="number" min={1} value={l.qty} onInput={(e) => upd({ lines: q.lines.map((x, j) => (j === k ? { ...x, qty: Number((e.target as HTMLInputElement).value) || 0 } : x)) })} /></Field>
                     <Field label={k === 0 ? "Price ex-GST" : ""}><input class={`${inputCls} num`} type="number" step="any" value={l.rate} onInput={(e) => upd({ lines: q.lines.map((x, j) => (j === k ? { ...x, rate: Number((e.target as HTMLInputElement).value) || 0 } : x)) })} /></Field>
                   </div>))}</div>
-                <Field label="Technical data (one per line: print time, weight, finish, delivery)"><textarea class="w-full rounded-xl border border-line bg-c0 px-3 py-2 text-[13px] outline-none focus:border-c4" rows={3} value={q.tech ?? ""} onInput={(e) => upd({ tech: (e.target as HTMLTextAreaElement).value || undefined })} /></Field>
+                <Field label="Technical data (one per line: print time, weight, finish, delivery)"><textarea class="w-full rounded-xl border border-line bg-c0 px-3 py-2 text-[13px] outline-none focus:border-acc" rows={3} value={q.tech ?? ""} onInput={(e) => upd({ tech: (e.target as HTMLTextAreaElement).value || undefined })} /></Field>
                 <div class="flex justify-between text-[13px] border-t border-line pt-2"><span class="text-c3">Total incl. {q.gstRate}% GST</span><b class="num">{inr(total)}</b></div>
                 {Math.abs(total - orderTotal(o)) > 1 && !o.approved && <p class="t-meta">The order panel says {inr(orderTotal(o))}. Approving makes the order match this quotation.</p>}
               </>}

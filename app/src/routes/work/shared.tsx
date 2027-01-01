@@ -10,7 +10,7 @@ import { LinkedTasks } from "../Todo";
 import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
 import { WORK_TABS } from "../../nav";
-import { ask, Pick, Button, DetailHead, Fold, Icon, Page, Status } from "../../ui";
+import { ask, Pick, Button, DetailHead, Fold, Icon, Page, Status, toast } from "../../ui";
 import { startRun, finishRun, runHours, undoRun, gramsPerPiece, runSpools, spoolLabel, printersSig, lineProgress, orderProgress, storeMedia, shrinkImage, can, BATCH_LABEL, BATCH_STAGES, batchAction, batchesSig, batchTo, checks, consume, duplicateOrder, inr, moveTo, gateReason, itemsSig, nextOf, orderConsumption, orderTotal, packSig, patchOrder, prevOf, shortDate, spoolsSig, STAGE_LABEL, STAGE_ORDER, SUGGESTED, TYPE_LABEL, historySig, designSig, photosSig, nowS, uid, type Stage, UNIT, type Batch, type ConKind, type Order, type OrderType } from "../../data";
 import { Thumb } from "../../ui/media";
 import { StageStrip } from "../../ui/stage-strip";
@@ -31,7 +31,7 @@ export function useOpenOrder() {
 const goStage = (o: Order, st: Stage) => { returnSig.value = { path: path.value, no: o.no, scroll: document.querySelector("[data-split-main]")?.scrollTop ?? 0 }; openOrderSig.value = o.no; navigate(STAGE_HREF[st]); };
 export function WorkShell({ title, sub, actions, toolbar, detail, children, stage }: { stage?: Stage; title: string; sub?: string; actions?: ComponentChildren; toolbar?: ComponentChildren; detail?: ComponentChildren | null; children: ComponentChildren }) {
   const r = returnSig.value; const back = r && r.path !== path.value ? r : null;
-  return <Page title={title} sub={sub} actions={<>{back && <Button variant="outline" icon="left" onClick={() => navigate(back.path)}>Back to {back.no}</Button>}{actions}</>} tabs={WORK_TABS} primary={[{ href: "/work", label: "Client" }, { href: "/work/b2b", label: "Bulk" }, { href: "/work/inhouse", label: "In-house" }]} toolbar={toolbar} detail={detail}>{stage && <StageStrip orders={vOrders()} showValue={can("mauny")} active={stage} />}{children}</Page>;
+  return <Page title={title} sub={sub} actions={<>{back && <Button variant="outline" icon="left" onClick={() => navigate(back.path)}>Back to {back.no}</Button>}{actions}</>} tabs={WORK_TABS} toolbar={toolbar} detail={detail}>{stage && <StageStrip orders={vOrders()} showValue={can("mauny")} active={stage} />}{children}</Page>;
 }
 
 export type TypeFilter = "all" | OrderType;
@@ -45,18 +45,12 @@ export function TypeChips({ value, onChange }: { value: TypeFilter; onChange: (v
 export const stageLabel = (o: Order) => STAGE_LABEL[o.stage];
 
 import { AddBatchSheet, BatchTrackingSheet, RecordSheet } from "./RecordForms";
-export function OrderCard({ o, onOpen }: { o: Order; onOpen: (o: Order) => void; inset?: boolean }) {
-  return (
-    <button onClick={() => onOpen(o)} class="w-full min-w-0 text-left rounded-2xl bg-c0 border border-line hover:border-c2 px-2.5 py-2 cursor-pointer text-[13px]">
-      <div class="flex items-center justify-between gap-2"><span class="font-mono text-[11px] font-bold">{o.no}</span><span class="t-meta">{o.type === "bulk" ? "Bulk" : shortDate(o.due)}</span></div>
-      <div class="flex items-center gap-2 mt-1"><Thumb thumb={o.items[0]?.thumb} full={o.items[0]?.img} alt={o.items[0]?.name ?? ""} class="w-9 h-9" /><div class="min-w-0"><div class="font-medium truncate">{o.customer}</div>
-      <div class="t-meta truncate">{o.items[0]?.name}{o.items.length > 1 ? ` +${o.items.length - 1} more` : ""}</div></div></div>
-      <div class="flex items-center justify-between gap-2 mt-1">
-        <span class="num text-[12px]">{o.type === "inhouse" ? "Internal" : inr(orderTotal(o))}</span>
-        {o.blocked && <span class="inline-flex items-center gap-1 text-[11px] font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-warn" />Blocked</span>}
-      </div>
-    </button>
-  );
+/** Move an order and offer the way back: the undo is itself a move, so stage history stays complete. */
+export function moveWithUndo(o: Order, to: Stage): Order {
+  if (o.stage === to) return o;
+  const from = o.stage, moved = moveTo(o, to);
+  toast(`${o.customer || o.no} moved to ${STAGE_LABEL[to]}`, () => { const now = vOrders().find((x) => x.id === o.id); if (now?.stage === to) moveTo(now, from, "undo"); });
+  return moved;
 }
 
 /** Inline order detail (no overlay; forward moves honour the stage gate). Render via the page's `detail` prop. */
@@ -74,7 +68,7 @@ export function OrderDetail({ order, onClose, onOpen, onStage }: { order: Order;
   const gate = gateReason(order, batchesSig.value);
   const go = async (to: Stage) => {
     if (to === order.stage) return;
-    onOpen(moveTo(order, to));
+    onOpen(moveWithUndo(order, to));
   };
   const hist = historySig.value.filter((h) => h.orderNo === order.no);
   const photos = photosSig.value.filter((p) => p.ref === order.no);
@@ -101,8 +95,9 @@ export function OrderDetail({ order, onClose, onOpen, onStage }: { order: Order;
       <div class="t-meta -mt-2 mb-2">Due {shortDate(order.due)}{seg !== "inhouse" && total ? ` · ${inr(total)}` : ""}</div>
       <div class="flex items-center gap-2 mb-2">
         <span class="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-full bg-c1 text-[12px] font-semibold whitespace-nowrap"><span class="w-1.5 h-1.5 rounded-full" style={{ background: H.prod }} />{STAGE_LABEL[order.stage]}</span>
-        {next && !(seg === "client" && ["quotation", "production", "qc", "packing", "invoice", "shipping"].includes(order.stage)) && <Button onClick={() => go(next)}>Move to {STAGE_LABEL[next]} →</Button>}
+        {next && !(seg === "client" && ["quotation", "production", "qc", "packing", "invoice", "shipping"].includes(order.stage)) && <Button onClick={() => go(next)}>Move to {STAGE_LABEL[next]}</Button>}
       </div>
+      <ol class="flex gap-1 mb-3" aria-label="Stages">{STAGE_ORDER.filter((s) => s !== "archived").map((s, i) => <li key={s} class="flex-1"><button type="button" title={`Move to ${STAGE_LABEL[s]}`} aria-label={`Move to ${STAGE_LABEL[s]}`} aria-current={i === cur ? "step" : undefined} disabled={i === cur} onClick={() => go(s)} class="group w-full h-6 !min-h-0 flex items-center cursor-pointer disabled:cursor-default"><span class={`w-full h-1.5 rounded-full group-hover:h-2.5 group-disabled:!h-1.5 transition-[height] ${i <= cur ? "bg-acc" : "bg-line"}`} /></button></li>)}</ol>
       {seg === "client" && order.stage === "quotation" && (() => { const q = quoteOf(order); const st = !q ? "No quotation yet" : q.outcome === "lost" ? "Client declined" : q.sent ? `Sent ${shortDate(q.sent)}${q.via ? ` by ${q.via}` : ""}. Waiting for the client.` : `${q.no} is ready. Send it to the client.`;
         return <div class="rounded-xl border border-line bg-c1/50 p-3 mb-2 grid gap-2" role="group" aria-label="Next step">
           <div class="text-[13px]"><b>Quotation</b><span class="block t-meta">{st}</span></div>
@@ -111,7 +106,7 @@ export function OrderDetail({ order, onClose, onOpen, onStage }: { order: Order;
       {seg === "client" && order.stage === "production" && (() => { const t = orderProgress(order);
         return <div class="rounded-xl border border-line bg-c1/50 p-3 mb-2 grid gap-2" role="group" aria-label="Next step">
           <div class="text-[13px]"><b>Print</b><span class="block t-meta">{t.printed}/{t.qty} printed · {t.pending} left{t.failed ? ` · ${t.failed} wasted` : ""}</span></div>
-          <div class="flex flex-wrap gap-2"><Button onClick={() => setFl(true)}>{t.printed || t.failed ? "Open floor sheet" : "Start printing"}</Button>{next && <Button variant={t.pending === 0 ? "primary" : "outline"} onClick={() => go(next)}>Move to {STAGE_LABEL[next]} →</Button>}</div>
+          <div class="flex flex-wrap gap-2"><Button onClick={() => setFl(true)}>{t.printed || t.failed ? "Open floor sheet" : "Start printing"}</Button>{next && <Button variant={t.pending === 0 ? "primary" : "outline"} onClick={() => go(next)}>Move to {STAGE_LABEL[next]}</Button>}</div>
         </div>; })()}
       {seg === "client" && ["qc", "packing", "invoice", "shipping"].includes(order.stage) && (() => {
         const handed = !!order.delivery && order.delivery.method !== "courier";
@@ -122,9 +117,9 @@ export function OrderDetail({ order, onClose, onOpen, onStage }: { order: Order;
           <div class="flex flex-wrap gap-2">{!S.ok && <Button onClick={() => setRec(S.f)}>{S.l}</Button>}
             {order.stage === "packing" && !S.ok && <Button variant="outline" onClick={() => onOpen(patchOrder(order, { skipPacking: true }))}>Skip packing</Button>}
             {order.stage === "shipping" && !order.paid && <Button variant="outline" onClick={() => setRec("paid")}>Record payment</Button>}
-            {next && <Button variant={S.ok ? "primary" : "outline"} onClick={() => go(next)}>Move to {STAGE_LABEL[next]} →</Button>}</div>
+            {next && <Button variant={S.ok ? "primary" : "outline"} onClick={() => go(next)}>Move to {STAGE_LABEL[next]}</Button>}</div>
         </div>; })()}
-      {gate && order.stage !== "archived" && !(seg === "client" && ["quotation", "production", "qc", "packing", "invoice", "shipping"].includes(order.stage)) && <p class="text-[11px] mb-2 text-c3" role="note">⚠ {gate}</p>}
+      {gate && order.stage !== "archived" && !(seg === "client" && ["quotation", "production", "qc", "packing", "invoice", "shipping"].includes(order.stage)) && <p class="text-[11px] mb-2 text-c3" role="note">{gate}</p>}
       {msg && <p class="text-sm mb-2 font-medium" role="status">{msg}</p>}
 
       {seg !== "inhouse" && <Fold id={F("client")} hue={H.client} title="Client" meta={cl?.city || order.medium}>
@@ -135,7 +130,7 @@ export function OrderDetail({ order, onClose, onOpen, onStage }: { order: Order;
         <Row k="City" v={cl?.city} />
         <Row k="GSTIN" v={cl?.gstin} />
         <Row k="Came via" v={order.medium} />
-        {!onStage && <button class="text-xs underline mt-1.5 cursor-pointer" onClick={() => { returnSig.value = { path: path.value, no: order.no, scroll: 0 }; navigate("/work/clients"); }}>{cl ? "Edit client" : "Add to clients"} →</button>}
+        {!onStage && <button class="text-xs underline mt-1.5 cursor-pointer" onClick={() => { returnSig.value = { path: path.value, no: order.no, scroll: 0 }; navigate("/work/clients"); }}>{cl ? "Edit client" : "Add to clients"}</button>}
         {seg === "client" && <Row k="Payment" v={order.paid ? "Paid" : `Unpaid · ${inr(total)} due`} />}
       </Fold>}
 
@@ -232,7 +227,7 @@ function LineRow({ order, i, k, onOpen, filG, seg }: { order: Order; i: Order["i
     {open && <div class="pb-3 flex flex-col gap-2 text-xs pop-in">
       {seg === "bulk" && <PrintRuns order={order} item={i} onOpen={onOpen} />}
       {seg === "bulk" ? <details><summary class="cursor-pointer t-meta py-1">Product image</summary>
-      <label class={`flex items-center gap-2 rounded-lg border border-dashed p-2 cursor-pointer ${drag ? "border-c4 bg-c1" : "border-line"}`}
+      <label class={`flex items-center gap-2 rounded-lg border border-dashed p-2 cursor-pointer ${drag ? "border-acc bg-acc-bg" : "border-line"}`}
         onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={(e) => { e.preventDefault(); setDrag(false); attach(e.dataTransfer?.files?.[0]); }}
         onPaste={(e) => attach([...(e.clipboardData?.files ?? [])][0])} tabIndex={0}>
         <Icon name="image" size={16} /><span class="flex-1">{i.img ? "Replace product image" : "Add product image"} — drop, paste or pick</span>
@@ -240,7 +235,7 @@ function LineRow({ order, i, k, onOpen, filG, seg }: { order: Order; i: Order["i
         <input type="file" accept="image/*" class="sr-only" onChange={(e) => attach((e.target as HTMLInputElement).files?.[0])} />
       </label>
       </details> : <>
-      <label class={`flex items-center gap-2 rounded-lg border border-dashed p-2 cursor-pointer ${drag ? "border-c4 bg-c1" : "border-line"}`}
+      <label class={`flex items-center gap-2 rounded-lg border border-dashed p-2 cursor-pointer ${drag ? "border-acc bg-acc-bg" : "border-line"}`}
         onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={(e) => { e.preventDefault(); setDrag(false); attach(e.dataTransfer?.files?.[0]); }}
         onPaste={(e) => attach([...(e.clipboardData?.files ?? [])][0])} tabIndex={0}>
         <Icon name="image" size={16} /><span class="flex-1">{i.img ? "Replace product image" : "Add product image"} — drop, paste or pick</span>
@@ -311,9 +306,9 @@ export function PrintRuns({ order, item, onOpen }: { order: Order; item: Order["
       <button type="button" class="self-start underline t-meta cursor-pointer !min-h-0" onClick={() => setSps([...sps, ""])}>+ Add another spool / material</button>
       {(() => { if (!gpp || !picked.length) return null;
         const need = Math.round(gpp * (qty || room)), have = picked.reduce((a, x) => a + x.grams, 0);
-        return need > have ? <p class="text-[11px] text-red font-medium" role="alert">⚠ Needs about {need} g but the picked spool{picked.length > 1 ? "s hold" : " holds"} {have} g — add a spool or print fewer.</p>
+        return need > have ? <p class="text-[11px] text-red font-medium" role="alert">Needs about {need} g but the picked spool{picked.length > 1 ? "s hold" : " holds"} {have} g — add a spool or print fewer.</p>
           : <p class="t-meta">Needs about {need} g · {have} g on the picked spool{picked.length > 1 ? "s" : ""}</p>; })()}
-      <button class="h-8 rounded-lg bg-c4 text-c0 text-xs font-medium cursor-pointer">Start print</button>
+      <button class="h-8 rounded-lg bg-acc text-on-acc text-xs font-medium cursor-pointer">Start print</button>
     </form>
     {live.map((r) => { const f = fin[r.id] ?? [r.units, 0]; const rs = runSpools(r); return <form key={r.id} class="rounded-lg border border-line p-2 flex flex-col gap-1.5" onSubmit={(e) => { e.preventDefault(); onOpen(finishRun(order, r.id, f[0], f[1], {}, why[r.id], hrs[r.id] ?? runHours(r))); }}>
       <div class="flex items-center gap-2"><Status tone="active">printing</Status><span class="flex-1 min-w-0 truncate"><b class="num">{r.units}×</b> {r.printer}{r.part ? ` · ${r.part}` : ""}{r.spool ? ` · ${r.spool}` : ""}{r.by ? <span class="t-meta"> · {r.by}</span> : null}</span></div>
@@ -321,7 +316,7 @@ export function PrintRuns({ order, item, onOpen }: { order: Order; item: Order["
         <label class="t-meta">Good</label><input class={`${c} w-14`} type="number" min={0} value={f[0]} onInput={(e) => setFin({ ...fin, [r.id]: [Number((e.target as HTMLInputElement).value) || 0, f[1]] })} />
         <label class="t-meta">Failed</label><input class={`${c} w-14`} type="number" min={0} value={f[1]} onInput={(e) => setFin({ ...fin, [r.id]: [f[0], Number((e.target as HTMLInputElement).value) || 0] })} />
         <label class="t-meta">Hours</label><input class={`${c} w-16`} type="number" min={0} step="0.1" value={hrs[r.id] ?? runHours(r)} onInput={(e) => setHrs({ ...hrs, [r.id]: Number((e.target as HTMLInputElement).value) || 0 })} aria-label="Print time in hours" />
-        <button class="h-8 px-3 ml-auto rounded-lg bg-c4 text-c0 text-xs font-medium cursor-pointer">Print done</button>
+        <button class="h-8 px-3 ml-auto rounded-lg bg-acc text-on-acc text-xs font-medium cursor-pointer">Print done</button>
       </div>
       {f[1] > 0 && <label class="flex items-center gap-1.5"><span class="t-meta">Why failed?</span>
         <select class={`${c} flex-1`} value={why[r.id] ?? ""} onChange={(e) => setWhy({ ...why, [r.id]: (e.target as HTMLSelectElement).value })} aria-label="Failure reason">
@@ -357,7 +352,7 @@ export function ConsumeForm({ orderNo, batches = [] }: { orderNo?: string; batch
         : <input class={`${sm} flex-1`} placeholder="What" value={item} onInput={(e) => setItem((e.target as HTMLInputElement).value)} />}
       <input class={`${sm} w-16`} type="number" placeholder={UNIT[k]} value={qty || ""} onInput={(e) => setQty(Number((e.target as HTMLInputElement).value) || 0)} aria-label={`Quantity (${UNIT[k]})`} />
       {batches.length > 0 && <select class={sm} value={batch} onChange={(e) => setBatch((e.target as HTMLSelectElement).value)}><option value="">Whole order</option>{batches.map((b) => <option key={b}>{b}</option>)}</select>}
-      <button class="h-8 px-3 rounded-lg bg-c4 text-c0 text-xs font-medium cursor-pointer">Log</button>
+      <button class="h-8 px-3 rounded-lg bg-acc text-on-acc text-xs font-medium cursor-pointer">Log</button>
     </form>
   );
 }

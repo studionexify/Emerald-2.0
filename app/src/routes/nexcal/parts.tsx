@@ -22,7 +22,7 @@ export function Lines({ title, rows, locked, total, onChange, add }: { title: st
   return (
     <div class="mb-4 last:mb-0">
       <div class="flex items-center justify-between mb-1.5"><span class="t-section">{title}</span><Button variant="outline" icon="plus" onClick={() => onChange([...rows, { id: rid(), name: "", qty: 1, unitCost: 0 }])}>{add}</Button></div>
-      <div class="hidden 2xl:grid grid-cols-[minmax(0,1fr)_64px_96px_90px_28px] gap-2 t-meta uppercase tracking-[0.06em] pb-1 border-b border-line"><span>Item</span><span class="text-right">Qty</span><span class="text-right">Unit ₹</span><span class="text-right">Total</span><span /></div>
+      <div class="hidden 2xl:grid grid-cols-[minmax(0,1fr)_64px_96px_90px_28px] gap-2 t-meta pb-1 border-b border-line"><span>Item</span><span class="text-right">Qty</span><span class="text-right">Unit ₹</span><span class="text-right">Total</span><span /></div>
       {locked && <div class="grid grid-cols-[minmax(0,1fr)_auto] 2xl:grid-cols-[minmax(0,1fr)_56px_80px_76px_28px] gap-2 items-center py-1.5 text-[13px] border-b border-line"><span class="font-medium text-c3">{locked[0]}</span><span class="hidden 2xl:block" /><span class="hidden 2xl:block" /><span class="num text-right font-semibold">{dec(locked[1])}</span><span class="hidden 2xl:block" /></div>}
       {rows.map((r) => (
         <div key={r.id} class="grid grid-cols-[minmax(0,1fr)_56px_80px_28px] 2xl:grid-cols-[minmax(0,1fr)_56px_80px_76px_28px] gap-2 items-center py-1.5 border-b border-line">

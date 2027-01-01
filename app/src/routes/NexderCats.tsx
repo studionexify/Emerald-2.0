@@ -29,7 +29,7 @@ export function AssignCats({ ds, onClose }: { ds: NxDesign[]; onClose: (done?: b
       <div class="grid gap-1.5">{cats.map((c) => (
         <button type="button" key={c.id} role="checkbox" aria-checked={st[c.id] === 1 ? "true" : st[c.id] === 2 ? "mixed" : "false"} onClick={() => flip(c.id)}
           class="flex items-center gap-3 rounded-xl border border-line bg-c0 px-3 py-2.5 text-left cursor-pointer !min-h-0">
-          <span class={`w-5 h-5 rounded-md border flex items-center justify-center text-[13px] font-bold shrink-0 ${st[c.id] ? "bg-c4 border-c4 text-c0" : "border-c2/60"}`}>{st[c.id] === 1 ? "✓" : st[c.id] === 2 ? "–" : ""}</span>
+          <span class={`w-5 h-5 rounded-md border flex items-center justify-center text-[13px] font-bold shrink-0 ${st[c.id] ? "bg-acc border-acc text-on-acc" : "border-c2/60"}`}>{st[c.id] === 1 ? "✓" : st[c.id] === 2 ? "–" : ""}</span>
           <span class="min-w-0 flex-1 text-[14px] font-medium break-words">{c.name}</span>
           <span class="t-meta whitespace-nowrap">{have(c.id)} of {ds.length}</span></button>))}
         {!cats.length && <p class="t-meta">No category yet. Add some below.</p>}</div>
@@ -95,7 +95,7 @@ export function BulkDialog({ kind, ds, onClose }: { kind: "price" | "dup" | "del
     <Sheet onClose={() => !busy && onClose()} title={title} footer={<><Button variant="outline" disabled={busy} onClick={() => onClose(out.length > 0)}>{out.length ? "Close" : "Cancel"}</Button>
       {!out.length && <Button icon={kind === "del" ? "bin" : "check"} disabled={busy || (kind === "price" && !okV)} onClick={run}>{busy ? "Working…" : kind === "price" ? "Apply" : kind === "dup" ? "Duplicate" : "Delete"}</Button>}</>}>
       {kind === "price" && <>
-        <div class="inline-flex rounded-full bg-c1 p-0.5 flex-wrap">{MODES.map(([k, l]) => <button type="button" key={k} aria-pressed={mode === k} onClick={() => setMode(k)} class={`h-7 px-3 !min-h-0 rounded-full text-[12px] cursor-pointer ${mode === k ? "bg-c4 text-c0 font-semibold" : "text-c3 font-medium"}`}>{l}</button>)}</div>
+        <div class="inline-flex rounded-full bg-c1 p-0.5 flex-wrap">{MODES.map(([k, l]) => <button type="button" key={k} aria-pressed={mode === k} onClick={() => setMode(k)} class={`h-7 px-3 !min-h-0 rounded-full text-[12px] cursor-pointer ${mode === k ? "bg-acc text-on-acc font-semibold" : "text-c3 font-medium"}`}>{l}</button>)}</div>
         <label class="block mt-3"><span class="text-[11px] font-medium text-c3">{MODES.find(([k]) => k === mode)![1]}{mode === "pct" || mode === "add" ? " (negative to reduce)" : ""}</span>
           <input autofocus inputMode="decimal" value={v} onInput={(e) => setV((e.target as HTMLInputElement).value)} class={`${inputCls} mt-1`} /></label>
         <div class="grid gap-1 mt-3 text-[13px]">{ds.slice(0, 8).map((d) => <div key={d.id} class="flex justify-between gap-3"><span class="min-w-0 break-words">{d.name}</span><span class="num whitespace-nowrap text-c3">{d.price ? inr(d.price) : "no price"} → <b class="text-c4">{okV ? (newPrice(d.price, mode, n) ? inr(newPrice(d.price, mode, n)!) : "no price") : "…"}</b></span></div>)}
@@ -141,7 +141,7 @@ export function ShareModal({ ds, onClose }: { ds: NxDesign[]; onClose: (done?: b
       <div class="grid gap-1">{people.map((u) => { const on = to.includes(u.id);
         return <button type="button" key={u.id} aria-pressed={on} onClick={() => setTo(on ? to.filter((x) => x !== u.id) : [...to, u.id])} class={`flex items-center gap-3 rounded-xl px-2 py-2 text-left cursor-pointer !min-h-0 ${on ? "bg-c1" : ""}`}>
           <span class="w-8 h-8 rounded-full bg-avatar flex items-center justify-center text-[13px] font-semibold shrink-0">{u.name[0]}</span><span class="min-w-0 flex-1"><b class="block text-[13px] break-words">{u.name}</b><span class="t-meta">{u.job || u.role}</span></span>
-          <span class={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${on ? "bg-c4 text-c0" : "border border-c2/50"}`}>{on && <Icon name="check" size={12} />}</span></button>; })}
+          <span class={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${on ? "bg-acc text-on-acc" : "border border-c2/50"}`}>{on && <Icon name="check" size={12} />}</span></button>; })}
         {!people.length && <p class="t-meta">There is nobody else on the team yet. Add people in Settings → Team.</p>}</div>
       <div class="mt-3"><Field label="Note"><input value={note} placeholder="Optional" onInput={(e) => setNote((e.target as HTMLInputElement).value)} class={inputCls} /></Field></div>
     </Sheet>

@@ -187,8 +187,8 @@ export function Workbench({ mode, onUse, onFiles: told, feed }: WorkbenchProps) 
   const price = (
     <section class={`rounded-[var(--radius-card)] bg-c0 p-4 min-w-0 ${embed ? "sticky top-0 z-10 shadow-[0_1px_0_var(--line)]" : ""}`} aria-label="Price">
       <div class={embed ? "flex items-center gap-x-4 gap-y-3 flex-wrap" : ""}>
-        <div class={`rounded-2xl bg-c4 text-c0 px-4 py-3.5 text-center ${embed ? "min-w-[170px] max-sm:w-full" : ""}`}>
-          <p class="text-[11px] font-semibold uppercase tracking-[0.08em] opacity-70">{embed ? "Price per piece" : "Final price"} <span class="normal-case font-normal">(rounded to ₹10)</span></p>
+        <div class={`rounded-2xl bg-acc text-on-acc px-4 py-3.5 text-center ${embed ? "min-w-[170px] max-sm:w-full" : ""}`}>
+          <p class="text-[11px] font-semibold opacity-70">{embed ? "Price per piece" : "Final price"} <span class="normal-case font-normal">(rounded to ₹10)</span></p>
           <p class="num text-[32px] leading-none font-semibold tracking-tight mt-1">{inr(embed ? unit : result.finalPriceRounded)}</p>
           <p class="num text-[12px] mt-1.5 opacity-70">Exact {dec(result.finalPrice)}{result.perUnitPrice !== null && <> · per unit {dec(result.perUnitPrice)}</>}</p>
         </div>
@@ -225,7 +225,7 @@ export function Workbench({ mode, onUse, onFiles: told, feed }: WorkbenchProps) 
       <label tabIndex={0} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
         onDragEnter={(e) => { e.preventDefault(); setOver(true); }} onDragOver={(e) => e.preventDefault()} onDragLeave={(e) => { e.preventDefault(); setOver(false); }}
         onDrop={(e) => { e.preventDefault(); setOver(false); open([...(e.dataTransfer?.files ?? [])], true); }}
-        class={`flex ${hasModel ? "min-h-[64px] flex-row gap-3" : "min-h-[150px] flex-col"} items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed px-5 py-4 text-center cursor-pointer ${over ? "border-c4 bg-c1" : "border-c2/60 hover:bg-c1/50"}`}>
+        class={`flex ${hasModel ? "min-h-[64px] flex-row gap-3" : "min-h-[150px] flex-col"} items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed px-5 py-4 text-center cursor-pointer ${over ? "border-acc bg-acc-bg" : "border-c2/60 hover:bg-c1/50"}`}>
         <Icon name="in" size={hasModel ? 18 : 22} />
         <span class="min-w-0"><span class="block text-[13px] font-semibold">{busy ? "Reading files…" : hasModel ? "Add more files" : "Click, drag or paste 3D files here"}</span>{!hasModel && <span class="block t-meta">.3mf, .stl, .obj, .step, .stp · several files at once</span>}</span>
         <input type="file" accept={MODEL_TYPES} multiple class="sr-only" onChange={(e) => { open([...((e.target as HTMLInputElement).files ?? [])], true); (e.target as HTMLInputElement).value = ""; }} />
@@ -276,7 +276,7 @@ export function Workbench({ mode, onUse, onFiles: told, feed }: WorkbenchProps) 
         <Field label="Spool weight (g)"><input class={`${inputCls} num`} type="number" value={settings.spoolWeightGrams} onInput={(e) => (nexcalSig.value = { ...settings, spoolWeightGrams: num(e) || 1 })} /></Field>
       </div>
       <p class="t-meta mt-2">1 piece = {inputs.filamentGrams} g · {perSpool >= 1 ? `${perSpool} piece${perSpool === 1 ? "" : "s"} / spool` : `${Math.ceil(inputs.filamentGrams / Math.max(1, settings.spoolWeightGrams))} spools / piece`}</p>
-      <div class="mt-3 flex items-center justify-between"><span class="t-meta uppercase tracking-[0.06em]">Spool qty tiers</span>
+      <div class="mt-3 flex items-center justify-between"><span class="t-meta">Spool qty tiers</span>
         <Button variant="outline" icon="plus" onClick={() => { const s = [...settings.bulkTiers].sort((a, b) => a.min - b.min); nexcalSig.value = { ...settings, bulkTiers: [...settings.bulkTiers, { min: (s[s.length - 1]?.min ?? 0) + 1 }] }; }}>Add tier</Button></div>
       <div class="mt-2 flex flex-wrap gap-2">{settings.bulkTiers.map((t, i) => (
         <span key={i} class="flex items-center gap-1 rounded-full border border-line bg-c1/50 pl-3 pr-1 h-8">
@@ -284,9 +284,9 @@ export function Workbench({ mode, onUse, onFiles: told, feed }: WorkbenchProps) 
           {settings.bulkTiers.length > 1 && <button type="button" aria-label="Remove tier" onClick={() => (nexcalSig.value = { ...settings, bulkTiers: settings.bulkTiers.filter((_, j) => j !== i) })} class="w-6 h-6 grid place-items-center rounded-full text-c3 hover:bg-c1 cursor-pointer"><Icon name="close" size={11} /></button>}
         </span>))}</div>
       <ul class="mt-4 pt-4 border-t border-line flex flex-col gap-1.5">
-        <li class="grid grid-cols-[minmax(0,1fr)_40px_52px_52px] gap-2 px-3 t-meta uppercase tracking-[0.06em]"><span>Qty</span><span class="text-right">Off</span><span class="text-right">Ex GST</span><span class="text-right">Inc GST</span></li>
+        <li class="grid grid-cols-[minmax(0,1fr)_40px_52px_52px] gap-2 px-3 t-meta"><span>Qty</span><span class="text-right">Off</span><span class="text-right">Ex GST</span><span class="text-right">Inc GST</span></li>
         {bulk.map((r, i) => (
-          <li key={i} class={`grid grid-cols-[minmax(0,1fr)_40px_52px_52px] gap-2 items-center rounded-xl px-3 min-h-10 text-[13px] num ${r.isActive ? "bg-c4 text-c0" : "bg-c1/60"}`}>
+          <li key={i} class={`grid grid-cols-[minmax(0,1fr)_40px_52px_52px] gap-2 items-center rounded-xl px-3 min-h-10 text-[13px] num ${r.isActive ? "bg-acc text-on-acc" : "bg-c1/60"}`}>
             <span class="font-semibold">{r.maxParts === null ? `${r.minParts}+` : `${r.minParts}–${r.maxParts}`} pcs</span><span class="text-right">{r.discount ? `−${r.discount}%` : "—"}</span><span class="text-right">{inr(r.priceExGst)}</span><span class="text-right font-semibold">{inr(r.priceIncGst)}</span>
           </li>))}
       </ul>
@@ -334,7 +334,7 @@ function PartRow({ p, upd, remove, openView, onSize, onUnit, onAxis, onReset }: 
       <details class="mt-2">
         <summary class="flex items-center gap-1.5 h-7 select-none text-[12px] font-semibold text-c3"><span class="chev inline-flex"><Icon name="right" size={11} /></span>Size, orientation and slicing</summary>
         <div class="mt-2 flex flex-wrap items-center gap-1" role="group" aria-label="Orientation (which side faces up)"><span class="t-meta mr-1">Up</span>
-          {UP_AXES.map((a) => <button key={a} type="button" onClick={() => onAxis(a)} class={`h-6 min-w-8 px-1.5 !min-h-0 rounded-md text-[11px] font-semibold cursor-pointer ${p.upAxis === a ? "bg-c4 text-c0" : "bg-c0 border border-line text-c3"}`}>{a}</button>)}</div>
+          {UP_AXES.map((a) => <button key={a} type="button" onClick={() => onAxis(a)} class={`h-6 min-w-8 px-1.5 !min-h-0 rounded-md text-[11px] font-semibold cursor-pointer ${p.upAxis === a ? "bg-acc text-on-acc" : "bg-c0 border border-line text-c3"}`}>{a}</button>)}</div>
         <div class="mt-2 grid grid-cols-3 gap-2">
           <Field label="Unit"><select class={sm} value={p.unit} onChange={(e) => onUnit((e.target as HTMLSelectElement).value as MeshUnit)}>{UNITS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
           <Field label="Longest side (mm)"><span class="flex items-center gap-1">
@@ -372,7 +372,7 @@ function SheetBlock({ s, figs, set, remove }: { s: SheetState; figs: { g: number
         {d.plates.map((p, k) => {
           const on = !!s.on[p.index], f = figs[k], pcs = s.pieces[p.index] ?? 1;
           return (
-            <div key={p.index} class={`rounded-2xl border p-2.5 min-w-0 ${on ? "border-c4 bg-c0" : "border-line bg-c0/60"}`}>
+            <div key={p.index} class={`rounded-2xl border p-2.5 min-w-0 ${on ? "border-acc bg-c0" : "border-line bg-c0/60"}`}>
               <button type="button" aria-pressed={on} onClick={() => toggle(p)} class="w-full flex items-start gap-2.5 text-left cursor-pointer !min-h-0 p-0">
                 <span class="w-[72px] h-[72px] rounded-xl bg-c1 overflow-hidden shrink-0 flex items-center justify-center text-c2">{p.thumb ? <img src={p.thumb} alt="" class="w-full h-full object-cover" /> : <Icon name="box" size={22} />}</span>
                 <span class="min-w-0 flex-1">
@@ -380,7 +380,7 @@ function SheetBlock({ s, figs, set, remove }: { s: SheetState; figs: { g: number
                   <span class="block t-meta break-words">{p.objects.length ? p.objects.join(", ") : `${p.instances} object${p.instances === 1 ? "" : "s"}`}</span>
                   {p.size && <span class="block t-meta num">{dims({ x: p.size.x * s.scale / 100, y: p.size.y * s.scale / 100, z: p.size.z * s.scale / 100 })}</span>}
                 </span>
-                <span class={`w-5 h-5 rounded-md border shrink-0 flex items-center justify-center ${on ? "bg-c4 text-c0 border-c4" : "border-c2/50"}`}>{on && <Icon name="check" size={12} />}</span>
+                <span class={`w-5 h-5 rounded-md border shrink-0 flex items-center justify-center ${on ? "bg-acc text-on-acc border-acc" : "border-c2/50"}`}>{on && <Icon name="check" size={12} />}</span>
               </button>
               <div class="mt-2 flex items-center gap-1.5 flex-wrap">{p.filaments.map((x) => <span key={x.slot} class="inline-flex items-center gap-1 text-[11.5px]" title={x.type}><Dot c={x.colour} />{x.grams !== undefined ? `${x.grams.toFixed(1)} g` : x.type}</span>)}</div>
               <div class="mt-1.5 flex items-center justify-between gap-2"><span class="num text-[13px] font-semibold">{f.g.toFixed(1)} g · {hm(f.h)}</span>{f.from === "slicer" ? <Tag tone="grn">from slicer</Tag> : <Tag tone="amb">estimated</Tag>}</div>
@@ -391,7 +391,7 @@ function SheetBlock({ s, figs, set, remove }: { s: SheetState; figs: { g: number
       </div>}
       {d.plates.some((p) => p.items.length) && <div class="mt-3 rounded-xl border border-line bg-c0 p-2.5 grid gap-2.5 sm:grid-cols-[auto_minmax(0,1fr)] items-end" aria-label="Orientation and size">
         <div role="group" aria-label="Orientation (which side faces up)"><span class="block t-meta mb-1">Orientation · side facing up</span>
-          <div class="flex flex-wrap gap-1">{UP_AXES.map((a) => <button key={a} type="button" aria-pressed={s.up === a} onClick={() => set({ up: a })} class={`h-7 min-w-9 px-2 !min-h-0 rounded-md text-[12px] font-semibold cursor-pointer ${s.up === a ? "bg-c4 text-c0" : "bg-c1/60 border border-line text-c3"}`}>{a}</button>)}</div></div>
+          <div class="flex flex-wrap gap-1">{UP_AXES.map((a) => <button key={a} type="button" aria-pressed={s.up === a} onClick={() => set({ up: a })} class={`h-7 min-w-9 px-2 !min-h-0 rounded-md text-[12px] font-semibold cursor-pointer ${s.up === a ? "bg-acc text-on-acc" : "bg-c1/60 border border-line text-c3"}`}>{a}</button>)}</div></div>
         <Field label="Size · longest side (mm)"><span class="flex items-center gap-1.5">
           <input key={`${s.id}-${s.scale}-${picked}`} type="number" min={0.1} step={0.1} class={`${sm} !w-24`} aria-label="Longest side in mm" defaultValue={String(Math.round(base * s.scale) / 100)}
             onBlur={(e) => { const mm = parseFloat((e.target as HTMLInputElement).value); if (isFinite(mm) && mm > 0 && base > 0) set({ scale: (mm / base) * 100 }); }} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} />

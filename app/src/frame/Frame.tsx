@@ -2,20 +2,21 @@ import { vOrders } from "../data";
 import type { ComponentChildren } from "preact";
 import { signal } from "@preact/signals";
 import { useEffect, useState } from "preact/hooks";
-import { lazy, navigate, useLocation } from "../router";
+import { lazy, useLocation } from "../router";
 import { syncState } from "../data/sync";
-import { NAV, NAV_GROUPS, type NavItem } from "../nav";
+import { NAV, NAV_GROUPS, NAV_TOOLS, type NavItem } from "../nav";
 import { AskHost, Icon } from "../ui";
-import { searchQ } from "../data/search";
+import { ToastHost } from "../ui/toast";
 import { segmentOf } from "../data/inventory";
-import { attention, batchesSig, binSig, tasksSig, can, isExternal, me, moduleOf, packSig, spoolsSig } from "../data";
+import { attention, batchesSig, tasksSig, can, isExternal, me, moduleOf, packSig, spoolsSig } from "../data";
 import { theme, toggleTheme } from "./theme";
 import { uploadsSig } from "../data/upload-state";
-/* the dock is loaded only once a file is actually uploading */
+import { newFor, runNew } from "./create";
+import logo from "./logo.webp";
+/* the dock is loaded only once a file is actually uploading, the palette only once someone searches */
 const UploadDock = lazy<Record<string, never>>(() => import("./UploadDock").then((m) => m.UploadDock));
-
-/** Module key for the themed accent: first path segment; home-like pages share the brand emerald. */
-export const modOf = (path: string) => { const k = path.split("/")[1] || "home"; return ["search", "more"].includes(k) ? "home" : k; };
+const Palette = lazy<{ onClose: () => void }>(() => import("./Palette").then((m) => m.Palette));
+const finding = signal(false);
 
 const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(href + "/"));
 
@@ -31,112 +32,92 @@ const toggleNav = () => {
   try { localStorage.setItem("nav-collapsed", collapsed.value ? "1" : "0"); } catch {}
 };
 
-addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); const el = document.getElementById("global-search") as HTMLInputElement | null; if (el && el.offsetParent) el.focus(); else navigate("/search"); } });
-const ALL = [...NAV, { href: "/settings", label: "Settings", icon: "settings" }];
-const titleOf = (path: string) => (path === "/more" ? "More" : path === "/search" ? "Search" : [...ALL].sort((a, b) => b.href.length - a.href.length).find((n) => isActive(path, n.href))?.label ?? "Emerald");
+addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k" && !isExternal()) { e.preventDefault(); finding.value = !finding.value; } });
 
-/** Exact match for the production segments (they share the /work prefix); prefix match elsewhere. */
-const SEG_HREFS = ["/work", "/work/b2b", "/work/inhouse"];
-const navOn = (path: string, href: string) => (SEG_HREFS.includes(href) ? path === href || (href === "/work" && path.startsWith("/work/") && !SEG_HREFS.includes(path) && path !== "/work/invoice" && path !== "/work/warehouse") : isActive(path, href));
+/** The production segments share the /work prefix and have their own rows; every other /work page belongs to Orders. */
+const SEG_HREFS = ["/work", "/work/b2b", "/work/inhouse", "/work/warehouse"];
+const navOn = (path: string, href: string) => (href === "/work" ? path === href : href === "/work/orders" ? isActive(path, "/work") && ![...SEG_HREFS, "/work/invoice"].includes(path) : isActive(path, href));
 
+const urgentCount = () => Object.values(attention(vOrders(), spoolsSig.value, packSig.value, batchesSig.value)).flat().filter((a) => a.t === "danger").length;
 function navCount(href: string) {
-  const live = vOrders().filter((o) => o.stage !== "archived");
-  if (href === "/work") return live.filter((o) => segmentOf(o) === "client").length;
-  if (href === "/work/b2b") return live.filter((o) => segmentOf(o) === "bulk").length;
-  if (href === "/work/inhouse") return live.filter((o) => segmentOf(o) === "inhouse").length;
-  if (href === "/todo") return tasksSig.value.filter((t) => !t.done).length;
-  if (href === "/alerts") return Object.values(attention(vOrders(), spoolsSig.value, packSig.value, batchesSig.value)).flat().filter((a) => a.t === "danger").length;
-  if (href === "/bin") return binSig.value.length;
-  return 0;
+  const seg = ({ "/work": "client", "/work/b2b": "bulk", "/work/inhouse": "inhouse" } as Record<string, string>)[href];
+  if (seg) return vOrders().filter((o) => o.stage !== "archived" && segmentOf(o) === seg).length;
+  return href === "/todo" ? tasksSig.value.filter((t) => !t.done).length : 0;
 }
+const Logo = ({ size }: { size: number }) => <img src={logo} alt="" width={size} height={size} class="shrink-0" />;
 
 function Sidebar() {
   const { path } = useLocation();
   const c = collapsed.value;
   if (isExternal()) return null;
-  const groups = NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter((n) => can(moduleOf(n.href))) })).filter((g) => g.items.length);
+  const groups = NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter((n) => can(moduleOf(n.href)) && !(c && n.sub)) })).filter((g) => g.items.length);
   const item = (n: NavItem) => {
-    const on = navOn(path, n.href), k = navCount(n.href), hot = n.href === "/alerts" && k > 0;
+    const on = c && n.href === "/work/orders" ? isActive(path, "/work") && path !== "/work/invoice" : navOn(path, n.href), k = navCount(n.href);
     return (
-      <a key={n.href} href={n.href} data-mod={modOf(n.href)} aria-current={on ? "page" : undefined} title={n.label}
-        class={`relative flex items-center ${c ? "flex-col justify-center gap-1 h-[54px] px-1 rounded-2xl text-[10.5px] leading-tight text-center" : "gap-3 h-10 pl-3 pr-2 rounded-xl text-[14px]"} ${on ? "bg-acc text-on-acc font-semibold shadow-sm" : "text-c4 font-medium hover:bg-c1"}`}>
-        <span class={`shrink-0 ${on ? "" : "text-acc"}`}><Icon name={n.icon} size={c ? 18 : 17} /></span>
-        <span class={`min-w-0 ${c ? "max-w-full truncate" : "flex-1 truncate"}`}>{c ? n.label.split(" ")[0] : n.label}</span>
-        {k > 0 && (c
-          ? <span class={`absolute top-1 right-2 min-w-4 h-4 px-1 rounded-full text-[9.5px] leading-4 num font-bold ${hot ? "bg-warn text-black" : on ? "bg-c0 text-c4" : "bg-c1 text-c3"}`}>{k}</span>
-          : <span class={`min-w-6 h-5 px-1.5 rounded-full text-[11px] leading-5 text-center num font-bold ${hot ? "bg-warn text-black" : on ? "bg-c0/25 text-on-acc" : "bg-c1 text-c3"}`}>{k}</span>)}
+      <a key={n.href} href={n.href} aria-current={on ? "page" : undefined} title={c ? n.label : undefined} aria-label={c ? n.label : undefined}
+        class={`relative flex items-center rounded-[10px] ${c ? "justify-center h-11" : n.sub ? "h-9 ml-[21px] pl-4 pr-2.5 text-[14px]" : "gap-3 h-10 px-3 text-[14.5px]"} ${on ? "bg-rail-on text-rail-fg font-semibold" : `${n.sub ? "text-rail-dim" : "text-rail-fg/90"} font-medium hover:bg-rail-on/50 hover:text-rail-fg`}`}>
+        {n.sub ? <span aria-hidden="true" class="absolute -left-px inset-y-0 w-px bg-rail-line" /> : <span class={`shrink-0 ${on ? "" : "text-rail-dim"}`}><Icon name={n.icon} size={19} /></span>}
+        {!c && <span class="flex-1 min-w-0">{n.label}</span>}
+        {k > 0 && (c ? <span class="absolute top-1 right-1.5 min-w-4 h-4 px-1 rounded-full bg-rail-fg text-rail text-[10px] leading-4 text-center num">{k}</span> : <span class="num text-[13px] font-medium text-rail-dim">{k}</span>)}
       </a>
     );
   };
+  const tool = "h-9 flex-1 rounded-[10px] inline-flex items-center justify-center cursor-pointer text-rail-dim hover:bg-rail-on/50 hover:text-rail-fg";
   return (
-    <aside aria-label="Main navigation"
-      class={`hidden md:flex flex-col shrink-0 min-h-0 bg-c0 rounded-[22px] my-2 ml-[max(8px,env(safe-area-inset-left))] mr-2 ${c ? "w-[88px]" : "w-60 2xl:w-64"}`}>
-      <nav class="flex-1 min-h-0 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden flex flex-col p-2.5">
+    <aside aria-label="Main navigation" class={`hidden md:flex flex-col shrink-0 min-h-0 bg-rail text-rail-fg pl-[env(safe-area-inset-left)] pt-[env(safe-area-inset-top)] ${c ? "w-[68px]" : "w-[224px]"}`}>
+      <a href="/" aria-label="Emerald home" class={`h-[60px] shrink-0 flex items-center gap-2 ${c ? "justify-center" : "px-4"}`}><Logo size={34} />{!c && <span class="text-[19px] font-semibold tracking-tight">Emerald</span>}</a>
+      <nav class="flex-1 min-h-0 overflow-y-auto overscroll-contain hide-scroll flex flex-col gap-3 px-2.5 pb-3">
         {groups.map((g, gi) => (
-          <div key={g.label || gi} class={gi ? "mt-2 pt-2 border-t border-line" : ""}>
-            {g.label && (c
-              ? <div class="text-[9px] font-bold uppercase tracking-[0.08em] text-c2 text-center pb-1">{g.label === "Production" ? <a href="/work/b2b">Prod.</a> : g.label === "Operations" ? "Ops" : "Space"}</div>
-              : g.label === "Production" ? <a href="/work/b2b" class="block px-3 pt-1 pb-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-c2 hover:text-c4">{g.label}</a>
-              : <div class="px-3 pt-1 pb-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-c2">{g.label}</div>)}
-            <div class={`flex flex-col gap-0.5 ${g.label === "Production" && !c ? "rounded-2xl bg-c1/50 p-1" : ""}`}>{g.items.map(item)}</div>
+          <div key={g.label || gi} class="flex flex-col gap-px">
+            {g.label && (c ? <div class="h-px mx-2 mb-2 bg-rail-line" /> : <div class="px-3 pb-1 text-[12.5px] text-rail-dim">{g.label}</div>)}
+            {g.items.map(item)}
           </div>
         ))}
-        <div class="mt-auto pt-2 border-t border-line">{item({ href: "/settings", label: "Settings", icon: "settings" })}</div>
       </nav>
+      <div class={`shrink-0 flex gap-0.5 p-2.5 border-t border-rail-line ${c ? "flex-col" : ""}`}>
+        {NAV_TOOLS.filter((n) => can(moduleOf(n.href))).map((n) => <a key={n.href} href={n.href} title={n.label} aria-label={n.label} aria-current={isActive(path, n.href) ? "page" : undefined} class={`${tool} ${c ? "!flex-none" : ""} ${isActive(path, n.href) ? "!bg-rail-on !text-rail-fg" : ""}`}><Icon name={n.icon} size={18} /></a>)}
+        <button onClick={toggleTheme} title={theme.value === "dark" ? "Light theme" : "Dark theme"} aria-label="Toggle theme" class={`${tool} ${c ? "!flex-none" : ""}`}><Icon name={theme.value === "dark" ? "sun" : "moon"} size={18} /></button>
+        <button onClick={toggleNav} title={c ? "Expand sidebar" : "Collapse sidebar"} aria-label={c ? "Expand navigation" : "Collapse navigation"} aria-expanded={!c} class={`${tool} ${c ? "!flex-none" : ""}`}><Icon name="panel" size={18} /></button>
+      </div>
     </aside>
   );
 }
 
 /** Bell: a link to the Attention page (inline, never a popup). Badge counts urgent items only. */
 function Bell() {
-  const n = Object.values(attention(vOrders(), spoolsSig.value, packSig.value, batchesSig.value)).flat().filter((a) => a.t === "danger").length;
+  const n = urgentCount();
   return (
-    <a href="/alerts" aria-label={`Attention (${n} urgent)`} class="w-11 h-11 md:w-8 md:h-8 rounded-lg hover:bg-c1 flex items-center justify-center relative shrink-0">
-      <Icon name="bell" size={16} />
-      {n > 0 && <span class="absolute top-0 right-0 min-w-3.5 h-3.5 px-0.5 rounded-full bg-warn text-black text-[9px] leading-[14px] text-center num">{n}</span>}
+    <a href="/alerts" aria-label={`Attention (${n} urgent)`} title="Attention" class="w-11 h-11 md:w-9 md:h-9 rounded-[10px] hover:bg-c0 flex items-center justify-center relative shrink-0">
+      <Icon name="bell" size={19} />
+      {n > 0 && <span class="absolute top-1 right-1 md:top-0 md:right-0 min-w-4 h-4 px-1 rounded-full bg-late text-c0 text-[10px] leading-4 text-center num">{n}</span>}
     </a>
   );
 }
 
-const SYNC: Record<string, [string, string]> = { synced: ["bg-c4", "Synced"], sending: ["bg-c2 animate-pulse", "Saving"], offline: ["bg-warn", "Offline"], error: ["bg-warn", "Sync error"] };
+const SYNC: Record<string, [string, string]> = { synced: ["bg-acc", "Synced"], sending: ["bg-c2 animate-pulse", "Saving"], offline: ["bg-warn", "Offline"], error: ["bg-late", "Sync error"] };
 function SyncDot() {
   const s = SYNC[syncState.value];
-  return s ? <span role="status" aria-label={s[1]} title={s[1]} class={`w-2 h-2 rounded-full shrink-0 ${s[0]}`} /> : null;
+  return s ? <span role="status" aria-label={s[1]} title={s[1]} class={`w-2 h-2 rounded-full shrink-0 mx-1.5 ${s[0]}`} /> : null;
 }
 
-/** Top bar. Phone: slim context bar (title, sync, search, bell, profile). Tablet/desktop: brand, search field, actions. */
+/** Top bar: find anything, create anything, what needs you. The page names itself just below. */
 function TopBar() {
-  const { path, route } = useLocation();
+  const { path } = useLocation();
+  const ext = isExternal();
   return (
-    <header class="shrink-0 bg-canvas relative z-10 pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
-      <div class="h-12 flex items-center gap-1 md:gap-2 px-1.5 md:px-3">
-        <button onClick={toggleNav} aria-label={collapsed.value ? "Expand navigation" : "Collapse navigation"} aria-expanded={!collapsed.value}
-          class="hidden md:flex w-8 h-8 rounded-lg hover:bg-c1 items-center justify-center cursor-pointer shrink-0">
-          <Icon name="menu" size={16} />
-        </button>
-        <a href="/" aria-label="Emerald home" class="flex items-center gap-2 shrink-0 md:w-[148px] pl-1.5 md:pl-0 min-h-11">
-          <img src="./icons/favicon-48.png" alt="" width="24" height="24" class="w-6 h-6 rounded-md" />
-          <span class="hidden md:inline text-[15px] font-semibold tracking-tight">Emerald</span>
-        </a>
-        <div class="md:hidden flex-1 min-w-0 flex items-center gap-2 pl-1">
-          <span class="text-[15px] font-semibold tracking-tight truncate">{titleOf(path)}</span>
+    <header class="shrink-0 bg-canvas relative z-30 pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] max-md:pl-[env(safe-area-inset-left)]">
+      <div class="h-14 flex items-center gap-1 md:gap-2 px-2 md:px-5 2xl:px-6">
+        <a href="/" aria-label="Emerald home" class={`${ext ? "" : "md:hidden"} w-11 h-11 flex items-center justify-center shrink-0`}><Logo size={32} /></a>
+        {ext ? <span class="flex-1 text-[17px] font-semibold">Emerald</span> : (
+          <button onClick={() => (finding.value = true)} aria-label="Search" aria-keyshortcuts="Meta+K Control+K" class="flex-1 md:max-w-[420px] min-w-0 h-10 md:h-9 px-3 rounded-[10px] bg-c0 border border-line hover:border-c2 flex items-center gap-2 text-c2 text-[14px] text-left cursor-pointer">
+            <Icon name="search" size={16} /><span class="flex-1 min-w-0 whitespace-nowrap overflow-hidden">Search<span class="max-md:hidden"> or jump to</span></span><kbd class="hidden lg:inline font-sans text-[12px]">⌘K</kbd>
+          </button>)}
+        <div class="ml-auto flex items-center gap-0.5 md:gap-1 shrink-0">
           <SyncDot />
-        </div>
-        <label class="hidden md:flex flex-1 min-w-0 max-w-[320px] h-8 bg-c0 rounded-full items-center gap-1.5 px-3 text-c2">
-          <Icon name="search" size={13} />
-          <input id="global-search" name="q" type="search" autocomplete="off" enterKeyHint="search" value={searchQ.value} onInput={(e) => { searchQ.value = (e.target as HTMLInputElement).value; if (path !== "/search") route("/search"); }} class="flex-1 bg-transparent outline-none text-c4 placeholder:text-c2 text-[13px] min-w-0" placeholder="Search" aria-label="Search" />
-          <kbd class="hidden lg:inline text-[10px] text-c2 border border-line rounded px-1 font-sans">⌘K</kbd>
-        </label>
-        <div class="ml-auto flex items-center gap-0 md:gap-1 shrink-0">
-          <span class="hidden md:inline-flex mr-1"><SyncDot /></span>
-          <a href="/search" aria-label="Search" class="md:hidden w-11 h-11 rounded-lg flex items-center justify-center"><Icon name="search" size={18} /></a>
-          <NewMenu path={path} />
-          <button onClick={toggleTheme} aria-label="Toggle theme" class="w-8 h-8 shrink-0 rounded-lg hover:bg-c1 hidden md:flex items-center justify-center cursor-pointer">
-            <Icon name={theme.value === "dark" ? "sun" : "moon"} size={16} />
-          </button>
-          <Bell />
-          <a href="/settings" aria-label={`Settings — ${me.value?.name}`} title={me.value?.name} class="w-11 h-11 md:w-8 md:h-8 md:ml-1 flex items-center justify-center shrink-0">
-            <span class="w-7 h-7 rounded-full bg-c4 text-c0 flex items-center justify-center text-[12px] font-semibold">{me.value?.name[0]}</span>
+          {!ext && <NewMenu path={path} />}
+          {!ext && <Bell />}
+          <a href="/settings" aria-label={`Settings — ${me.value?.name}`} title={me.value?.name} class="hidden md:flex w-9 h-9 items-center justify-center shrink-0">
+            <span class="w-8 h-8 rounded-full bg-rail text-rail-fg flex items-center justify-center text-[13px] font-semibold">{me.value?.name[0]}</span>
           </a>
         </div>
       </div>
@@ -144,46 +125,21 @@ function TopBar() {
   );
 }
 
-/* Context "+ New": what can be created depends on the section you are in. Each entry opens its page and
-   presses that page's own create button (or focuses its entry field), so there is one way to create everything. */
-type NewItem = { label: string; href: string; text?: string; focus?: string; icon: string };
-const N = (label: string, href: string, icon: string, how: string): NewItem => (how.startsWith("#") || how.startsWith("[") ? { label, href, icon, focus: how } : { label, href, icon, text: how });
-const NEW_MAP: [string, NewItem[]][] = [
-  ["/work", [N("Order", "/work/orders", "box", "New order"), N("Quotation", "/quotation", "doc", "New quotation"), N("Invoice", "/work/invoice", "receipt", "New invoice"), N("Bulk order", "/work/bulk", "work", "New bulk order"), N("Print job", "/work/production", "printer", "New job"), N("Client", "/work/clients", "user", "Add client")]],
-  ["/workshop", [N("Spool", "/workshop", "box", "Add spool"), N("Printer", "/workshop/printers", "printer", "Add printer"), N("Part", "/workshop/parts", "wrench", "Add part"), N("Packing item", "/workshop/packing", "box", "Add packing item"), N("Stock movement", "/workshop/movements", "rows", "Log movement")]],
-  ["/mauny", [N("Entry", "/mauny", "cash", "#mauny-amount"), N("Expense", "/mauny/finance", "wallet", "Add expense"), N("Bank statement", "/mauny/accounts", "doc", "#mauny-statement"), N("Goal", "/mauny/goals", "trend", "New goal")]],
-  ["/todo", [N("Task", "/todo", "check", "#todo-add")]],
-  ["/settings/users", [N("Person", "/settings/users", "user", "Add person")]],
-  ["/", [N("Order", "/work/orders", "box", "New order"), N("Quotation", "/quotation", "doc", "New quotation"), N("Money entry", "/mauny", "cash", "#mauny-amount"), N("Task", "/todo", "check", "#todo-add"), N("Spool", "/workshop", "box", "Add spool")]],
-];
-const newFor = (path: string) => (path === "/" ? NEW_MAP.find(([p]) => p === "/")![1] : NEW_MAP.find(([p]) => p !== "/" && (path === p || path.startsWith(p + "/")))?.[1] ?? null);
-function runNew(it: NewItem) {
-  navigate(it.href);
-  let n = 0;
-  const tick = () => {
-    const main = document.querySelector("main");
-    if (it.focus) { const el = document.querySelector(it.focus) as HTMLElement | null; if (el) { if (el instanceof HTMLInputElement && el.type === "file") el.click(); else { el.focus(); el.scrollIntoView({ block: "center" }); } return; } }
-    else { const b = main && [...main.querySelectorAll("button, label")].find((x) => x.textContent?.trim() === it.text) as HTMLElement | undefined; if (b) { b.click(); return; } }
-    if (++n < 20) setTimeout(tick, 120);
-  };
-  setTimeout(tick, 60);
-}
 function NewMenu({ path }: { path: string }) {
   const items = newFor(path);
   const [on, setOn] = useState(false);
   useEffect(() => { if (!on) return; const f = () => setOn(false); addEventListener("click", f); return () => removeEventListener("click", f); }, [on]);
-  if (!items) return null;
-  const cls = "h-8 px-3.5 mr-1 rounded-full bg-c4 text-c0 hidden md:inline-flex items-center gap-1 text-[13px] font-semibold cursor-pointer";
-  if (items.length === 1) return <button class={cls} onClick={() => runNew(items[0])}><Icon name="plus" size={13} /> New {items[0].label.toLowerCase()}</button>;
+  const cls = `h-10 md:h-9 max-md:w-10 md:px-3.5 rounded-[10px] border ${path === "/" ? "bg-acc text-on-acc border-transparent hover:brightness-110" : "bg-c0 border-line hover:border-c2"} inline-flex items-center justify-center gap-1.5 text-[13.5px] font-semibold cursor-pointer`;
+  const word = (t: string) => <span class="max-md:sr-only">{t}</span>;
+  if (items.length === 1) return <button class={cls} onClick={() => runNew(items[0])}><Icon name="plus" size={16} />{word(`New ${items[0].label.toLowerCase()}`)}</button>;
   return (
     <div class="relative" onClick={(e) => e.stopPropagation()}>
-      <button class={cls} aria-haspopup="menu" aria-expanded={on} onClick={() => setOn(!on)}><Icon name="plus" size={13} /> New <Icon name="down" size={12} /></button>
+      <button class={cls} aria-haspopup="menu" aria-expanded={on} onClick={() => setOn(!on)}><Icon name="plus" size={16} />{word("New")}</button>
       {on && (
-        <div role="menu" class="absolute right-1 top-10 z-40 w-56 rounded-xl bg-c0 border border-line shadow-lg py-1.5 pop-in">
-          <div class="px-3 pb-1 text-[11px] font-bold uppercase tracking-[0.06em] text-c2">Create</div>
+        <div role="menu" class="absolute right-0 top-11 z-40 w-56 rounded-[14px] bg-c0 shadow-lift p-1.5 pop-in">
           {items.map((it) => (
-            <button key={it.label} role="menuitem" onClick={() => { setOn(false); runNew(it); }} class="w-full flex items-center gap-2.5 h-9 px-3 text-[13px] font-medium text-left hover:bg-c1 cursor-pointer !min-h-0">
-              <span class="text-acc"><Icon name={it.icon} size={15} /></span>{it.label}
+            <button key={it.label} role="menuitem" onClick={() => { setOn(false); runNew(it); }} class="w-full flex items-center gap-3 h-11 md:h-9 px-3 rounded-lg text-[14px] font-medium text-left hover:bg-c1 cursor-pointer">
+              <span class="text-acc"><Icon name={it.icon} size={17} /></span>{it.label}
             </button>
           ))}
         </div>
@@ -195,22 +151,21 @@ function NewMenu({ path }: { path: string }) {
 /** Phone-only dock (< 768px): 5 thumb-zone tabs, in layout flow so it never covers content. */
 function Dock() {
   const { path } = useLocation();
-  const urgent = Object.values(attention(vOrders(), spoolsSig.value, packSig.value, batchesSig.value)).flat().filter((a) => a.t === "danger").length;
   const items = isExternal()
     ? [{ href: "/mauny/gst", label: "GST desk", icon: "money" }, { href: "/settings", label: "Settings", icon: "settings" }]
-    : [NAV[0], NAV[2], NAV.find((n) => n.href === "/workshop")!, NAV.find((n) => n.href === "/mauny")!, { href: "/more", label: "More", icon: "grid" }].filter((n) => n.href === "/more" || can(moduleOf(n.href)));
-  const moreOn = !items.filter((n) => n.href !== "/more").some((n) => isActive(path, n.href));
+    : [...["/", "/work/orders", "/workshop", "/mauny"].map((h) => NAV.find((n) => n.href === h)!), { href: "/more", label: "More", icon: "grid" }].filter((n) => n.href === "/more" || can(moduleOf(n.href)));
+  const on5 = (h: string) => isActive(path, h === "/work/orders" ? "/work" : h);
+  const moreOn = !items.filter((n) => n.href !== "/more").some((n) => on5(n.href));
   return (
-    <nav class="md:hidden relative z-30 isolate shrink-0 bg-c0 rounded-t-[22px] shadow-[0_-1px_0_var(--line)] [transform:translateZ(0)] flex px-[max(4px,env(safe-area-inset-left))] pb-[env(safe-area-inset-bottom)]" aria-label="Main">
+    <nav class="md:hidden relative z-30 isolate shrink-0 bg-c0 border-t border-line [transform:translateZ(0)] flex px-[max(4px,env(safe-area-inset-left))] pb-[env(safe-area-inset-bottom)]" aria-label="Main">
       {items.map((n) => {
-        const on = n.href === "/more" ? moreOn : isActive(path, n.href);
+        const on = n.href === "/more" ? moreOn : on5(n.href);
         return (
-          <a key={n.href} href={n.href === "/work" ? "/work/b2b" : n.href} data-mod={n.href === "/more" ? undefined : modOf(n.href)} aria-current={on ? "page" : undefined}
-            class={`flex-1 relative flex flex-col items-center justify-center h-[56px] gap-0.5 text-[10px] min-w-0 ${on ? "text-c4 font-semibold" : "text-c2 font-medium"}`}>
-            <span class={`relative inline-flex items-center justify-center h-8 w-12 rounded-full ${on ? "bg-acc text-on-acc" : ""}`}><Icon name={n.icon} size={20} />
-              {n.href === "/more" && urgent > 0 && <span class="absolute -top-1.5 -right-2 min-w-3.5 h-3.5 px-0.5 rounded-full bg-warn text-black text-[9px] leading-[14px] text-center num">{urgent}</span>}
+          <a key={n.href} href={n.href} aria-current={on ? "page" : undefined}
+            class={`flex-1 relative flex flex-col items-center justify-center h-[58px] gap-0.5 text-[11px] min-w-0 ${on ? "text-c4 font-semibold" : "text-c2 font-medium"}`}>
+            <span class={`relative inline-flex items-center justify-center h-7 w-14 rounded-full ${on ? "bg-acc-bg text-acc" : ""}`}><Icon name={n.icon} size={21} />
             </span>
-            <span class="truncate max-w-full">{n.label.split(" ")[0]}</span>
+            <span>{n.label}</span>
           </a>
         );
       })}
@@ -219,17 +174,19 @@ function Dock() {
 }
 
 export function Frame({ children }: { children: ComponentChildren }) {
-  const mod = modOf(useLocation().path);
-  if (document.documentElement.dataset.mod !== mod) document.documentElement.dataset.mod = mod;
+  const { path } = useLocation();
+  useEffect(() => { finding.value = false; }, [path]);
   return (
-    <div class="h-full flex flex-col overflow-hidden bg-canvas">
-      <TopBar />
-      <div class="flex-1 min-h-0 flex">
-        <Sidebar />
-        <main class="overflow-hidden flex-1 min-w-0 min-h-0 pr-[env(safe-area-inset-right)] md:pl-0 pl-[env(safe-area-inset-left)]">{children}</main>
+    <div class="h-full flex overflow-hidden bg-canvas">
+      <Sidebar />
+      <div class="flex-1 min-w-0 min-h-0 flex flex-col">
+        <TopBar />
+        <main class="overflow-hidden flex-1 min-w-0 min-h-0 pr-[env(safe-area-inset-right)] max-md:pl-[env(safe-area-inset-left)]">{children}</main>
+        <Dock />
       </div>
-      <Dock />
       {uploadsSig.value.length > 0 && <UploadDock />}
+      {finding.value && <Palette onClose={() => (finding.value = false)} />}
+      <ToastHost />
       <AskHost />
     </div>
   );

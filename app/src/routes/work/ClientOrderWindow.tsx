@@ -95,7 +95,7 @@ export function ClientOrderWindow({ order, onClose, onOpen, onEdit }: { order: O
         {!isCur && <Button variant="outline" class="self-start" onClick={() => go(shown)}>Move order to {STAGE_LABEL[shown]}</Button>}
         {!isCur && at >= 0 && <button class="text-[12px] underline self-start cursor-pointer !min-h-0" onClick={() => setView(null)}>Back to the current step</button>}
       </Box>
-      {gate && cur !== "archived" && isCur && <p class="text-[12px] text-c3" role="note">⚠ {gate}</p>}
+      {gate && cur !== "archived" && isCur && <p class="text-[12px] text-c3" role="note">{gate}</p>}
     </div>;
   };
 
@@ -118,7 +118,7 @@ export function ClientOrderWindow({ order, onClose, onOpen, onEdit }: { order: O
     <Box title="Client">
       <div><Row k="Name" v={order.customer} /><Row k="Phone" v={cl?.phone && <a class="underline" href={`tel:${cl.phone}`}>{cl.phone}</a>} /><Row k="Email" v={cl?.email && <a class="underline" href={`mailto:${cl.email}`}>{cl.email}</a>} />
         <Row k="Address" v={cl?.address} /><Row k="City" v={cl?.city} /><Row k="GSTIN" v={cl?.gstin} /><Row k="Came via" v={order.medium} /></div>
-      <button class="text-xs underline self-start cursor-pointer !min-h-0" onClick={() => { openOrderSig.value = order.no; navigate("/work/clients"); }}>{cl ? "Edit client" : "Add to clients"} →</button>
+      <button class="text-xs underline self-start cursor-pointer !min-h-0" onClick={() => { openOrderSig.value = order.no; navigate("/work/clients"); }}>{cl ? "Edit client" : "Add to clients"}</button>
     </Box>
     <Box title={`Payment · ${pay}`}>
       <AdvanceCard order={order} total={total} />
@@ -140,7 +140,7 @@ export function ClientOrderWindow({ order, onClose, onOpen, onEdit }: { order: O
         <p class="text-[12.5px] min-w-0 flex-1 basis-40 max-md:col-span-2" role="status">{msg || (last ? "Order complete." : next ? `Next: ${STAGE_LABEL[next]}` : "")}</p>
         {prev && <Button variant="outline" onClick={() => go(prev)}>← {STAGE_LABEL[prev]}</Button>}
         <Button variant="outline" icon="edit" onClick={() => onEdit(order)}>Edit details</Button>
-        {next && <Button class="max-md:col-span-2" onClick={() => go(next)}>{next === "archived" ? "Complete order" : `Move to ${STAGE_LABEL[next]}`} →</Button>}
+        {next && <Button class="max-md:col-span-2" onClick={() => go(next)}>{next === "archived" ? "Complete order" : `Move to ${STAGE_LABEL[next]}`}</Button>}
       </div>}>
       {qf && <QuoteFlow order={order} start={qf === "approve" ? "approve" : undefined} onClose={() => { setQf(""); refresh(); }} />}
       {fl && <Floor order={order} onClose={() => { setFl(false); refresh(); }} />}
@@ -150,7 +150,7 @@ export function ClientOrderWindow({ order, onClose, onOpen, onEdit }: { order: O
           {flow.map((st, i) => { const done = i < curAt, now = st === cur, on = st === shown;
             return <button key={st} type="button" onClick={() => { setView(st); setTab("step"); }} aria-current={now ? "step" : undefined}
               class={`flex items-center gap-2.5 h-10 !min-h-0 px-2 rounded-lg text-left cursor-pointer whitespace-nowrap ${on && tab === "step" ? "bg-c1" : "hover:bg-c1/60"}`}>
-              <span class={`w-6 h-6 rounded-full grid place-items-center shrink-0 text-[11px] font-bold ${now ? "bg-c4 text-c0" : done ? "bg-grn-bg text-grn" : "ring-1 ring-inset ring-line text-c3"}`}>{done ? "✓" : i + 1}</span>
+              <span class={`w-6 h-6 rounded-full grid place-items-center shrink-0 text-[11px] font-bold ${now ? "bg-acc text-on-acc" : done ? "bg-grn-bg text-grn" : "ring-1 ring-inset ring-line text-c3"}`}>{done ? "✓" : i + 1}</span>
               <span class={`text-[13px] ${now ? "font-bold" : ""}`}>{STAGE_LABEL[st]}</span>
             </button>; })}
         </nav>
@@ -158,7 +158,7 @@ export function ClientOrderWindow({ order, onClose, onOpen, onEdit }: { order: O
           <div class="shrink-0 px-4 pt-3 pb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12.5px] border-b border-line">
             <span><span class="text-c3">Due</span> <b>{shortDate(order.due)}</b></span><span><span class="text-c3">Total</span> <b class="num">{inr(total)}</b></span>
             <span><span class="text-c3">Printed</span> <b class="num">{prog.printed}/{prog.qty}</b></span><span class={order.paid ? "text-grn font-semibold" : ""}>{pay}</span>
-            <span class="ml-auto flex gap-1" role="tablist">{TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} class={`h-8 !min-h-0 px-3 rounded-full text-[12.5px] font-semibold cursor-pointer ${tab === k ? "bg-c4 text-c0" : "bg-c1"}`}>{l}</button>)}</span>
+            <span class="ml-auto flex gap-1" role="tablist">{TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} class={`h-8 !min-h-0 px-3 rounded-full text-[12.5px] font-semibold cursor-pointer ${tab === k ? "bg-acc text-on-acc" : "bg-c1"}`}>{l}</button>)}</span>
           </div>
           <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4">{tab === "step" ? <div class="grid gap-4 min-[1400px]:grid-cols-2 items-start"><div>{stepBody()}</div><div class="hidden min-[1400px]:grid gap-4"><Box title={`Items · ${order.items.length}`}>{itemsBody()}</Box>{clientBody()}</div></div> : tab === "items" ? itemsBody() : tab === "client" ? clientBody() : historyBody()}</div>
         </div>
