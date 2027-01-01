@@ -16,7 +16,7 @@ const QuoteFlow = lazy<{ order: Order; onClose: () => void; start?: "approve" }>
 function PdfView({ q }: { q: Quote }) {
   const [url, setUrl] = useState(""), [err, setErr] = useState("");
   useEffect(() => { let u = ""; let live = true; quoteBlob(q).then((b) => { if (live) { u = URL.createObjectURL(b); setUrl(u); } }, (e) => setErr((e as Error).message)); return () => { live = false; if (u) URL.revokeObjectURL(u); }; }, [q.id, JSON.stringify(q.lines), q.valid, q.address, q.tech, q.customer]);
-  if (err) return <p class="p-4 text-[14px] text-red">Could not show the PDF: {err}</p>;
+  if (err) return <p class="p-4 text-body text-red">Could not show the PDF: {err}</p>;
   if (!url) return <p class="p-4 t-meta">Making the PDF…</p>;
   return <div class="h-full w-full flex gap-3 p-3 bg-c1 max-md:flex-col max-md:overflow-y-auto">{[1, 2].map((n) => <iframe key={n} src={`${url}#page=${n}&view=Fit&toolbar=0&navpanes=0&scrollbar=0`} title={`Quotation ${q.no} page ${n}`} class="flex-1 min-w-0 max-md:min-h-[90dvh] h-full border-0 rounded-lg bg-c0" />)}</div>;
 }
@@ -68,7 +68,7 @@ export function Quotation() {
       actions={<Button icon="plus" onClick={() => setWin({})}>Create Quote</Button>}
       toolbar={<div class="flex flex-wrap items-center gap-2">
         <Pick value={f} on={setF} items={FILTERS} label={(s) => (s === "all" ? "All" : s === "lost" ? "Rejected" : s[0].toUpperCase() + s.slice(1))} />
-        <input type="search" value={qs} onInput={(e) => setQs((e.target as HTMLInputElement).value)} placeholder="Search quote, client or order" aria-label="Search quotations" class="h-9 px-3 rounded-lg border border-line bg-c0 text-[14px] w-full md:w-64" />
+        <input type="search" value={qs} onInput={(e) => setQs((e.target as HTMLInputElement).value)} placeholder="Search quote, client or order" aria-label="Search quotations" class="h-9 px-3 rounded-lg border border-line bg-c0 text-body w-full md:w-64" />
       </div>}>
       {win && <QuoteWindow {...win} onClose={() => setWin(null)} onSaved={(_o, q) => setMsg(`${q.no} saved.`)} />}
       {flow && <QuoteFlow order={flow.order} start={flow.approve ? "approve" : undefined} onClose={() => setFlow(null)} />}
@@ -78,10 +78,10 @@ export function Quotation() {
       </Sheet>}
       <div class="strip grid grid-cols-2 md:grid-cols-4">
         {([["Open", cnt("open")], ["Approved", cnt("approved")], ["Rejected", cnt("lost")], ["Open value", inr(all.filter((q) => q.outcome === "open").reduce((s, q) => s + val(q), 0))]] as const).map(([l, v]) =>
-          <div key={l} class="px-4 py-3"><div class="t-meta">{l}</div><div class="num text-[20px] font-semibold">{v}</div></div>)}
+          <div key={l} class="px-4 py-3"><div class="t-meta">{l}</div><div class="num text-fig font-semibold">{v}</div></div>)}
       </div>
-      {msg && <p class="text-[14px] mb-2" role="status">{msg}</p>}
-      <Card class="!py-1">
+      {msg && <p class="text-body mb-2" role="status">{msg}</p>}
+      <Card class="tbl">
         {rows.length ? <Table rows={rows} rowKey={(q) => q.id} onRow={(q) => setView(q)} act={(q) => <>{primary(q)}{menu(q)}</>} cols={[
           { key: "n", label: "Quote", render: (q) => <b class="whitespace-nowrap">{q.no}</b> },
           { key: "t", label: "Type", hideTablet: true, render: (q) => typeOf(q) },
@@ -92,7 +92,7 @@ export function Quotation() {
           { key: "v", label: "Valid till", render: (q) => <span class={`whitespace-nowrap ${q.outcome === "open" && q.valid < today() ? "text-red font-semibold" : ""}`}>{shortDate(q.valid)}</span> },
           { key: "s", label: "Status", card: "status", render: (q) => <Status tone={tone(q)}>{label(q)}</Status> },
           { key: "a", label: "Value", align: "right", render: (q) => inr(val(q)) },
-        ]} /> : <p class="p-4 text-[14px] text-c3 flex items-center gap-2"><Icon name="doc" size={16} />{all.length ? "No quotations match." : "No quotations yet. Press Create Quote to make the first one."}</p>}
+        ]} /> : <p class="p-4 text-body text-c3 flex items-center gap-2"><Icon name="doc" size={16} />{all.length ? "No quotations match." : "No quotations yet. Press Create Quote to make the first one."}</p>}
       </Card>
     </Page>
   );

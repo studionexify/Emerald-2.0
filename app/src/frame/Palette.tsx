@@ -37,7 +37,7 @@ export function Palette({ onClose }: { onClose: () => void }) {
         <div class="shrink-0 flex items-center gap-3 px-4 h-14 border-b border-line">
           <span class="text-c2"><Icon name="search" size={19} /></span>
           <input ref={input} value={q} onInput={(e) => { setQ((e.target as HTMLInputElement).value); setAt(0); }} role="combobox" aria-expanded="true" aria-controls="pal-list" aria-activedescendant={rows.length ? `pal-${at}` : undefined} aria-label="Search" autocomplete="off" spellcheck={false} enterKeyHint="go"
-            placeholder="Order, client, filament, page" class="flex-1 min-w-0 bg-transparent !outline-none text-[16px] placeholder:text-c2" />
+            placeholder="Order, client, filament, page" class="flex-1 min-w-0 bg-transparent !outline-none text-head placeholder:text-c2" />
           <button onClick={onClose} aria-label="Close search" class="w-10 h-10 -mr-2 rounded-lg text-c2 hover:bg-c1 grid place-items-center cursor-pointer"><Icon name="close" size={17} /></button>
         </div>
         <div ref={list} id="pal-list" role="listbox" aria-label="Results" class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-2 pb-3">
@@ -45,9 +45,9 @@ export function Palette({ onClose }: { onClose: () => void }) {
             <div key={g} role="group" aria-label={g}>
               <div class="t-meta px-3 pt-2.5 pb-1">{g}</div>
               {l.map((r) => { const n = ++i, on = n === at; return (
-                <div key={r.k} id={`pal-${n}`} role="option" aria-selected={on} onPointerMove={() => on || setAt(n)} onClick={() => pick(r)} class={`flex items-center gap-3 min-h-11 md:min-h-10 px-3 py-1.5 rounded-[10px] cursor-pointer ${on ? "bg-acc-bg" : ""}`}>
+                <div key={r.k} id={`pal-${n}`} role="option" aria-selected={on} onPointerMove={() => on || setAt(n)} onClick={() => pick(r)} class={`flex items-center gap-3 min-h-11 md:min-h-10 px-3 py-1.5 rounded-lg cursor-pointer ${on ? "bg-acc-bg" : ""}`}>
                   <span class={on ? "text-acc" : "text-c2"}><Icon name={r.icon} size={18} /></span>
-                  <span class="flex-1 min-w-0 text-[14px] font-medium">{r.t}</span>
+                  <span class="flex-1 min-w-0 text-body font-medium">{r.t}</span>
                   {r.d && <span class="t-meta shrink-0 capitalize">{r.d}</span>}
                 </div>); })}
             </div>

@@ -3,7 +3,7 @@ import type { ComponentChildren } from "preact";
 
 /** Small charts. One emerald series, a grey second one; text stays in ink; every mark answers to hover, touch and focus. */
 const Key = ({ items }: { items: [string, string][] }) => <div class="flex gap-4 t-meta">{items.map(([c, l]) => <span key={l} class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-[3px]" style={{ background: c }} />{l}</span>)}</div>;
-const Bubble = ({ at, children }: { at: number; children: ComponentChildren }) => <div class="absolute z-10 -top-1 pointer-events-none rounded-lg bg-c4 text-c0 text-[12px] px-2.5 py-1.5 whitespace-nowrap num shadow-lift" style={{ left: `${at}%`, transform: `translate(-${at}%, -100%)` }}>{children}</div>;
+const Bubble = ({ at, children }: { at: number; children: ComponentChildren }) => <div class="absolute z-10 -top-1 pointer-events-none rounded-lg bg-c4 text-c0 text-meta px-2.5 py-1.5 whitespace-nowrap num shadow-lift" style={{ left: `${at}%`, transform: `translate(-${at}%, -100%)` }}>{children}</div>;
 const GREY = "color-mix(in oklab, var(--c-2) 55%, var(--c-0))";
 
 /** Named amounts, one line each: name, bar, figure. */
@@ -12,7 +12,7 @@ export function Bars({ data, labels }: { data: number[]; labels: string[]; heigh
   return (
     <ul class="grid gap-2.5">
       {data.map((d, i) => (
-        <li key={i} class="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)_auto] items-center gap-3 text-[14px]">
+        <li key={i} class="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)_auto] items-center gap-3 text-body">
           <span class="truncate">{labels[i]}</span>
           <span class="h-3 rounded-r-[4px] bg-acc min-w-0.5" style={{ width: `${(Math.abs(d) / max) * 100}%` }} />
           <span class="num text-right min-w-8">{d.toLocaleString("en-IN")}</span>
@@ -52,7 +52,7 @@ export function InOut({ days, fmt }: { days: { label: string; in: number; out: n
   const zero = Math.min(90, Math.max(10, (hi / all) * 100)), h = (v: number, peak: number, room: number) => (v ? `max(3px, ${(v / peak) * room}%)` : "0px");
   return (
     <div class="min-w-0">
-      <div class="relative flex h-40" onPointerLeave={() => setAt(null)}>
+      <div class="relative flex h-28" onPointerLeave={() => setAt(null)}>
         <span aria-hidden="true" class="absolute inset-x-0 h-px bg-line" style={{ top: `${zero}%` }} />
         {days.map((d, i) => (
           <button key={i} type="button" aria-label={`${d.label}: in ${fmt(d.in)}, out ${fmt(d.out)}`} onPointerEnter={() => setAt(i)} onFocus={() => setAt(i)} onBlur={() => setAt(null)} class={`relative flex-1 min-w-0 rounded-md cursor-default active:!scale-100 ${at === i ? "bg-c1" : ""}`}>
@@ -67,16 +67,3 @@ export function InOut({ days, fmt }: { days: { label: string; in: number; out: n
   );
 }
 
-/** Progress ring with whatever belongs in its middle. */
-export function Ring({ value, size = 56, children }: { value: number; size?: number; children?: ComponentChildren }) {
-  const c = 2 * Math.PI * 44, v = Math.max(0, Math.min(value, 100));
-  return (
-    <div class="relative shrink-0" style={{ width: `${size}px`, height: `${size}px` }} role="progressbar" aria-valuenow={Math.round(v)} aria-valuemin={0} aria-valuemax={100}>
-      <svg viewBox="0 0 100 100" width={size} height={size} class="-rotate-90" aria-hidden="true">
-        <circle cx="50" cy="50" r="44" fill="none" stroke="var(--line)" stroke-width="9" />
-        {v > 0 && <circle cx="50" cy="50" r="44" fill="none" stroke="var(--acc)" stroke-width="9" stroke-linecap="round" stroke-dasharray={`${(v / 100) * c} ${c}`} />}
-      </svg>
-      <div class="absolute inset-0 grid place-items-center">{children}</div>
-    </div>
-  );
-}

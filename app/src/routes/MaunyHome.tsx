@@ -41,16 +41,16 @@ function CatEditor({ c, onDone }: { c: Cat; onDone: () => void }) {
   return (
     <div class="rounded-xl border border-line bg-c1/60 p-3 flex flex-col gap-2.5">
       <div class="flex items-center gap-2">
-        <span class="w-9 h-9 rounded-[10px] grid place-items-center text-white shrink-0" style={{ background: v.hue }}><Icon name={v.icon} size={16} /></span>
-        <input autoFocus class="flex-1 min-w-0 h-9 px-3 rounded-lg border border-line bg-c0 text-[14px] outline-none" placeholder="Category name" value={v.label} onInput={(e) => setV({ ...v, label: (e.target as HTMLInputElement).value })} />
+        <span class="w-9 h-9 rounded-lg grid place-items-center text-white shrink-0" style={{ background: v.hue }}><Icon name={v.icon} size={16} /></span>
+        <input autoFocus class="flex-1 min-w-0 h-9 px-3 rounded-lg border border-line bg-c0 text-body outline-none" placeholder="Category name" value={v.label} onInput={(e) => setV({ ...v, label: (e.target as HTMLInputElement).value })} />
       </div>
       <div class="flex flex-wrap gap-1.5">{CHALK.map((h) => <button key={h} aria-label={`Colour ${h}`} onClick={() => setV({ ...v, hue: h })} class={`w-6 h-6 !min-h-0 rounded-full cursor-pointer ${v.hue === h ? "ring-2 ring-offset-2 ring-c3" : ""}`} style={{ background: h }} />)}</div>
       <div class="flex flex-wrap gap-1">{ICONS.map((i) => <button key={i} aria-label={`Icon ${i}`} onClick={() => setV({ ...v, icon: i })} class={`w-8 h-8 !min-h-0 rounded-lg grid place-items-center cursor-pointer ${v.icon === i ? "bg-acc text-on-acc" : "bg-c0 text-c3 hover:bg-c1"}`}><Icon name={i} size={14} /></button>)}</div>
-      <label class="text-[12px] font-semibold text-c3">Books as<select class="ml-2 h-8 px-2 rounded-md border border-line bg-c0 text-[14px]" value={v.kind} onChange={(e) => setV({ ...v, kind: (e.target as HTMLSelectElement).value as MoneyKind })}>{kinds.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+      <label class="text-meta font-semibold text-c3">Books as<select class="ml-2 h-8 px-2 rounded-md border border-line bg-c0 text-body" value={v.kind} onChange={(e) => setV({ ...v, kind: (e.target as HTMLSelectElement).value as MoneyKind })}>{kinds.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
       <div class="flex items-center gap-2">
-        <button onClick={save} class="h-8 px-3 rounded-lg bg-acc text-on-acc text-[12px] font-bold cursor-pointer !min-h-0">Save</button>
-        <button onClick={onDone} class="h-8 px-3 rounded-lg text-[12px] font-semibold cursor-pointer hover:bg-c1 !min-h-0">Cancel</button>
-        {!isNew && <button onClick={() => { catsSig.value = catsSig.value.filter((x) => x.k !== c.k); onDone(); }} class="ml-auto h-8 px-3 rounded-lg text-[12px] font-semibold cursor-pointer hover:bg-c1 !min-h-0" style={{ color: "#B97468" }}>Delete</button>}
+        <button onClick={save} class="h-8 px-3 rounded-lg bg-acc text-on-acc text-meta font-bold cursor-pointer !min-h-0">Save</button>
+        <button onClick={onDone} class="h-8 px-3 rounded-lg text-meta font-semibold cursor-pointer hover:bg-c1 !min-h-0">Cancel</button>
+        {!isNew && <button onClick={() => { catsSig.value = catsSig.value.filter((x) => x.k !== c.k); onDone(); }} class="ml-auto h-8 px-3 rounded-lg text-meta font-semibold cursor-pointer hover:bg-c1 !min-h-0" style={{ color: "#B97468" }}>Delete</button>}
       </div>
     </div>
   );
@@ -65,10 +65,10 @@ type CardLine = [string, string];
 function BigCard({ href, icon, label, value, tone, lines, more }: { href: string; icon: string; label: string; value: string; tone?: string; lines: CardLine[]; more?: string }) {
   return (
     <a href={href} class="group rounded-[var(--radius-card)] bg-c0 border border-line p-4 flex flex-col gap-2 min-w-0 hover:border-c2 transition-colors">
-      <span class="flex items-center gap-2 text-[12px] font-semibold text-c3 min-w-0"><Icon name={icon} size={15} /><span class="truncate">{label}</span></span>
-      <span class="num text-[28px] max-md:text-[20px] leading-none font-bold whitespace-nowrap" style={tone ? { color: tone } : undefined}>{value}</span>
+      <span class="flex items-center gap-2 text-meta font-semibold text-c3 min-w-0"><Icon name={icon} size={15} /><span class="truncate">{label}</span></span>
+      <span class="num text-big max-md:text-fig leading-none font-bold whitespace-nowrap" style={tone ? { color: tone } : undefined}>{value}</span>
       <span class="flex flex-col gap-0.5 mt-auto">
-        {lines.map(([k, v]) => <span key={k} class="flex items-center justify-between gap-2 text-[12px] text-c3 min-w-0"><span class="truncate">{k}</span>{v && <b class="num font-semibold text-c4 whitespace-nowrap">{v}</b>}</span>)}
+        {lines.map(([k, v]) => <span key={k} class="flex items-center justify-between gap-2 text-meta text-c3 min-w-0"><span class="truncate">{k}</span>{v && <b class="num font-semibold text-c4 whitespace-nowrap">{v}</b>}</span>)}
         {more && <span class="t-meta">{more}</span>}
       </span>
     </a>
@@ -78,8 +78,8 @@ function BigCard({ href, icon, label, value, tone, lines, more }: { href: string
 function MiniCard({ href, icon, label, value, sub, tone }: { href: string; icon: string; label: string; value: string; sub: string; tone?: string }) {
   return (
     <a href={href} class="rounded-[var(--radius-card)] bg-c0 border border-line p-3.5 flex flex-col gap-1 min-w-0 hover:border-c2 transition-colors">
-      <span class="flex items-center gap-2 text-[12px] font-semibold text-c3 min-w-0"><Icon name={icon} size={14} /><span class="truncate">{label}</span></span>
-      <span class="num text-[16px] font-bold" style={tone ? { color: tone } : undefined}>{value}</span>
+      <span class="flex items-center gap-2 text-meta font-semibold text-c3 min-w-0"><Icon name={icon} size={14} /><span class="truncate">{label}</span></span>
+      <span class="num text-head font-bold" style={tone ? { color: tone } : undefined}>{value}</span>
       <span class="t-meta line-clamp-2">{sub}</span>
     </a>
   );
@@ -146,7 +146,7 @@ export function MaunyHome() {
   const inflow = real.filter((m) => m.amount > 0).reduce((s, m) => s + m.amount, 0), outflow = -real.filter((m) => m.amount < 0).reduce((s, m) => s + m.amount, 0);
   const byCat = Object.entries(real.filter((m) => m.amount < 0).reduce<Record<string, number>>((o, m) => { const c = catOf(m).k; o[c] = (o[c] ?? 0) - m.amount; return o; }, {})).sort((a, b) => b[1] - a[1]);
   const days = [...new Set(rows.map((m) => m.date))].sort().reverse();
-  const seg = (k: typeof type, l: string, hue: string) => <button key={k} onClick={() => { setType(k); setCat(catsSig.value.find((c) => c.dir === (k === "in" ? "in" : "out"))?.k ?? ""); setEditCats(false); setEditing(null); }} aria-pressed={type === k} class={`flex-1 h-9 rounded-lg text-[14px] font-bold cursor-pointer !min-h-0 ${type === k ? "bg-c0 shadow-sm" : "text-c3"}`} style={type === k ? { color: hue } : undefined}>{l}</button>;
+  const seg = (k: typeof type, l: string, hue: string) => <button key={k} onClick={() => { setType(k); setCat(catsSig.value.find((c) => c.dir === (k === "in" ? "in" : "out"))?.k ?? ""); setEditCats(false); setEditing(null); }} aria-pressed={type === k} class={`flex-1 h-9 rounded-lg text-body font-bold cursor-pointer !min-h-0 ${type === k ? "bg-c0 shadow-sm" : "text-c3"}`} style={type === k ? { color: hue } : undefined}>{l}</button>;
 
   /* ---- Overview cards: what needs the owner's eye first. Everything derived, nothing stored. ---- */
   const t0 = today(), nowMonth = ym(t0);
@@ -176,7 +176,7 @@ export function MaunyHome() {
   const openForm = (k: "out" | "in" | "transfer") => { setType(k); setCat(catsSig.value.find((c) => c.dir === (k === "in" ? "in" : "out"))?.k ?? ""); setEditCats(false); setEditing(null); setFormOpen(true);
     setTimeout(() => { const el = document.getElementById("mauny-amount"); el?.focus(); el?.scrollIntoView({ block: "center", behavior: "smooth" }); }, 60); };
   const hue = type === "in" ? GREEN : type === "out" ? RED : "#6B8DB5";
-  const inp = "h-10 px-3 rounded-lg border border-line bg-c1 text-[14px] w-full min-w-0 outline-none focus:border-c3";
+  const inp = "h-10 px-3 rounded-lg border border-line bg-c1 text-body w-full min-w-0 outline-none focus:border-c3";
   return (
     <Page title="Mauny" tabs={isExternal() ? undefined : MAUNY_TABS.filter((t) => can(moduleOf(t.href)))} detail={inspectSig.value ? <Peeked /> : null}>
       <div class="@container flex flex-col gap-4">
@@ -194,40 +194,40 @@ export function MaunyHome() {
           {can("books") && <MiniCard href="/mauny/books" icon="grid" label={`Year-end & ITR · FY ${fy}`} value={`${fyEnd} days left`} sub="Books · Tally XML · Year-end pack" />}
         </div>
         {full && <div class="flex flex-wrap items-center gap-2">
-          <button onClick={() => openForm("out")} class="h-10 px-4 rounded-[10px] text-[14px] font-bold text-on-acc bg-acc cursor-pointer">+ Expense</button>
-          <button onClick={() => openForm("in")} class="h-10 px-4 rounded-[10px] text-[14px] font-bold bg-c0 border border-line cursor-pointer">+ Income</button>
-          <button onClick={() => openForm("transfer")} class="h-10 px-4 rounded-[10px] text-[14px] font-bold border border-line bg-c0 cursor-pointer">Transfer</button>
-          <a href="/mauny/accounts" class="h-10 px-4 rounded-[10px] text-[14px] font-bold border border-line bg-c0 inline-flex items-center">Upload statement</a>
+          <button onClick={() => openForm("out")} class="h-10 px-4 rounded-lg text-body font-bold text-on-acc bg-acc cursor-pointer">+ Expense</button>
+          <button onClick={() => openForm("in")} class="h-10 px-4 rounded-lg text-body font-bold bg-c0 border border-line cursor-pointer">+ Income</button>
+          <button onClick={() => openForm("transfer")} class="h-10 px-4 rounded-lg text-body font-bold border border-line bg-c0 cursor-pointer">Transfer</button>
+          <a href="/mauny/accounts" class="h-10 px-4 rounded-lg text-body font-bold border border-line bg-c0 inline-flex items-center">Upload statement</a>
         </div>}
       </section>
       <div class="grid gap-4 @4xl:grid-cols-[minmax(340px,420px)_minmax(0,1fr)] items-start">
         {full && (!isPhone.value || formOpen) && <div class="rounded-[var(--radius-card)] bg-c0 border border-line p-4 flex flex-col gap-3 @4xl:sticky @4xl:top-0">
-          <div class="flex items-center justify-between"><span class="text-[16px] font-bold">New entry</span>{isPhone.value && <button onClick={() => setFormOpen(false)} class="text-[12px] font-semibold underline cursor-pointer !min-h-0">Hide</button>}</div>
+          <div class="flex items-center justify-between"><span class="text-head font-bold">New entry</span>{isPhone.value && <button onClick={() => setFormOpen(false)} class="text-meta font-semibold underline cursor-pointer !min-h-0">Hide</button>}</div>
           <div class="flex gap-1 p-1 rounded-xl bg-c1">{seg("out", "Expense", RED)}{seg("in", "Income", GREEN)}{seg("transfer", "Transfer", "#6B8DB5")}</div>
           <label class="flex items-center gap-2 h-16 px-4 rounded-xl border-2" style={{ borderColor: hue }}>
-            <span class="text-[28px] font-bold" style={{ color: hue }}>₹</span>
+            <span class="text-big font-bold" style={{ color: hue }}>₹</span>
             <input id="mauny-amount" type="number" inputMode="decimal" min={0} placeholder="0" value={amt} onInput={(e) => setAmt((e.target as HTMLInputElement).value)} onKeyDown={(e) => e.key === "Enter" && save()}
-              class="flex-1 min-w-0 bg-transparent outline-none num text-[28px] font-bold" style={{ color: hue }} aria-label="Amount" />
+              class="flex-1 min-w-0 bg-transparent outline-none num text-big font-bold" style={{ color: hue }} aria-label="Amount" />
           </label>
           {type !== "transfer" ? (
             <div>
-              <div class="text-[12px] font-semibold text-c3 mb-1.5 flex items-center justify-between">Category<button onClick={() => { setEditCats(!editCats); setEditing(null); }} class="text-[12px] font-semibold underline cursor-pointer !min-h-0">{editCats ? "Done" : "Edit categories"}</button></div>
+              <div class="text-meta font-semibold text-c3 mb-1.5 flex items-center justify-between">Category<button onClick={() => { setEditCats(!editCats); setEditing(null); }} class="text-meta font-semibold underline cursor-pointer !min-h-0">{editCats ? "Done" : "Edit categories"}</button></div>
               {editing && <div class="mb-2"><CatEditor key={editing.k} c={editing} onDone={() => setEditing(null)} /></div>}
               <div class="grid grid-cols-4 gap-1.5">
                 {cats.map((c) => (
                   <button key={c.k} onClick={() => (editCats ? setEditing(c) : setCat(c.k))} aria-pressed={cat === c.k} title={editCats ? `Edit ${c.label}` : c.label}
                     class={`flex flex-col items-center gap-1 py-2 px-1 rounded-xl cursor-pointer !min-h-0 border ${cat === c.k ? "border-current" : "border-transparent hover:bg-c1"}`} style={cat === c.k ? { color: c.hue, background: `color-mix(in srgb, ${c.hue} 10%, transparent)` } : undefined}>
-                    <span class="relative w-9 h-9 rounded-[10px] grid place-items-center text-white" style={{ background: c.hue }}><Icon name={c.icon} size={16} />{editCats && <span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-c0 text-c4 grid place-items-center shadow"><Icon name="edit" size={9} /></span>}</span>
-                    <span class={`text-[12px] leading-tight text-center ${cat === c.k ? "font-bold" : "text-c4"}`}>{c.label}</span>
+                    <span class="relative w-9 h-9 rounded-lg grid place-items-center text-white" style={{ background: c.hue }}><Icon name={c.icon} size={16} />{editCats && <span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-c0 text-c4 grid place-items-center shadow"><Icon name="edit" size={9} /></span>}</span>
+                    <span class={`text-meta leading-tight text-center ${cat === c.k ? "font-bold" : "text-c4"}`}>{c.label}</span>
                   </button>
                 ))}
                 {editCats && <button onClick={() => setEditing({ k: `new-${Date.now()}`, label: "", icon: "more", hue: CHALK[cats.length % CHALK.length], dir: type === "in" ? "in" : "out", kind: type === "in" ? "other_income" : "expense" })}
-                  class="flex flex-col items-center gap-1 py-2 px-1 rounded-xl cursor-pointer !min-h-0 border border-dashed border-line hover:bg-c1"><span class="w-9 h-9 rounded-[10px] grid place-items-center bg-c1 text-c3"><Icon name="plus" size={16} /></span><span class="text-[12px]">Add</span></button>}
+                  class="flex flex-col items-center gap-1 py-2 px-1 rounded-xl cursor-pointer !min-h-0 border border-dashed border-line hover:bg-c1"><span class="w-9 h-9 rounded-lg grid place-items-center bg-c1 text-c3"><Icon name="plus" size={16} /></span><span class="text-meta">Add</span></button>}
               </div>
             </div>
           ) : null}
           {linkable && (
-            <label class="text-[12px] font-semibold text-c3">Against invoice / order
+            <label class="text-meta font-semibold text-c3">Against invoice / order
               <select class={inp} value={against} onChange={(e) => pick((e.target as HTMLSelectElement).value)}>
                 <option value="">Not linked</option>
                 {dues.map((x) => <option key={x.ref} value={x.ref}>{x.kind} {x.ref} · {x.who} · {inr(x.due)} due</option>)}
@@ -235,7 +235,7 @@ export function MaunyHome() {
             </label>
           )}
           {type === "out" && (
-            <label class="text-[12px] font-semibold text-c3">For
+            <label class="text-meta font-semibold text-c3">For
               <select id="mauny-for" class={inp} value={forWhat} onChange={(e) => setFor((e.target as HTMLSelectElement).value)}>
                 <option value="" disabled>Select…</option>
                 <option value="inhouse">In-house</option>
@@ -245,67 +245,67 @@ export function MaunyHome() {
             </label>
           )}
           <div class="grid grid-cols-2 gap-2">
-            <label class="text-[12px] font-semibold text-c3">{type === "transfer" ? "From" : "Wallet"}<select class={inp} value={acc} onChange={(e) => setAcc((e.target as HTMLSelectElement).value)}>{accs.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
+            <label class="text-meta font-semibold text-c3">{type === "transfer" ? "From" : "Wallet"}<select class={inp} value={acc} onChange={(e) => setAcc((e.target as HTMLSelectElement).value)}>{accs.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
             {type === "transfer"
-              ? <label class="text-[12px] font-semibold text-c3">To<select class={inp} value={to} onChange={(e) => setTo((e.target as HTMLSelectElement).value)}>{accs.filter((a) => a.id !== acc).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
-              : <label class="text-[12px] font-semibold text-c3">Date<input type="date" class={inp} value={date} onInput={(e) => setDate((e.target as HTMLInputElement).value)} /></label>}
+              ? <label class="text-meta font-semibold text-c3">To<select class={inp} value={to} onChange={(e) => setTo((e.target as HTMLSelectElement).value)}>{accs.filter((a) => a.id !== acc).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
+              : <label class="text-meta font-semibold text-c3">Date<input type="date" class={inp} value={date} onInput={(e) => setDate((e.target as HTMLInputElement).value)} /></label>}
           </div>
-          {type === "transfer" && <label class="text-[12px] font-semibold text-c3">Date<input type="date" class={inp} value={date} onInput={(e) => setDate((e.target as HTMLInputElement).value)} /></label>}
+          {type === "transfer" && <label class="text-meta font-semibold text-c3">Date<input type="date" class={inp} value={date} onInput={(e) => setDate((e.target as HTMLInputElement).value)} /></label>}
           <input class={inp} placeholder="Note" value={note} onInput={(e) => setNote((e.target as HTMLInputElement).value)} onKeyDown={(e) => e.key === "Enter" && save()} />
           {type !== "transfer" && (photo ? (
             <div class="flex items-center gap-3 p-2 rounded-xl border border-line bg-c1">
               <img src={photo.data} alt="Attached photo" class="w-14 h-14 rounded-lg object-cover" />
-              <span class="flex-1 min-w-0 text-[14px] font-semibold truncate">{photo.name}</span>
+              <span class="flex-1 min-w-0 text-body font-semibold truncate">{photo.name}</span>
               <button aria-label="Remove photo" onClick={() => setPhoto(null)} class="w-8 h-8 !min-h-0 rounded-lg hover:bg-c0 grid place-items-center cursor-pointer"><Icon name="close" size={14} /></button>
             </div>
           ) : (
             <label onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={(e) => { e.preventDefault(); setDrag(false); takeFile(e.dataTransfer?.files?.[0]); }}
-              class={`flex items-center gap-3 h-12 px-3 rounded-xl border-2 border-dashed cursor-pointer text-[14px] font-semibold text-c3 ${drag ? "border-c3 bg-c1" : "border-line hover:bg-c1"}`}>
+              class={`flex items-center gap-3 h-12 px-3 rounded-xl border-2 border-dashed cursor-pointer text-body font-semibold text-c3 ${drag ? "border-c3 bg-c1" : "border-line hover:bg-c1"}`}>
               <Icon name="image" size={18} /><span class="flex-1">Attach photo</span>
               <input id="mauny-photo" type="file" accept="image/*" capture="environment" class="sr-only" onChange={(e) => takeFile((e.target as HTMLInputElement).files?.[0])} />
             </label>
           ))}
-          <button onClick={save} class="h-11 rounded-xl text-white text-[14px] font-bold cursor-pointer" style={{ background: hue }}>Save {type === "out" ? "expense" : type === "in" ? "income" : "transfer"}</button>
-          {msg && <p role="status" class="text-[14px] font-semibold text-center">{msg}</p>}
+          <button onClick={save} class="h-11 rounded-xl text-white text-body font-bold cursor-pointer" style={{ background: hue }}>Save {type === "out" ? "expense" : type === "in" ? "income" : "transfer"}</button>
+          {msg && <p role="status" class="text-body font-semibold text-center">{msg}</p>}
         </div>}
 
         <div class="flex flex-col gap-3 min-w-0">
           <div class="rounded-[var(--radius-card)] bg-c0 border border-line overflow-hidden">
             <div class="flex items-center justify-between px-2 md:px-4 min-h-12 py-1 border-b border-line">
               <button aria-label="Previous month" onClick={() => shift(-1)} class="w-8 h-8 !min-h-0 rounded-lg hover:bg-c1 grid place-items-center cursor-pointer rotate-180"><Icon name="right" size={15} /></button>
-              <span class="flex flex-wrap justify-center items-center gap-x-2 gap-y-1 min-w-0"><span class="text-[16px] font-bold whitespace-nowrap">{monthName(month)}</span>
-                <select aria-label="Wallet" class="h-8 px-2 rounded-lg border border-line bg-c1 text-[14px] font-semibold max-w-full" value={wallet} onChange={(e) => { const v = (e.target as HTMLSelectElement).value; setWallet(v); if (v !== "all") setAcc(v); }}>
+              <span class="flex flex-wrap justify-center items-center gap-x-2 gap-y-1 min-w-0"><span class="text-head font-bold whitespace-nowrap">{monthName(month)}</span>
+                <select aria-label="Wallet" class="h-8 px-2 rounded-lg border border-line bg-c1 text-body font-semibold max-w-full" value={wallet} onChange={(e) => { const v = (e.target as HTMLSelectElement).value; setWallet(v); if (v !== "all") setAcc(v); }}>
                   <option value="all">All wallets</option>{accs.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                 </select>
-                {canSwitchMode() && <a href="/settings" class="text-[12px] font-bold rounded-full px-2 h-6 leading-6 bg-c1 text-c3 whitespace-nowrap">{MODE_LABEL[booksModeSig.value]}</a>}</span>
+                {canSwitchMode() && <a href="/settings" class="text-meta font-bold rounded-full px-2 h-6 leading-6 bg-c1 text-c3 whitespace-nowrap">{MODE_LABEL[booksModeSig.value]}</a>}</span>
               <button aria-label="Next month" onClick={() => shift(1)} class="w-8 h-8 !min-h-0 rounded-lg hover:bg-c1 grid place-items-center cursor-pointer"><Icon name="right" size={15} /></button>
             </div>
             <div class="grid grid-cols-3 divide-x divide-line">
               {([["Inflow", inflow, GREEN], ["Outflow", outflow, RED], ["Net", inflow - outflow, inflow - outflow >= 0 ? GREEN : RED]] as const).map(([l, v, c]) => (
-                <div key={l} class="px-4 py-3"><div class="text-[12px] font-semibold text-c3">{l}</div><div class="num text-[20px] font-bold" style={{ color: c }}>{l === "Outflow" || v < 0 ? "−" : l === "Net" ? "+" : ""}{inr(Math.abs(v))}</div></div>))}
+                <div key={l} class="px-4 py-3"><div class="text-meta font-semibold text-c3">{l}</div><div class="num text-fig font-bold" style={{ color: c }}>{l === "Outflow" || v < 0 ? "−" : l === "Net" ? "+" : ""}{inr(Math.abs(v))}</div></div>))}
             </div>
             {byCat.length > 0 && <div class="px-4 py-3 border-t border-line">
               <div class="flex h-3 rounded-full overflow-hidden mb-2.5">{byCat.map(([k, v]) => <span key={k} title={`${k} ${inr(v)}`} style={{ width: `${(v / outflow) * 100}%`, background: catOf({ cat: k, kind: "expense" }).hue }} />)}</div>
-              <div class="flex flex-wrap gap-x-4 gap-y-1">{byCat.slice(0, 8).map(([k, v]) => <span key={k} class="inline-flex items-center gap-1.5 text-[12px]"><span class="w-2.5 h-2.5 rounded-full" style={{ background: catOf({ cat: k, kind: "expense" }).hue }} />{k} <b class="num">{inr(v)}</b><span class="text-c3">{Math.round((v / outflow) * 100)}%</span></span>)}</div>
+              <div class="flex flex-wrap gap-x-4 gap-y-1">{byCat.slice(0, 8).map(([k, v]) => <span key={k} class="inline-flex items-center gap-1.5 text-meta"><span class="w-2.5 h-2.5 rounded-full" style={{ background: catOf({ cat: k, kind: "expense" }).hue }} />{k} <b class="num">{inr(v)}</b><span class="text-c3">{Math.round((v / outflow) * 100)}%</span></span>)}</div>
             </div>}
           </div>
 
-          {!days.length && <div class="rounded-[var(--radius-card)] bg-c0 border border-line p-8 text-center"><div class="text-[16px] font-semibold">No transactions in {monthName(month)}</div></div>}
+          {!days.length && <div class="rounded-[var(--radius-card)] bg-c0 border border-line p-8 text-center"><div class="text-head font-semibold">No transactions in {monthName(month)}</div></div>}
           {days.map((d) => {
             const list = rows.filter((m) => m.date === d), net = list.filter((m) => !m.kind.startsWith("transfer")).reduce((s, m) => s + m.amount, 0), dt = new Date(d + "T00:00:00");
             return (
               <div key={d} class="rounded-[var(--radius-card)] bg-c0 border border-line overflow-hidden">
                 <div class="flex items-center gap-3 px-4 h-14 border-b border-line">
-                  <span class="num text-[28px] font-bold w-10">{dt.getDate()}</span>
-                  <span class="flex-1 leading-tight"><span class="block text-[14px] font-semibold">{d === today() ? "Today" : dt.toLocaleDateString("en-IN", { weekday: "long" })}</span><span class="block text-[12px] text-c3">{dt.toLocaleDateString("en-IN", { month: "long", year: "numeric" })}</span></span>
-                  <span class="num text-[16px] font-bold" style={{ color: net >= 0 ? GREEN : RED }}>{net >= 0 ? "+" : "−"}{inr(Math.abs(net))}</span>
+                  <span class="num text-big font-bold w-10">{dt.getDate()}</span>
+                  <span class="flex-1 leading-tight"><span class="block text-body font-semibold">{d === today() ? "Today" : dt.toLocaleDateString("en-IN", { weekday: "long" })}</span><span class="block text-meta text-c3">{dt.toLocaleDateString("en-IN", { month: "long", year: "numeric" })}</span></span>
+                  <span class="num text-head font-bold" style={{ color: net >= 0 ? GREEN : RED }}>{net >= 0 ? "+" : "−"}{inr(Math.abs(net))}</span>
                 </div>
                 {list.map((m) => { const c = catOf(m); return (
                   <button key={m.id} onClick={() => peek(m)} class="w-full text-left flex items-center gap-3 px-4 min-h-[52px] py-2 border-t border-line first:border-0 hover:bg-c1/60 cursor-pointer !min-h-0">
-                    <span class="w-9 h-9 rounded-[10px] grid place-items-center text-white shrink-0" style={{ background: c.hue }}><Icon name={c.icon} size={16} /></span>
-                    <span class="min-w-0 flex-1"><span class="block text-[14px] font-semibold truncate">{c.label}</span><span class="block text-[12px] text-c3 truncate">{m.note}{m.ref ? ` · ${m.ref}` : ""}{m.tag ? ` · ${m.tag === "inhouse" ? "In-house" : "Other"}` : ""} · {accs.find((a) => a.id === m.account)?.name}</span></span>
+                    <span class="w-9 h-9 rounded-lg grid place-items-center text-white shrink-0" style={{ background: c.hue }}><Icon name={c.icon} size={16} /></span>
+                    <span class="min-w-0 flex-1"><span class="block text-body font-semibold truncate">{c.label}</span><span class="block text-meta text-c3 truncate">{m.note}{m.ref ? ` · ${m.ref}` : ""}{m.tag ? ` · ${m.tag === "inhouse" ? "In-house" : "Other"}` : ""} · {accs.find((a) => a.id === m.account)?.name}</span></span>
                     {m.photo && <MediaImg v={m.photo} alt="Photo" class="w-9 h-9 rounded-lg object-cover shrink-0" />}
-                    <span class="num text-[14px] font-bold" style={{ color: m.kind.startsWith("transfer") ? "var(--c-3)" : m.amount > 0 ? GREEN : RED }}>{m.amount > 0 ? "+" : "−"}{inr(Math.abs(m.amount))}</span>
+                    <span class="num text-body font-bold" style={{ color: m.kind.startsWith("transfer") ? "var(--c-3)" : m.amount > 0 ? GREEN : RED }}>{m.amount > 0 ? "+" : "−"}{inr(Math.abs(m.amount))}</span>
                   </button>); })}
               </div>
             );

@@ -41,18 +41,18 @@ export interface WorkbenchProps {
 /* ---------------------------------------------------------------- small pieces */
 const Fold = ({ title, meta, open, children }: { title: string; meta?: ComponentChildren; open?: boolean; children: ComponentChildren }) => (
   <details open={open} class="rounded-[var(--radius-card)] bg-c0 min-w-0">
-    <summary class="flex items-center gap-2 min-h-11 px-4 py-2 select-none"><span class="chev text-c2 inline-flex"><Icon name="right" size={12} /></span><span class="text-[14px] font-semibold">{title}</span>{meta && <span class="ml-auto t-meta text-right break-words">{meta}</span>}</summary>
+    <summary class="flex items-center gap-2 min-h-11 px-4 py-2 select-none"><span class="chev text-c2 inline-flex"><Icon name="right" size={12} /></span><span class="text-body font-semibold">{title}</span>{meta && <span class="ml-auto t-meta text-right break-words">{meta}</span>}</summary>
     <div class="px-4 pb-4">{children}</div>
   </details>
 );
 const Section = ({ title, hint, children, action }: { title: string; hint?: ComponentChildren; children: ComponentChildren; action?: ComponentChildren }) => (
   <section class="rounded-[var(--radius-card)] bg-c0 p-4 min-w-0">
-    <div class="flex items-start gap-2 mb-3"><div class="min-w-0 flex-1"><h2 class="text-[16px] font-bold">{title}</h2>{hint && <p class="t-meta mt-0.5">{hint}</p>}</div>{action}</div>
+    <div class="flex items-start gap-2 mb-3"><div class="min-w-0 flex-1"><h2 class="text-head font-bold">{title}</h2>{hint && <p class="t-meta mt-0.5">{hint}</p>}</div>{action}</div>
     {children}
   </section>
 );
 const Dot = ({ c }: { c: string }) => <span class="w-3.5 h-3.5 rounded-full shrink-0 shadow-[inset_0_0_0_1px_rgb(128_128_128/0.55)]" style={{ background: c }} />;
-const Tag = ({ tone, children }: { tone: "grn" | "amb" | "mute"; children: ComponentChildren }) => <span class={`inline-flex items-center rounded-full px-2 h-5 text-[12px] font-semibold whitespace-nowrap ${tone === "grn" ? "bg-grn-bg text-grn" : tone === "amb" ? "bg-amb-bg text-amb" : "bg-c1 text-c3"}`}>{children}</span>;
+const Tag = ({ tone, children }: { tone: "grn" | "amb" | "mute"; children: ComponentChildren }) => <span class={`inline-flex items-center rounded-full px-2 h-5 text-meta font-semibold whitespace-nowrap ${tone === "grn" ? "bg-grn-bg text-grn" : tone === "amb" ? "bg-amb-bg text-amb" : "bg-c1 text-c3"}`}>{children}</span>;
 
 /** A 3MF project on screen: its plates, and what the file says about the machine. */
 type SheetState = { id: number; name: string; data: File3MF; on: Record<number, boolean>; pieces: Record<number, number>; slicer: boolean; useFile: boolean; support: boolean;
@@ -188,11 +188,11 @@ export function Workbench({ mode, onUse, onFiles: told, feed }: WorkbenchProps) 
     <section class={`rounded-[var(--radius-card)] bg-c0 p-4 min-w-0 ${embed ? "sticky top-0 z-10 shadow-[0_1px_0_var(--line)]" : ""}`} aria-label="Price">
       <div class={embed ? "flex items-center gap-x-4 gap-y-3 flex-wrap" : ""}>
         <div class={`rounded-2xl bg-acc text-on-acc px-4 py-3.5 text-center ${embed ? "min-w-[170px] max-sm:w-full" : ""}`}>
-          <p class="text-[12px] font-semibold opacity-70">{embed ? "Price per piece" : "Final price"} <span class="normal-case font-normal">(rounded to ₹10)</span></p>
-          <p class="num text-[28px] leading-none font-semibold tracking-tight mt-1">{inr(embed ? unit : result.finalPriceRounded)}</p>
-          <p class="num text-[12px] mt-1.5 opacity-70">Exact {dec(result.finalPrice)}{result.perUnitPrice !== null && <> · per unit {dec(result.perUnitPrice)}</>}</p>
+          <p class="text-meta font-semibold opacity-70">{embed ? "Price per piece" : "Final price"} <span class="normal-case font-normal">(rounded to ₹10)</span></p>
+          <p class="num text-big leading-none font-semibold tracking-tight mt-1">{inr(embed ? unit : result.finalPriceRounded)}</p>
+          <p class="num text-meta mt-1.5 opacity-70">Exact {dec(result.finalPrice)}{result.perUnitPrice !== null && <> · per unit {dec(result.perUnitPrice)}</>}</p>
         </div>
-        {embed && <div class="min-w-[220px] flex-1 grid gap-1 text-[14px]">
+        {embed && <div class="min-w-[220px] flex-1 grid gap-1 text-body">
           <span><b class="num">{inputs.filamentGrams || 0} g</b> <span class="text-c3">per piece</span> · <b class="num">{hm(inputs.printHours)}</b>{sizeMm > 0 && <> · <b class="num">{sizeMm} mm</b> <span class="text-c3">longest side</span></>}</span>
           <span class="flex gap-2 flex-wrap mt-1">
             <Button icon="check" disabled={!hasModel && !inputs.filamentGrams} onClick={() => onUse?.({ kind: "price", price: unit })}>Use {inr(unit)} as price</Button>
@@ -200,10 +200,10 @@ export function Workbench({ mode, onUse, onFiles: told, feed }: WorkbenchProps) 
           </span>
         </div>}
       </div>
-      {below && <p class="mt-2 text-[12px] text-warn font-medium">Margin {result.marginSafe}% is below the {settings.marginFloorPct}% floor.</p>}
+      {below && <p class="mt-2 text-meta text-warn font-medium">Margin {result.marginSafe}% is below the {settings.marginFloorPct}% floor.</p>}
       {!embed && <Button class="mt-3 w-full" onClick={quote}>Use in quotation</Button>}
       <details class="mt-3" open={!embed}>
-        <summary class="flex items-center gap-2 h-8 select-none"><span class="chev text-c2 inline-flex"><Icon name="right" size={12} /></span><span class="text-[14px] font-semibold">Cost breakdown</span></summary>
+        <summary class="flex items-center gap-2 h-8 select-none"><span class="chev text-c2 inline-flex"><Icon name="right" size={12} /></span><span class="text-body font-semibold">Cost breakdown</span></summary>
         <div class="pt-1">
           <KV label="Total materials" value={dec(result.totalMaterialsCost)} /><KV label="Total labour" value={dec(result.totalLabourCost)} /><KV label="Machine / printer" value={dec(result.machineCost)} /><KV label="Total packaging" value={dec(result.totalPackagingCost)} />
           <KV strong label="Unit landed cost" value={dec(result.unitLandedCost)} />
@@ -227,7 +227,7 @@ export function Workbench({ mode, onUse, onFiles: told, feed }: WorkbenchProps) 
         onDrop={(e) => { e.preventDefault(); setOver(false); open([...(e.dataTransfer?.files ?? [])], true); }}
         class={`flex ${hasModel ? "min-h-[64px] flex-row gap-3" : "min-h-[150px] flex-col"} items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed px-5 py-4 text-center cursor-pointer ${over ? "border-acc bg-acc-bg" : "border-c2/60 hover:bg-c1/50"}`}>
         <Icon name="in" size={hasModel ? 18 : 22} />
-        <span class="min-w-0"><span class="block text-[14px] font-semibold">{busy ? "Reading files…" : hasModel ? "Add more files" : "Click, drag or paste 3D files here"}</span>{!hasModel && <span class="block t-meta">.3mf, .stl, .obj, .step, .stp · several files at once</span>}</span>
+        <span class="min-w-0"><span class="block text-body font-semibold">{busy ? "Reading files…" : hasModel ? "Add more files" : "Click, drag or paste 3D files here"}</span>{!hasModel && <span class="block t-meta">.3mf, .stl, .obj, .step, .stp · several files at once</span>}</span>
         <input type="file" accept={MODEL_TYPES} multiple class="sr-only" onChange={(e) => { open([...((e.target as HTMLInputElement).files ?? [])], true); (e.target as HTMLInputElement).value = ""; }} />
       </label>
 
@@ -237,7 +237,7 @@ export function Workbench({ mode, onUse, onFiles: told, feed }: WorkbenchProps) 
         onUnit={(u) => upd(p.id, { unit: u, scalePercent: 100, ...analyse({ ...p, unit: u, scalePercent: 100 }) })} onAxis={(a) => upd(p.id, { upAxis: a, ...analyse({ ...p, upAxis: a }) })}
         onReset={() => p.baseMeshAnalysis && upd(p.id, { scalePercent: 100, meshAnalysis: scaleMeshAnalysis(p.baseMeshAnalysis, 1) })} />)}</div>}
 
-      {hasModel && <div class="mt-3 rounded-xl bg-c1/60 px-3 py-2.5 flex flex-wrap gap-x-5 gap-y-1 text-[14px]">
+      {hasModel && <div class="mt-3 rounded-xl bg-c1/60 px-3 py-2.5 flex flex-wrap gap-x-5 gap-y-1 text-body">
         <span><span class="text-c3">Pieces</span> <b class="num">{agg.totalPartCount}</b></span><span><span class="text-c3">Per piece</span> <b class="num">{inputs.filamentGrams} g</b></span>
         <span><span class="text-c3">Print time</span> <b class="num">{hm(inputs.printHours)}</b></span>{sizeMm > 0 && <span><span class="text-c3">Longest side</span> <b class="num">{sizeMm} mm</b></span>}
         <button type="button" class="ml-auto underline text-c3 cursor-pointer !min-h-0" onClick={clear}>Clear all</button>
@@ -280,13 +280,13 @@ export function Workbench({ mode, onUse, onFiles: told, feed }: WorkbenchProps) 
         <Button variant="outline" icon="plus" onClick={() => { const s = [...settings.bulkTiers].sort((a, b) => a.min - b.min); nexcalSig.value = { ...settings, bulkTiers: [...settings.bulkTiers, { min: (s[s.length - 1]?.min ?? 0) + 1 }] }; }}>Add tier</Button></div>
       <div class="mt-2 flex flex-wrap gap-2">{settings.bulkTiers.map((t, i) => (
         <span key={i} class="flex items-center gap-1 rounded-full border border-line bg-c1/50 pl-3 pr-1 h-8">
-          <input type="number" min={1} class="num w-12 bg-transparent text-right text-[12px] font-semibold outline-none" value={t.min} aria-label="Tier starts at spools" onInput={(e) => (nexcalSig.value = { ...settings, bulkTiers: settings.bulkTiers.map((x, j) => (j === i ? { min: Math.max(1, num(e) || 1) } : x)) })} />
+          <input type="number" min={1} class="num w-12 bg-transparent text-right text-meta font-semibold outline-none" value={t.min} aria-label="Tier starts at spools" onInput={(e) => (nexcalSig.value = { ...settings, bulkTiers: settings.bulkTiers.map((x, j) => (j === i ? { min: Math.max(1, num(e) || 1) } : x)) })} />
           {settings.bulkTiers.length > 1 && <button type="button" aria-label="Remove tier" onClick={() => (nexcalSig.value = { ...settings, bulkTiers: settings.bulkTiers.filter((_, j) => j !== i) })} class="w-6 h-6 grid place-items-center rounded-full text-c3 hover:bg-c1 cursor-pointer"><Icon name="close" size={11} /></button>}
         </span>))}</div>
       <ul class="mt-4 pt-4 border-t border-line flex flex-col gap-1.5">
         <li class="grid grid-cols-[minmax(0,1fr)_40px_52px_52px] gap-2 px-3 t-meta"><span>Qty</span><span class="text-right">Off</span><span class="text-right">Ex GST</span><span class="text-right">Inc GST</span></li>
         {bulk.map((r, i) => (
-          <li key={i} class={`grid grid-cols-[minmax(0,1fr)_40px_52px_52px] gap-2 items-center rounded-xl px-3 min-h-10 text-[14px] num ${r.isActive ? "bg-acc text-on-acc" : "bg-c1/60"}`}>
+          <li key={i} class={`grid grid-cols-[minmax(0,1fr)_40px_52px_52px] gap-2 items-center rounded-xl px-3 min-h-10 text-body num ${r.isActive ? "bg-acc text-on-acc" : "bg-c1/60"}`}>
             <span class="font-semibold">{r.maxParts === null ? `${r.minParts}+` : `${r.minParts}–${r.maxParts}`} pcs</span><span class="text-right">{r.discount ? `−${r.discount}%` : "—"}</span><span class="text-right">{inr(r.priceExGst)}</span><span class="text-right font-semibold">{inr(r.priceIncGst)}</span>
           </li>))}
       </ul>
@@ -296,7 +296,7 @@ export function Workbench({ mode, onUse, onFiles: told, feed }: WorkbenchProps) 
 
   return (
     <div class="min-w-0">
-      {toast && <div class="mb-3 rounded-xl bg-c1 px-3.5 py-2 text-[14px] font-medium" role="status">{toast}</div>}
+      {toast && <div class="mb-3 rounded-xl bg-c1 px-3.5 py-2 text-body font-medium" role="status">{toast}</div>}
       {embed
         ? <div class="grid gap-3">{price}{model}{print_}{more}</div>
         : <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px] items-start"><div class="grid gap-4 min-w-0">{model}{print_}{more}</div><div class="xl:sticky xl:top-0 min-w-0">{price}</div></div>}
@@ -325,16 +325,16 @@ function PartRow({ p, upd, remove, openView, onSize, onUnit, onAxis, onReset }: 
           {p.thumbnail ? <img src={p.thumbnail} alt="" class="w-full h-full object-cover" /> : <span class="grid place-items-center w-full h-full text-c2"><Icon name="box" size={18} /></span>}
         </button>
         <div class="min-w-0 flex-1">
-          <p class="text-[14px] font-semibold break-all">{p.name}</p>
+          <p class="text-body font-semibold break-all">{p.name}</p>
           <p class="t-meta num">{dims(d) || "could not analyse"}</p>
-          <p class="num text-[14px] font-semibold mt-0.5">{p.weightGrams !== null ? `${(p.weightGrams * qn).toFixed(1)} g · ${hm((p.timeHours ?? 0) * qn)}` : "—"}<span class="t-meta font-normal"> · estimated</span></p>
+          <p class="num text-body font-semibold mt-0.5">{p.weightGrams !== null ? `${(p.weightGrams * qn).toFixed(1)} g · ${hm((p.timeHours ?? 0) * qn)}` : "—"}<span class="t-meta font-normal"> · estimated</span></p>
         </div>
         <button type="button" aria-label="Remove" onClick={() => remove(p.id)} class="w-7 h-7 shrink-0 grid place-items-center rounded-full text-c3 hover:bg-c1 cursor-pointer !min-h-0"><Icon name="close" size={14} /></button>
       </div>
       <details class="mt-2">
-        <summary class="flex items-center gap-1.5 h-7 select-none text-[12px] font-semibold text-c3"><span class="chev inline-flex"><Icon name="right" size={11} /></span>Size, orientation and slicing</summary>
+        <summary class="flex items-center gap-1.5 h-7 select-none text-meta font-semibold text-c3"><span class="chev inline-flex"><Icon name="right" size={11} /></span>Size, orientation and slicing</summary>
         <div class="mt-2 flex flex-wrap items-center gap-1" role="group" aria-label="Orientation (which side faces up)"><span class="t-meta mr-1">Up</span>
-          {UP_AXES.map((a) => <button key={a} type="button" onClick={() => onAxis(a)} class={`h-6 min-w-8 px-1.5 !min-h-0 rounded-md text-[12px] font-semibold cursor-pointer ${p.upAxis === a ? "bg-acc text-on-acc" : "bg-c0 border border-line text-c3"}`}>{a}</button>)}</div>
+          {UP_AXES.map((a) => <button key={a} type="button" onClick={() => onAxis(a)} class={`h-6 min-w-8 px-1.5 !min-h-0 rounded-md text-meta font-semibold cursor-pointer ${p.upAxis === a ? "bg-acc text-on-acc" : "bg-c0 border border-line text-c3"}`}>{a}</button>)}</div>
         <div class="mt-2 grid grid-cols-3 gap-2">
           <Field label="Unit"><select class={sm} value={p.unit} onChange={(e) => onUnit((e.target as HTMLSelectElement).value as MeshUnit)}>{UNITS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
           <Field label="Longest side (mm)"><span class="flex items-center gap-1">
@@ -345,7 +345,7 @@ function PartRow({ p, upd, remove, openView, onSize, onUnit, onAxis, onReset }: 
           <Field label="Infill %"><input type="number" min={0} max={100} class={sm} value={p.infillPercent} onInput={(e) => upd(p.id, { infillPercent: Math.min(100, Math.max(0, num(e))) })} /></Field>
           <Field label="Quantity"><input type="number" min={1} class={sm} value={p.qty || 1} onInput={(e) => upd(p.id, { qty: Math.max(1, Math.round(num(e)) || 1) })} /></Field>
         </div>
-        <label class="mt-2 flex items-center gap-1.5 text-[12px] text-c3 cursor-pointer"><input type="checkbox" checked={!!p.supportEnabled} onChange={(e) => upd(p.id, { supportEnabled: (e.target as HTMLInputElement).checked })} />Supports (+33% weight, +160% time){p.scalePercent !== 100 && <span class="ml-2">· scaled {Math.round(p.scalePercent)}%</span>}</label>
+        <label class="mt-2 flex items-center gap-1.5 text-meta text-c3 cursor-pointer"><input type="checkbox" checked={!!p.supportEnabled} onChange={(e) => upd(p.id, { supportEnabled: (e.target as HTMLInputElement).checked })} />Supports (+33% weight, +160% time){p.scalePercent !== 100 && <span class="ml-2">· scaled {Math.round(p.scalePercent)}%</span>}</label>
       </details>
     </div>
   );
@@ -362,7 +362,7 @@ function SheetBlock({ s, figs, set, remove }: { s: SheetState; figs: { g: number
       <div class="flex items-start gap-2">
         <span class="mt-0.5 text-c3"><Icon name="box" size={16} /></span>
         <div class="min-w-0 flex-1">
-          <p class="text-[14px] font-semibold break-all">{s.name}.3mf</p>
+          <p class="text-body font-semibold break-all">{s.name}.3mf</p>
           <p class="t-meta">{d.app || "3MF project"} · {d.plates.length} plate{d.plates.length === 1 ? "" : "s"} · {picked} chosen</p>
         </div>
         {anySlice ? <Tag tone="grn">sliced file</Tag> : <Tag tone="amb">not sliced · estimated</Tag>}
@@ -376,36 +376,36 @@ function SheetBlock({ s, figs, set, remove }: { s: SheetState; figs: { g: number
               <button type="button" aria-pressed={on} onClick={() => toggle(p)} class="w-full flex items-start gap-2.5 text-left cursor-pointer !min-h-0 p-0">
                 <span class="w-[72px] h-[72px] rounded-xl bg-c1 overflow-hidden shrink-0 flex items-center justify-center text-c2">{p.thumb ? <img src={p.thumb} alt="" class="w-full h-full object-cover" /> : <Icon name="box" size={22} />}</span>
                 <span class="min-w-0 flex-1">
-                  <b class="block text-[14px] break-words">Plate {p.index}{p.name && p.name !== `Plate ${p.index}` ? ` · ${p.name}` : ""}</b>
+                  <b class="block text-body break-words">Plate {p.index}{p.name && p.name !== `Plate ${p.index}` ? ` · ${p.name}` : ""}</b>
                   <span class="block t-meta break-words">{p.objects.length ? p.objects.join(", ") : `${p.instances} object${p.instances === 1 ? "" : "s"}`}</span>
                   {p.size && <span class="block t-meta num">{dims({ x: p.size.x * s.scale / 100, y: p.size.y * s.scale / 100, z: p.size.z * s.scale / 100 })}</span>}
                 </span>
                 <span class={`w-5 h-5 rounded-md border shrink-0 flex items-center justify-center ${on ? "bg-acc text-on-acc border-acc" : "border-c2/50"}`}>{on && <Icon name="check" size={12} />}</span>
               </button>
-              <div class="mt-2 flex items-center gap-1.5 flex-wrap">{p.filaments.map((x) => <span key={x.slot} class="inline-flex items-center gap-1 text-[12px]" title={x.type}><Dot c={x.colour} />{x.grams !== undefined ? `${x.grams.toFixed(1)} g` : x.type}</span>)}</div>
-              <div class="mt-1.5 flex items-center justify-between gap-2"><span class="num text-[14px] font-semibold">{f.g.toFixed(1)} g · {hm(f.h)}</span>{f.from === "slicer" ? <Tag tone="grn">from slicer</Tag> : <Tag tone="amb">estimated</Tag>}</div>
-              {on && <label class="mt-2 flex items-center justify-between gap-2 text-[12px] text-c3">Pieces on this plate<input type="number" min={1} class={`${sm} !w-16 text-right`} value={pcs} aria-label={`Pieces on plate ${p.index}`} onInput={(e) => set({ pieces: { ...s.pieces, [p.index]: Math.max(1, Math.round(num(e)) || 1) } })} /></label>}
+              <div class="mt-2 flex items-center gap-1.5 flex-wrap">{p.filaments.map((x) => <span key={x.slot} class="inline-flex items-center gap-1 text-meta" title={x.type}><Dot c={x.colour} />{x.grams !== undefined ? `${x.grams.toFixed(1)} g` : x.type}</span>)}</div>
+              <div class="mt-1.5 flex items-center justify-between gap-2"><span class="num text-body font-semibold">{f.g.toFixed(1)} g · {hm(f.h)}</span>{f.from === "slicer" ? <Tag tone="grn">from slicer</Tag> : <Tag tone="amb">estimated</Tag>}</div>
+              {on && <label class="mt-2 flex items-center justify-between gap-2 text-meta text-c3">Pieces on this plate<input type="number" min={1} class={`${sm} !w-16 text-right`} value={pcs} aria-label={`Pieces on plate ${p.index}`} onInput={(e) => set({ pieces: { ...s.pieces, [p.index]: Math.max(1, Math.round(num(e)) || 1) } })} /></label>}
             </div>
           );
         })}
       </div>}
       {d.plates.some((p) => p.items.length) && <div class="mt-3 rounded-xl border border-line bg-c0 p-2.5 grid gap-2.5 sm:grid-cols-[auto_minmax(0,1fr)] items-end" aria-label="Orientation and size">
         <div role="group" aria-label="Orientation (which side faces up)"><span class="block t-meta mb-1">Orientation · side facing up</span>
-          <div class="flex flex-wrap gap-1">{UP_AXES.map((a) => <button key={a} type="button" aria-pressed={s.up === a} onClick={() => set({ up: a })} class={`h-7 min-w-9 px-2 !min-h-0 rounded-md text-[12px] font-semibold cursor-pointer ${s.up === a ? "bg-acc text-on-acc" : "bg-c1/60 border border-line text-c3"}`}>{a}</button>)}</div></div>
+          <div class="flex flex-wrap gap-1">{UP_AXES.map((a) => <button key={a} type="button" aria-pressed={s.up === a} onClick={() => set({ up: a })} class={`h-7 min-w-9 px-2 !min-h-0 rounded-md text-meta font-semibold cursor-pointer ${s.up === a ? "bg-acc text-on-acc" : "bg-c1/60 border border-line text-c3"}`}>{a}</button>)}</div></div>
         <Field label="Size · longest side (mm)"><span class="flex items-center gap-1.5">
           <input key={`${s.id}-${s.scale}-${picked}`} type="number" min={0.1} step={0.1} class={`${sm} !w-24`} aria-label="Longest side in mm" defaultValue={String(Math.round(base * s.scale) / 100)}
             onBlur={(e) => { const mm = parseFloat((e.target as HTMLInputElement).value); if (isFinite(mm) && mm > 0 && base > 0) set({ scale: (mm / base) * 100 }); }} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} />
-          <button type="button" title="Back to the size in the file" disabled={s.scale === 100} onClick={() => set({ scale: 100 })} class="h-7 px-2 shrink-0 rounded-md border border-line text-[12px] text-c3 disabled:opacity-40 cursor-pointer !min-h-0">↺ Original</button>
+          <button type="button" title="Back to the size in the file" disabled={s.scale === 100} onClick={() => set({ scale: 100 })} class="h-7 px-2 shrink-0 rounded-md border border-line text-meta text-c3 disabled:opacity-40 cursor-pointer !min-h-0">↺ Original</button>
           {(s.up !== "Z" || s.scale !== 100) && <span class="t-meta">{anySlice ? "Changed, so the slicer's figures are replaced by an estimate. " : ""}{s.scale !== 100 && `${Math.round(s.scale)}% of the file`}</span>}</span></Field>
       </div>}
       <div class="mt-3 flex flex-wrap gap-x-5 gap-y-1.5">
-        {anySlice && <label class="flex items-center gap-1.5 text-[12px] text-c3 cursor-pointer"><input type="checkbox" checked={s.slicer} onChange={(e) => set({ slicer: (e.target as HTMLInputElement).checked })} />Use the slicer's weight and time when the file has them</label>}
-        <label class="flex items-center gap-1.5 text-[12px] text-c3 cursor-pointer"><input type="checkbox" checked={s.useFile} onChange={(e) => set({ useFile: (e.target as HTMLInputElement).checked })} />Estimate with the file's settings (walls, infill, layer height)</label>
-        <label class="flex items-center gap-1.5 text-[12px] text-c3 cursor-pointer"><input type="checkbox" checked={s.support} onChange={(e) => set({ support: (e.target as HTMLInputElement).checked })} />Supports (+33% weight, +160% time)</label>
+        {anySlice && <label class="flex items-center gap-1.5 text-meta text-c3 cursor-pointer"><input type="checkbox" checked={s.slicer} onChange={(e) => set({ slicer: (e.target as HTMLInputElement).checked })} />Use the slicer's weight and time when the file has them</label>}
+        <label class="flex items-center gap-1.5 text-meta text-c3 cursor-pointer"><input type="checkbox" checked={s.useFile} onChange={(e) => set({ useFile: (e.target as HTMLInputElement).checked })} />Estimate with the file's settings (walls, infill, layer height)</label>
+        <label class="flex items-center gap-1.5 text-meta text-c3 cursor-pointer"><input type="checkbox" checked={s.support} onChange={(e) => set({ support: (e.target as HTMLInputElement).checked })} />Supports (+33% weight, +160% time)</label>
       </div>
       <details class="mt-2">
-        <summary class="flex items-center gap-1.5 h-7 select-none text-[12px] font-semibold text-c3"><span class="chev inline-flex"><Icon name="right" size={11} /></span>What this file contains</summary>
-        <div class="mt-2 grid gap-1 text-[12px]">
+        <summary class="flex items-center gap-1.5 h-7 select-none text-meta font-semibold text-c3"><span class="chev inline-flex"><Icon name="right" size={11} /></span>What this file contains</summary>
+        <div class="mt-2 grid gap-1 text-meta">
           {([["Printer", m.printer], ["Nozzle", m.nozzle ? `${m.nozzle} mm` : ""], ["Layer height", m.layerHeight ? `${m.layerHeight} mm` : ""], ["Wall loops", m.walls ? String(m.walls) : ""], ["Infill", m.infill !== undefined ? `${m.infill}%` : ""], ["Supports", m.support === undefined ? "" : m.support ? "on" : "off"], ["Bed", m.bed], ["Print profile", m.printProfile]] as const).filter(([, v]) => v).map(([k, v]) => (
             <div key={k} class="flex justify-between gap-3"><span class="text-c3">{k}</span><span class="text-right break-words min-w-0">{v}</span></div>))}
           {m.filaments.length > 0 && <div class="flex justify-between gap-3"><span class="text-c3">Filaments</span><span class="flex flex-wrap justify-end gap-x-3 gap-y-1">{m.filaments.map((f, i) => <span key={i} class="inline-flex items-center gap-1"><Dot c={f.colour} />{f.name || f.type || `Slot ${i + 1}`}</span>)}</span></div>}

@@ -5,7 +5,7 @@
 @font-face { font-family: "Figtree"; src: url("./fonts/figtree.woff2") format("woff2"); font-weight: 300 900; font-display: swap; }
 @font-face { font-family: "Figtree"; src: url("./fonts/figtree-rupee.woff2") format("woff2"); font-weight: 300 900; font-display: swap; unicode-range: U+20B9; }
 :root {
-  --bg: #f2f4f1; --c-0: #ffffff; --c-1: #edf0ec; --line: #dfe4de;
+  --bg: #f2f4f1; --c-0: #ffffff; --c-1: #edf0ec; --line: #d8ded7;
   --c-2: #5c6861; --c-3: #3b4640; --c-4: #141c18; --warn: #c26d12;
   --acc: #0e7a52; --on-acc: #ffffff; --acc-bg: #e0f0e8;
   --rail: #10291f; --rail-on: #24513f; --rail-fg: #eaf3ee; --rail-dim: #9db8ab; --rail-line: #21443a;
@@ -14,7 +14,7 @@
   color-scheme: light;
 }
 :root[data-theme="dark"] {
-    --bg: #0d100e; --c-0: #151917; --c-1: #1f2522; --line: #2a312d;
+    --bg: #0d100e; --c-0: #151917; --c-1: #1f2522; --line: #2d3530;
     --c-2: #93a099; --c-3: #c4cdc8; --c-4: #f1f5f2; --warn: #e5a24a;
     --acc: #3dbe88; --on-acc: #04140c; --acc-bg: #15302a;
     --rail: #101512; --rail-on: #1d3a2e; --rail-fg: #e3ece7; --rail-dim: #8b9b93; --rail-line: #232b27;
@@ -24,7 +24,7 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0d100e; --c-0: #151917; --c-1: #1f2522; --line: #2a312d;
+    --bg: #0d100e; --c-0: #151917; --c-1: #1f2522; --line: #2d3530;
     --c-2: #93a099; --c-3: #c4cdc8; --c-4: #f1f5f2; --warn: #e5a24a;
     --acc: #3dbe88; --on-acc: #04140c; --acc-bg: #15302a;
     --rail: #101512; --rail-on: #1d3a2e; --rail-fg: #e3ece7; --rail-dim: #8b9b93; --rail-line: #232b27;
@@ -64,8 +64,15 @@
   --color-rail-line: var(--rail-line);
   --shadow-lift: var(--lift);
   --font-sans: "Figtree", -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, "Segoe UI", Roboto, sans-serif;
-  --radius-card: 14px;
+  --radius-card: 8px; --radius-md: 5px; --radius-lg: 6px; --radius-xl: 8px; --radius-2xl: 10px; --radius-3xl: 14px;
+  /* Type roles. Weight and tone carry the hierarchy, size steps stay small. */
+  --text-meta: var(--t-meta); --text-body: var(--t-body); --text-head: var(--t-head); --text-fig: var(--t-fig); --text-big: var(--t-big);
 }
+/* One density dial: touch keeps finger-sized controls; with a mouse every height, gap and padding (all built on
+   --spacing) tightens together and the type drops a step. */
+:root { --t-meta: 12px; --t-body: 14px; --t-head: 15px; --t-fig: 18px; --t-title: 20px; --t-big: 24px; }
+@media (min-width: 768px) and (pointer: fine) { :root { --spacing: 3.5px; --t-meta: 11.5px; --t-body: 12.5px; --t-head: 13px; --t-fig: 16px; --t-title: 17px; --t-big: 20px; } }
+@media (min-width: 1600px) and (pointer: fine) { :root { --t-meta: 12px; --t-body: 13px; --t-head: 14px; --t-fig: 17px; --t-title: 18px; --t-big: 22px; } }
 
 /* The invoice sheet keeps the system type it was designed with. */
 @layer base { *, ::before, ::after, ::file-selector-button { border-color: var(--line); } }
@@ -116,19 +123,19 @@ body { margin: 0; background: var(--bg); color: var(--c-4); font-family: var(--f
 @page invoice { size: A4; margin: 0; }
 @media print { .doc-a4 { page: invoice; } }
 
-/* Type scale, one for every screen: 12 meta · 14 body · 16 section · 20 figure/phone title · 24 title · 28 headline. */
-body { font-size: 14px; line-height: 1.45; font-weight: 400; }
+/* Type scale: the roles are set at the top, per pointer and width. */
+body { font-size: var(--t-body); line-height: 1.45; font-weight: 400; }
 h1, h2, h3 { letter-spacing: -0.01em; text-wrap: balance; }
 b, strong { font-weight: 600; }
-.t-title { font-size: 24px; line-height: 1.2; letter-spacing: -0.02em; font-weight: 700; }
-.t-section { font-size: 16px; line-height: 1.3; letter-spacing: -0.005em; font-weight: 650; color: var(--c-4); }
-.t-body { font-size: 14px; font-weight: 500; }
-.t-meta { font-size: 12px; line-height: 1.35; font-weight: 400; color: var(--c-2); }
+.t-title { font-size: var(--t-title); line-height: 1.25; letter-spacing: -0.015em; font-weight: 650; }
+.t-section { font-size: var(--t-head); line-height: 1.3; letter-spacing: -0.005em; font-weight: 650; color: var(--c-4); }
+.t-body { font-size: var(--t-body); font-weight: 500; }
+.t-meta { font-size: var(--t-meta); line-height: 1.35; font-weight: 400; color: var(--c-2); }
 main a:not([class]), main p a, main .link { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; font-weight: 500; }
 main a:not([class]):hover, main p a:hover { text-decoration-thickness: 2px; }
 .num { font-weight: 600; }
 table { font-variant-numeric: tabular-nums; }
-thead th { font-size: 12px; font-weight: 500; color: var(--c-2); }
+thead th { font-size: var(--t-meta); font-weight: 500; color: var(--c-2); }
 tbody td { font-weight: 400; }
 tbody td:first-child { font-weight: 600; }
 
@@ -173,7 +180,7 @@ tbody td:first-child { font-weight: 600; }
 /* No clipped text anywhere: `truncate` wraps instead of cutting with an ellipsis. Unlayered, so it wins over the utility. */
 .truncate { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
 /* A two-up stat strip with an odd count: the last figure takes the full row instead of leaving a hole. */
-@media (max-width: 1279px) { .strip.grid-cols-2 > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
+@media (max-width: 1023px) { .strip.grid-cols-2 > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
 
 /* Floor sheet: colour with no spool in store */
 .floor-empty { background: repeating-linear-gradient(45deg, var(--red-bg) 0 4px, transparent 4px 8px); }
@@ -185,7 +192,6 @@ tbody td:first-child { font-weight: 600; }
 
 /* Phone reading size: small text is lifted so nothing needs squinting, and every button has a thumb-sized hit box. */
 @media (max-width: 767px) {
-  .t-meta, thead th, [class*="text-[12px]"] { font-size: 13px; }
   button, [role="button"], summary, select { min-height: 40px !important; }
   /* A plain one-column grid never grows wider than the screen because of one long unbreakable row. */
   .grid:not([class*="grid-cols"]):not([class*="grid-flow-col"]):not([class*="auto-cols"]):not([style*="grid-template-columns"]) { grid-template-columns: minmax(0, 1fr); }
@@ -200,12 +206,19 @@ tbody td:first-child { font-weight: 600; }
    so screens breathe (generated list below, unlayered so it
    overrides the Tailwind utility of the same name). */
 @media (max-width: 767px) {
-  .t-title { font-size: 20px; }
   .p-2{padding-block:6.4px}.p-2\.5{padding-block:8px}.p-3{padding-block:9px}.p-3\.5{padding-block:10.5px}.p-4{padding-block:12px}.p-5{padding-block:15px}.p-6{padding-block:18px}.p-8{padding-block:24px}.p-10{padding-block:30px}.py-2{padding-block:6.4px}.py-2\.5{padding-block:8px}.py-3{padding-block:9px}.py-3\.5{padding-block:10.5px}.py-4{padding-block:12px}.py-5{padding-block:15px}.py-6{padding-block:18px}.py-8{padding-block:24px}.py-10{padding-block:30px}.pt-2{padding-top:6.4px}.pt-2\.5{padding-top:8px}.pt-3{padding-top:9px}.pt-3\.5{padding-top:10.5px}.pt-4{padding-top:12px}.pt-5{padding-top:15px}.pt-6{padding-top:18px}.pt-8{padding-top:24px}.pt-10{padding-top:30px}.pb-2{padding-bottom:6.4px}.pb-2\.5{padding-bottom:8px}.pb-3{padding-bottom:9px}.pb-3\.5{padding-bottom:10.5px}.pb-4{padding-bottom:12px}.pb-5{padding-bottom:15px}.pb-6{padding-bottom:18px}.pb-8{padding-bottom:24px}.pb-10{padding-bottom:30px}.gap-2{row-gap:6.4px}.gap-2\.5{row-gap:8px}.gap-3{row-gap:9px}.gap-3\.5{row-gap:10.5px}.gap-y-2{row-gap:6.4px}.gap-y-2\.5{row-gap:8px}.gap-y-3{row-gap:9px}.gap-y-3\.5{row-gap:10.5px}.mt-2{margin-top:6.4px}.mt-2\.5{margin-top:8px}.mt-3{margin-top:9px}.mt-3\.5{margin-top:10.5px}.mb-2{margin-bottom:6.4px}.mb-2\.5{margin-bottom:8px}.mb-3{margin-bottom:9px}.mb-3\.5{margin-bottom:10.5px}.my-2{margin-block:6.4px}.my-2\.5{margin-block:8px}.my-3{margin-block:9px}.my-3\.5{margin-block:10.5px}.px-4{padding-inline:12px}.px-5{padding-inline:15px}.px-6{padding-inline:18px}.px-8{padding-inline:24px}.px-10{padding-inline:30px}.pl-4{padding-left:12px}.pl-5{padding-left:15px}.pl-6{padding-left:18px}.pl-8{padding-left:24px}.pl-10{padding-left:30px}.pr-4{padding-right:12px}.pr-5{padding-right:15px}.pr-6{padding-right:18px}.pr-8{padding-right:24px}.pr-10{padding-right:30px}.gap-x-4{column-gap:12px}.gap-x-5{column-gap:15px}.gap-x-6{column-gap:18px}.gap-x-8{column-gap:24px}.gap-x-10{column-gap:30px}
   input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]), textarea { min-height: 40px !important; }
 }
-/* Touch tablets: the smallest step is lifted, as on phones. */
-@media (min-width: 768px) and (max-width: 1366px) and (pointer: coarse) { .t-meta, thead th, [class*="text-[12px]"] { font-size: 13px; } }
+/* Paper never follows the screen's density: a document keeps its own sizes and spacing on every device. */
+.doc-a4 { --spacing: 4px; --text-meta: 12px; --text-body: 14px; --text-head: 16px; --text-fig: 20px; --text-big: 26px; --radius-md: 6px; --radius-lg: 8px; --radius-xl: 12px; --radius-2xl: 16px; line-height: 1.45; }
+/* A card that holds only a table: tinted header band, dividers from edge to edge. */
+.tbl:not(.tbl-mix) { padding-block: 4px; }
+@media (min-width: 768px) {
+  .tbl:has(> table:last-child:nth-child(-n+2)) { padding: 0; }
+  .tbl:has(> table:last-child:nth-child(-n+2)) thead th { background: var(--panel); }
+  .tbl:has(> table:last-child:nth-child(-n+2)) thead th:first-child { border-top-left-radius: 7px; padding-left: 14px; } .tbl:has(> table:last-child:nth-child(-n+2)) thead th:last-child { border-top-right-radius: 7px; padding-right: 14px; }
+  .tbl:has(> table:last-child:nth-child(-n+2)) tbody tr[data-row] > td:first-child { padding-left: 14px; } .tbl:has(> table:last-child:nth-child(-n+2)) tbody tr[data-row] > td:last-child { padding-right: 14px; }
+}
 /* One dropdown look everywhere. */
 select:not(.appearance-none):not([multiple]) { appearance: none; padding-right: 28px; background-repeat: no-repeat; background-position: right 10px center; background-size: 12px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808a85' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); text-overflow: ellipsis; }
 /* Short screens: a shade at the edge shows the sidebar scrolls. */

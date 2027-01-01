@@ -16,8 +16,8 @@ export default function Bulk() {
             const bs = batchesSig.value.filter((b) => b.orderNo === o.no);
             const units = orderUnits(o), shipped = bs.filter((b) => b.stage === "done").reduce((s, b) => s + b.units, 0);
             return (
-              <button key={o.id} onClick={() => setOpen(o)} class="w-full text-left grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1.4fr)_110px_90px_minmax(140px,1fr)_100px] gap-x-3 items-center px-3 py-2 md:py-0 md:h-10 hover:bg-c1/60 cursor-pointer text-[14px]">
-                <span class="min-w-0 truncate"><span class="font-mono text-[12px] font-bold mr-2">{o.no}</span><span class="font-medium">{o.customer}</span><span class="t-meta ml-1.5">{o.po ? `PO ${o.po}` : ""}</span></span>
+              <button key={o.id} onClick={() => setOpen(o)} class="w-full text-left grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1.4fr)_110px_90px_minmax(140px,1fr)_100px] gap-x-3 items-center px-3 py-2 md:py-0 md:h-10 hover:bg-c1/60 cursor-pointer text-body">
+                <span class="min-w-0 truncate"><span class="font-mono text-meta font-bold mr-2">{o.no}</span><span class="font-medium">{o.customer}</span><span class="t-meta ml-1.5">{o.po ? `PO ${o.po}` : ""}</span></span>
                 <span class="t-meta truncate">{STAGE_LABEL[o.stage]}</span>
                 <span class="hidden md:block t-meta num">Due {shortDate(o.due)}</span>
                 <span class="hidden md:block"><Meter value={(shipped / units) * 100} label={`${shipped}/${units}`} /></span>
@@ -33,10 +33,10 @@ export default function Bulk() {
             const col = batches.filter((b) => b.stage === st);
             return (
               <Card key={st}>
-                <CardTitle action={<span class="num text-[12px] text-c3">{col.length}</span>}>{BATCH_LABEL[st]}</CardTitle>
+                <CardTitle action={<span class="num text-meta text-c3">{col.length}</span>}>{BATCH_LABEL[st]}</CardTitle>
                 <ul class="flex flex-col gap-2">
-                  {col.map((b) => <div key={b.id}><div class="text-[12px] text-c3 px-1">{b.orderNo} · {b.customer}</div><BatchRow b={b} /></div>)}
-                  {!col.length && <li class="text-[12px] text-c3">None</li>}
+                  {col.map((b) => <div key={b.id}><div class="text-meta text-c3 px-1">{b.orderNo} · {b.customer}</div><BatchRow b={b} /></div>)}
+                  {!col.length && <li class="text-meta text-c3">None</li>}
                 </ul>
               </Card>
             );

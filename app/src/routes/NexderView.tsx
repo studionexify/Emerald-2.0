@@ -26,32 +26,32 @@ export function ViewPanel({ d, writable, inline, hidden, onClose, onEdit, onShar
   const photos = (
         <div class={`min-w-0 flex flex-col gap-2 ${inline ? "" : "md:min-h-0"}`}>
           <div class={`rounded-2xl overflow-hidden bg-c1 ${inline ? "aspect-[4/3]" : "aspect-square md:aspect-auto md:flex-1 md:min-h-0"}`}><div class="relative w-full h-full"><Pic id={ph?.id} alt={d.name} class="!object-contain" />
-            {ph && writable && <button type="button" aria-label={`Download photo ${i + 1}`} title="Download this photo" disabled={busy === "ph" + ph.id} onClick={() => getPhoto(ph)} class="absolute right-2 bottom-2 h-8 px-3 !min-h-0 rounded-full bg-c0/90 border border-line text-[12px] font-semibold inline-flex items-center gap-1 cursor-pointer shadow"><Icon name="in" size={13} />{busy === "ph" + ph.id ? "…" : "Download"}</button>}</div></div>
+            {ph && writable && <button type="button" aria-label={`Download photo ${i + 1}`} title="Download this photo" disabled={busy === "ph" + ph.id} onClick={() => getPhoto(ph)} class="absolute right-2 bottom-2 h-8 px-3 !min-h-0 rounded-full bg-c0/90 border border-line text-meta font-semibold inline-flex items-center gap-1 cursor-pointer shadow"><Icon name="in" size={13} />{busy === "ph" + ph.id ? "…" : "Download"}</button>}</div></div>
           {d.photos.length > 1 && <div class="flex gap-1.5 overflow-x-auto shrink-0">{d.photos.map((p, k) => (
             <button key={p.id} type="button" onClick={() => setI(k)} aria-label={`Photo ${k + 1}`} aria-pressed={k === i} class={`w-11 h-11 !min-h-0 shrink-0 rounded-lg overflow-hidden bg-c1 p-0 cursor-pointer ${k === i ? "ring-2 ring-c4" : ""}`}><Pic id={p.id} alt="" /></button>))}</div>}
         </div>
   );
   const details = (
-        <div class={`min-w-0 flex flex-col gap-3 text-[14px] ${inline ? "" : "md:min-h-0 md:overflow-y-auto overscroll-contain"}`}>
-          <div class="flex items-end gap-3 flex-wrap shrink-0"><div><div class="t-meta">Number</div><div class="num text-[20px] font-semibold leading-none mt-0.5">{d.no}</div></div>
+        <div class={`min-w-0 flex flex-col gap-3 text-body ${inline ? "" : "md:min-h-0 md:overflow-y-auto overscroll-contain"}`}>
+          <div class="flex items-end gap-3 flex-wrap shrink-0"><div><div class="t-meta">Number</div><div class="num text-fig font-semibold leading-none mt-0.5">{d.no}</div></div>
             <div class="ml-auto flex flex-wrap justify-end gap-1">{catsOf(d).length ? catsOf(d).map((id) => <span key={id} class={`${chipCls} bg-c1 text-c3`}>{catName(id)}</span>) : <span class="t-meta">No category</span>}</div></div>
           {(d.price || d.designer || link || d.sizes?.length) ? <div class="grid gap-1 rounded-xl bg-c1/50 px-3 py-2 shrink-0">
             {d.price ? <div class="flex justify-between gap-3"><span class="text-c3">Price</span><b class="num">{inr(d.price)}</b></div> : null}
-            {d.sizes?.map((s) => <div key={s.label} class="flex justify-between gap-3"><span class="text-c3 min-w-0">{s.label}{s.mm ? ` · ${s.mm} mm` : ""} <span class={`text-[12px] font-semibold ${s.sliced ? "text-grn" : "text-amb"}`}>{s.sliced ? "sliced" : "est."}</span></span><b class="num shrink-0">{s.g} g{s.min ? ` · ${mins(s.min)}` : ""}</b></div>)}
+            {d.sizes?.map((s) => <div key={s.label} class="flex justify-between gap-3"><span class="text-c3 min-w-0">{s.label}{s.mm ? ` · ${s.mm} mm` : ""} <span class={`text-meta font-semibold ${s.sliced ? "text-grn" : "text-amb"}`}>{s.sliced ? "sliced" : "est."}</span></span><b class="num shrink-0">{s.g} g{s.min ? ` · ${mins(s.min)}` : ""}</b></div>)}
             {d.designer && <div class="flex justify-between gap-3"><span class="text-c3">Designer</span><b class="min-w-0 truncate text-right" title={d.designer}>{d.designer}</b></div>}
             {link && <div class="flex justify-between gap-3"><span class="text-c3">Original page</span><a href={link} target="_blank" rel="noopener noreferrer" class="min-w-0 truncate text-right underline underline-offset-2 font-semibold">{new URL(link).hostname.replace(/^www\./, "")} ↗</a></div>}</div> : null}
           {d.desc && <p class="text-c3 line-clamp-2 break-words shrink-0" title={d.desc}>{d.desc}</p>}
           <div class="shrink-0">
             <div class="flex items-center justify-between mb-1"><span class="t-section">Files</span><span class="flex gap-3">
-              {writable && d.files.length > 1 && <button type="button" onClick={all} class="text-[12px] font-semibold underline underline-offset-2 cursor-pointer !min-h-0">Download all</button>}
-              {writable && d.photos.length > 0 && <button type="button" disabled={busy === "zip"} onClick={zipPhotos} class="text-[12px] font-semibold underline underline-offset-2 cursor-pointer !min-h-0">{busy === "zip" ? "Preparing…" : "Photos (zip)"}</button>}</span></div>
+              {writable && d.files.length > 1 && <button type="button" onClick={all} class="text-meta font-semibold underline underline-offset-2 cursor-pointer !min-h-0">Download all</button>}
+              {writable && d.photos.length > 0 && <button type="button" disabled={busy === "zip"} onClick={zipPhotos} class="text-meta font-semibold underline underline-offset-2 cursor-pointer !min-h-0">{busy === "zip" ? "Preparing…" : "Photos (zip)"}</button>}</span></div>
             {d.files.length ? <div class="grid gap-1 max-h-[7.5rem] overflow-y-auto">{d.files.map((f) => (
               <div key={f.id} class="flex items-center gap-2 rounded-lg bg-c1/60 px-2.5 py-1.5"><span class="text-c3"><Icon name="file" size={14} /></span>
-                <span class="min-w-0 flex-1"><b class="block text-[14px] font-medium truncate" title={f.name}>{f.name}</b><span class="t-meta">{kind(f.name)} · {mb(f.size)} · {f.drive ? "in Google Drive" : isQueued(d.id, f.id) ? "uploading…" : f.pend ? "not uploaded yet" : "not in Drive"}</span></span>
-                {writable && f.pend && !f.drive ? (isQueued(d.id, f.id) ? null : <Reup d={d} kind="file" id={f.id} />) : writable && <Button variant="outline" icon="in" class="!h-7 !px-2.5 !text-[12px]" disabled={busy === f.id} onClick={() => get(f)}>{busy === f.id ? "…" : "Get"}</Button>}</div>))}</div>
+                <span class="min-w-0 flex-1"><b class="block text-body font-medium truncate" title={f.name}>{f.name}</b><span class="t-meta">{kind(f.name)} · {mb(f.size)} · {f.drive ? "in Google Drive" : isQueued(d.id, f.id) ? "uploading…" : f.pend ? "not uploaded yet" : "not in Drive"}</span></span>
+                {writable && f.pend && !f.drive ? (isQueued(d.id, f.id) ? null : <Reup d={d} kind="file" id={f.id} />) : writable && <Button variant="outline" icon="in" class="!h-7 !px-2.5 !text-meta" disabled={busy === f.id} onClick={() => get(f)}>{busy === f.id ? "…" : "Get"}</Button>}</div>))}</div>
               : <p class="t-meta">No design file. Photos alone are fine.{writable ? " Edit the design to add one." : ""}</p>}
             {writable && pend.length > 0 && <div class="mt-1 grid gap-1">{pend.map((p) => (
-              <div key={p.id} class="flex items-center gap-2 rounded-lg bg-amb-bg/50 px-2.5 py-1.5"><span class="text-c3"><Icon name="image" size={14} /></span><span class="min-w-0 flex-1"><b class="block text-[14px] font-medium truncate" title={p.name}>{p.name}</b><span class="t-meta">{isQueued(d.id, p.id) ? "original uploading…" : "original photo not uploaded yet"}</span></span>
+              <div key={p.id} class="flex items-center gap-2 rounded-lg bg-amb-bg/50 px-2.5 py-1.5"><span class="text-c3"><Icon name="image" size={14} /></span><span class="min-w-0 flex-1"><b class="block text-body font-medium truncate" title={p.name}>{p.name}</b><span class="t-meta">{isQueued(d.id, p.id) ? "original uploading…" : "original photo not uploaded yet"}</span></span>
                 {!isQueued(d.id, p.id) && <Reup d={d} kind="photo" id={p.id} />}</div>))}</div>}
             {!writable && d.files.length > 0 && <p class="t-meta mt-1">Your role can view designs but not download files.</p>}
             {missing && <p role="status" class="t-meta mt-1 text-amb">{missing}</p>}
@@ -64,7 +64,7 @@ export function ViewPanel({ d, writable, inline, hidden, onClose, onEdit, onShar
               : <p class="t-meta">No live order uses this design. Assign it to an order and the grams still to print show here.</p>}</div>
           </details>
           <div class="mt-auto flex items-center justify-between gap-3 pt-1 shrink-0"><span class="t-meta">Added {shortDate(d.created)} by {d.by}</span>
-            {writable && <button type="button" onClick={del} class="text-[12px] text-red underline underline-offset-2 cursor-pointer !min-h-0">Delete design</button>}</div>
+            {writable && <button type="button" onClick={del} class="text-meta text-red underline underline-offset-2 cursor-pointer !min-h-0">Delete design</button>}</div>
         </div>
   );
   if (inline) return (
@@ -92,7 +92,7 @@ export function ViewPanel({ d, writable, inline, hidden, onClose, onEdit, onShar
 
 /** Pick the original again for something that never finished uploading. */
 function Reup({ d, kind, id }: { d: NxDesign; kind: "photo" | "file"; id: string }) {
-  return <label class="h-7 px-2.5 rounded-full border border-line bg-c0 text-[12px] font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"><Icon name="in" size={12} /> Upload again
+  return <label class="h-7 px-2.5 rounded-full border border-line bg-c0 text-meta font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"><Icon name="in" size={12} /> Upload again
     <input type="file" class="sr-only" accept={kind === "photo" ? "image/*" : undefined} onChange={(e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) reupload(d, kind, id, f); (e.target as HTMLInputElement).value = ""; }} /></label>;
 }
 

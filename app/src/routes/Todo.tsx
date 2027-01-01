@@ -75,8 +75,8 @@ function Row({ t, sel, onSel }: { t: Task; sel: boolean; onSel: () => void }) {
       class={`flex items-center gap-3 pl-4 pr-2 min-h-[52px] py-2 rounded-lg cursor-pointer !min-h-0 shadow-[0_1px_2px_rgba(0,0,0,0.06)] ${sel ? "bg-[var(--acc-bg)] ring-1 ring-acc/40" : "bg-c0 hover:bg-c1/70"}`}>
       <Check t={t} />
       <div class="min-w-0 flex-1">
-        <div class={`text-[14px] leading-snug ${t.done ? "line-through text-c3" : "text-c4"}`}>{t.title}</div>
-        {meta.length > 0 && <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12px] text-c3 mt-0.5">{meta.map((m, i) => <span key={i} class="contents">{i > 0 && <span aria-hidden="true">·</span>}{m}</span>)}</div>}
+        <div class={`text-body leading-snug ${t.done ? "line-through text-c3" : "text-c4"}`}>{t.title}</div>
+        {meta.length > 0 && <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-meta text-c3 mt-0.5">{meta.map((m, i) => <span key={i} class="contents">{i > 0 && <span aria-hidden="true">·</span>}{m}</span>)}</div>}
       </div>
       <Star t={t} />
     </div>
@@ -87,27 +87,27 @@ function Detail({ t, onClose }: { t: Task; onClose: () => void }) {
   const [step, setStep] = useState("");
   const [lk, setLk] = useState<string>(t.link?.kind ?? "Order");
   const steps = t.steps ?? [];
-  const opt = "flex items-center gap-3 w-full h-12 px-4 text-[14px] text-left cursor-pointer hover:bg-c1/70 !min-h-0";
+  const opt = "flex items-center gap-3 w-full h-12 px-4 text-body text-left cursor-pointer hover:bg-c1/70 !min-h-0";
   const box = "rounded-lg bg-c0 shadow-[0_1px_2px_rgba(0,0,0,0.06)] overflow-hidden";
-  const sel = "h-8 px-2 rounded-md border border-line bg-c1 text-[14px] min-w-0";
+  const sel = "h-8 px-2 rounded-md border border-line bg-c1 text-body min-w-0";
   return (
     <div class="flex flex-col gap-2.5 h-full">
       <div class="flex justify-end -mb-1"><button aria-label="Close details" onClick={onClose} class="w-8 h-8 !min-h-0 rounded-lg grid place-items-center hover:bg-c1 cursor-pointer"><Icon name="close" size={15} /></button></div>
       <div class={box}>
         <div class="flex items-start gap-3 px-4 py-3">
           <span class="pt-1"><Check t={t} big /></span>
-          <textarea rows={2} class={`flex-1 min-w-0 bg-transparent outline-none resize-none text-[16px] font-semibold leading-snug ${t.done ? "line-through text-c3" : ""}`} value={t.title} onInput={(e) => put(t.id, { title: (e.target as HTMLTextAreaElement).value })} />
+          <textarea rows={2} class={`flex-1 min-w-0 bg-transparent outline-none resize-none text-head font-semibold leading-snug ${t.done ? "line-through text-c3" : ""}`} value={t.title} onInput={(e) => put(t.id, { title: (e.target as HTMLTextAreaElement).value })} />
           <Star t={t} />
         </div>
         {steps.map((s) => (
           <div key={s.id} class="flex items-center gap-3 px-4 h-10 border-t border-line">
             <button aria-label="Toggle step" onClick={() => put(t.id, { steps: steps.map((x) => (x.id === s.id ? { ...x, done: !x.done } : x)) })} class={`w-4 h-4 !min-h-0 rounded-full border-2 grid place-items-center cursor-pointer ${s.done ? "bg-acc border-acc text-on-acc" : "border-c3"}`}>{s.done && <Icon name="check" size={9} />}</button>
-            <input class={`flex-1 min-w-0 bg-transparent outline-none text-[14px] ${s.done ? "line-through text-c3" : ""}`} value={s.title} onInput={(e) => put(t.id, { steps: steps.map((x) => (x.id === s.id ? { ...x, title: (e.target as HTMLInputElement).value } : x)) })} />
+            <input class={`flex-1 min-w-0 bg-transparent outline-none text-body ${s.done ? "line-through text-c3" : ""}`} value={s.title} onInput={(e) => put(t.id, { steps: steps.map((x) => (x.id === s.id ? { ...x, title: (e.target as HTMLInputElement).value } : x)) })} />
             <button aria-label="Delete step" onClick={() => put(t.id, { steps: steps.filter((x) => x.id !== s.id) })} class="w-7 h-7 !min-h-0 grid place-items-center rounded text-c2 hover:bg-c1 cursor-pointer"><Icon name="close" size={12} /></button>
           </div>
         ))}
         <form class="flex items-center gap-3 px-4 h-11 border-t border-line text-acc" onSubmit={(e) => { e.preventDefault(); if (step.trim()) { put(t.id, { steps: [...steps, { id: uid(), title: step.trim(), done: false }] }); setStep(""); } }}>
-          <Icon name="plus" size={15} /><input class="flex-1 min-w-0 bg-transparent outline-none text-[14px] text-c4 placeholder:text-acc" placeholder={steps.length ? "Next step" : "Add step"} value={step} onInput={(e) => setStep((e.target as HTMLInputElement).value)} />
+          <Icon name="plus" size={15} /><input class="flex-1 min-w-0 bg-transparent outline-none text-body text-c4 placeholder:text-acc" placeholder={steps.length ? "Next step" : "Add step"} value={step} onInput={(e) => setStep((e.target as HTMLInputElement).value)} />
         </form>
       </div>
 
@@ -125,19 +125,19 @@ function Detail({ t, onClose }: { t: Task; onClose: () => void }) {
       </div>
 
       <div class={box}>
-        <div class="flex items-center gap-3 px-4 h-11 text-[14px] font-semibold text-acc"><Icon name="link" size={16} />Linked to</div>
+        <div class="flex items-center gap-3 px-4 h-11 text-body font-semibold text-acc"><Icon name="link" size={16} />Linked to</div>
         {t.link ? (
           <div class="flex items-center gap-2 px-4 pb-3">
             <button onClick={() => openLink(t.link!)} class="flex-1 min-w-0 text-left rounded-lg px-3 py-2 cursor-pointer !min-h-0 bg-acc-bg">
-              <div class="text-[12px] font-bold text-acc">{t.link.kind}</div>
-              <div class="text-[14px] font-semibold truncate">{linkLabel(t.link)}</div>
-              <div class="text-[12px] text-c3">Open →</div>
+              <div class="text-meta font-bold text-acc">{t.link.kind}</div>
+              <div class="text-body font-semibold truncate">{linkLabel(t.link)}</div>
+              <div class="text-meta text-c3">Open →</div>
             </button>
             <button aria-label="Remove link" onClick={() => put(t.id, { link: undefined })} class="w-8 h-8 !min-h-0 grid place-items-center rounded-lg hover:bg-c1 text-c2 cursor-pointer"><Icon name="close" size={14} /></button>
           </div>
         ) : (
           <div class="flex flex-col gap-1.5 px-4 pb-3">
-            <div class="flex gap-1">{LINK_KINDS.map((k) => <button key={k} onClick={() => setLk(k)} class={`h-7 px-2.5 !min-h-0 rounded-full text-[12px] font-medium cursor-pointer ${lk === k ? "bg-acc text-on-acc" : "bg-c1 text-c3"}`}>{k}</button>)}</div>
+            <div class="flex gap-1">{LINK_KINDS.map((k) => <button key={k} onClick={() => setLk(k)} class={`h-7 px-2.5 !min-h-0 rounded-full text-meta font-medium cursor-pointer ${lk === k ? "bg-acc text-on-acc" : "bg-c1 text-c3"}`}>{k}</button>)}</div>
             <select class={`${sel} w-full h-9`} value="" onChange={(e) => { const v = (e.target as HTMLSelectElement).value; if (v) { put(t.id, { link: { kind: lk, ref: v } }); log("Linked task", `${t.title} → ${lk} ${v}`); } }}>
               <option value="">Choose {lk.toLowerCase()}…</option>
               {sortAbc(linkOptions(lk), (o) => o.label).map((o) => <option key={o.ref} value={o.ref}>{o.label}</option>)}
@@ -146,9 +146,9 @@ function Detail({ t, onClose }: { t: Task; onClose: () => void }) {
         )}
       </div>
 
-      <div class={box}><textarea rows={4} class="w-full bg-transparent outline-none resize-y px-4 py-3 text-[14px]" placeholder="Add note" value={t.notes ?? ""} onInput={(e) => put(t.id, { notes: (e.target as HTMLTextAreaElement).value })} /></div>
+      <div class={box}><textarea rows={4} class="w-full bg-transparent outline-none resize-y px-4 py-3 text-body" placeholder="Add note" value={t.notes ?? ""} onInput={(e) => put(t.id, { notes: (e.target as HTMLTextAreaElement).value })} /></div>
 
-      <div class="mt-auto flex items-center justify-between gap-2 pt-2 border-t border-line text-[12px] text-c3">
+      <div class="mt-auto flex items-center justify-between gap-2 pt-2 border-t border-line text-meta text-c3">
         <span>{t.done && t.doneAt ? `Completed ${shortDate(t.doneAt)}` : t.created ? `Created ${shortDate(t.created)}` : "Task"}</span>
         <button aria-label="Delete task" onClick={() => ask(`"${t.title}" will be moved to the Bin.`, { ok: "Delete task" }).then((ok) => { if (ok) { toBin("Task", t, t.title, myName()); log("Deleted task", t.title); onClose(); } })} class="w-8 h-8 !min-h-0 grid place-items-center rounded-lg hover:bg-c1 hover:text-warn cursor-pointer"><Icon name="bin" size={15} /></button>
       </div>
@@ -179,37 +179,37 @@ export function Todo() {
   const count = (key: ListKey) => tasks.filter((t) => !t.done && inList(t, key)).length;
   const side = (key: ListKey, label: string, icon: string, hue: string) => (
     <button key={key} onClick={() => { setK(key); setSel(null); }} aria-current={k === key ? "page" : undefined}
-      class={`flex items-center gap-3 w-full h-10 px-3 rounded-lg text-[14px] text-left cursor-pointer !min-h-0 ${k === key ? "bg-c1 font-semibold text-c4" : "text-c4 hover:bg-c1/60"}`}>
+      class={`flex items-center gap-3 w-full h-10 px-3 rounded-lg text-body text-left cursor-pointer !min-h-0 ${k === key ? "bg-c1 font-semibold text-c4" : "text-c4 hover:bg-c1/60"}`}>
       <span style={{ color: hue }}><Icon name={icon} size={17} /></span><span class="flex-1 truncate">{label}</span>
-      {count(key) > 0 && <span class="text-[12px] num text-c3">{count(key)}</span>}
+      {count(key) > 0 && <span class="text-meta num text-c3">{count(key)}</span>}
     </button>
   );
   const day = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
   return (
     <div class="h-full min-h-0 flex gap-2 p-2 md:p-3 md:pl-0">
       <aside class="hidden md:flex flex-col w-60 2xl:w-64 shrink-0 rounded-[var(--radius-card)] bg-c0 p-2 overflow-y-auto">
-        <div class="px-3 pt-2 pb-3"><div class="text-[16px] font-bold">To-do</div><div class="text-[12px] text-c3">{tasks.filter((t) => !t.done).length} open · {tasks.filter((t) => t.link && !t.done).length} linked to work</div></div>
+        <div class="px-3 pt-2 pb-3"><div class="text-head font-bold">To-do</div><div class="text-meta text-c3">{tasks.filter((t) => !t.done).length} open · {tasks.filter((t) => t.link && !t.done).length} linked to work</div></div>
         {SMART.map((s) => side(s.k, s.label, s.icon, s.hue))}
         <div class="my-2 border-t border-line" />
         {sortAbc(taskListsSig.value).map((n) => side(`list:${n}`, n, "list", "var(--acc)"))}
         {newList === null
-          ? <button onClick={() => setNewList("")} class="flex items-center gap-3 w-full h-10 px-3 rounded-lg text-[14px] text-acc hover:bg-c1/60 cursor-pointer !min-h-0"><Icon name="plus" size={17} />New list</button>
+          ? <button onClick={() => setNewList("")} class="flex items-center gap-3 w-full h-10 px-3 rounded-lg text-body text-acc hover:bg-c1/60 cursor-pointer !min-h-0"><Icon name="plus" size={17} />New list</button>
           : <form class="px-1" onSubmit={(e) => { e.preventDefault(); const n = newList.trim(); if (n && !taskListsSig.value.includes(n)) { taskListsSig.value = [...taskListsSig.value, n]; setK(`list:${n}`); } setNewList(null); }}>
-              <input autoFocus class="w-full h-10 px-3 rounded-lg border border-acc bg-c0 text-[14px] outline-none" placeholder="Untitled list" value={newList} onInput={(e) => setNewList((e.target as HTMLInputElement).value)} onBlur={() => setNewList(null)} />
+              <input autoFocus class="w-full h-10 px-3 rounded-lg border border-acc bg-c0 text-body outline-none" placeholder="Untitled list" value={newList} onInput={(e) => setNewList((e.target as HTMLInputElement).value)} onBlur={() => setNewList(null)} />
             </form>}
       </aside>
 
       <section class="flex-1 min-w-0 flex flex-col rounded-[var(--radius-card)] overflow-hidden">
         <header class="px-5 pt-5 pb-3">
-          <div class="md:hidden mb-2"><select class="h-9 px-2 rounded-lg border border-line bg-c0 text-[14px]" value={k} onChange={(e) => setK((e.target as HTMLSelectElement).value as ListKey)}>{SMART.map((s) => <option key={s.k} value={s.k}>{s.label}</option>)}{sortAbc(taskListsSig.value).map((n) => <option key={n} value={`list:${n}`}>{n}</option>)}</select></div>
+          <div class="md:hidden mb-2"><select class="h-9 px-2 rounded-lg border border-line bg-c0 text-body" value={k} onChange={(e) => setK((e.target as HTMLSelectElement).value as ListKey)}>{SMART.map((s) => <option key={s.k} value={s.k}>{s.label}</option>)}{sortAbc(taskListsSig.value).map((n) => <option key={n} value={`list:${n}`}>{n}</option>)}</select></div>
           <h1 class="flex items-center gap-2.5 t-title"><span class="text-acc"><Icon name={meta.icon} size={22} /></span>{meta.label}</h1>
-          {k === "myday" && <div class="text-[14px] text-c3 mt-0.5">{day}</div>}
+          {k === "myday" && <div class="text-body text-c3 mt-0.5">{day}</div>}
         </header>
         <div class="flex-1 min-h-0 overflow-y-auto px-4 pb-3 flex flex-col gap-1">
           {open.map((t) => <Row key={t.id} t={t} sel={sel === t.id} onSel={() => setSel(t.id)} />)}
-          {!open.length && <div class="text-center py-10 text-c3"><div class="text-[16px] font-semibold text-c4">{k === "myday" ? "Focus on your day" : "Nothing to do here"}</div><div class="text-[14px] mt-1">{k === "myday" ? "Add tasks you want to finish today." : "Add a task below."}</div></div>}
+          {!open.length && <div class="text-center py-10 text-c3"><div class="text-head font-semibold text-c4">{k === "myday" ? "Focus on your day" : "Nothing to do here"}</div><div class="text-body mt-1">{k === "myday" ? "Add tasks you want to finish today." : "Add a task below."}</div></div>}
           {done.length > 0 && <>
-            <button onClick={() => setShowDone(!showDone)} class="self-start mt-2 mb-1 inline-flex items-center gap-1.5 h-8 px-2.5 !min-h-0 rounded-md bg-c0/80 text-[14px] font-semibold cursor-pointer hover:bg-c0">
+            <button onClick={() => setShowDone(!showDone)} class="self-start mt-2 mb-1 inline-flex items-center gap-1.5 h-8 px-2.5 !min-h-0 rounded-md bg-c0/80 text-body font-semibold cursor-pointer hover:bg-c0">
               <span class={`transition-transform ${showDone ? "rotate-90" : ""}`}><Icon name="right" size={13} /></span>Completed <span class="text-c3 num">{done.length}</span>
             </button>
             {showDone && done.map((t) => <Row key={t.id} t={t} sel={sel === t.id} onSel={() => setSel(t.id)} />)}
@@ -217,8 +217,8 @@ export function Todo() {
         </div>
         <form class="mx-4 mb-4 flex items-center gap-3 h-12 px-4 rounded-lg bg-c0 border border-line focus-within:border-acc text-acc" onSubmit={(e) => { e.preventDefault(); add(); }} onClick={() => input.current?.focus()}>
           <Icon name="plus" size={18} />
-          <input id="todo-add" ref={input} class="flex-1 min-w-0 bg-transparent outline-none text-[14px] text-c4 placeholder:text-acc" placeholder="Add a task" value={draft} onInput={(e) => setDraft((e.target as HTMLInputElement).value)} />
-          {draft && <button type="submit" class="h-8 px-3 !min-h-0 rounded-md bg-acc text-on-acc text-[12px] font-semibold cursor-pointer">Add</button>}
+          <input id="todo-add" ref={input} class="flex-1 min-w-0 bg-transparent outline-none text-body text-c4 placeholder:text-acc" placeholder="Add a task" value={draft} onInput={(e) => setDraft((e.target as HTMLInputElement).value)} />
+          {draft && <button type="submit" class="h-8 px-3 !min-h-0 rounded-md bg-acc text-on-acc text-meta font-semibold cursor-pointer">Add</button>}
         </form>
       </section>
 
@@ -237,17 +237,17 @@ export function LinkedTasks({ kind, refNo }: { kind: string; refNo: string }) {
   const mine = tasksSig.value.filter((t) => t.link?.ref === refNo);
   return (
     <div class="mb-3">
-      <h3 class="font-semibold text-[14px] mb-1.5 flex justify-between items-center">Tasks <a href="/todo" class="text-[12px] underline">To-do →</a></h3>
+      <h3 class="font-semibold text-body mb-1.5 flex justify-between items-center">Tasks <a href="/todo" class="text-meta underline">To-do →</a></h3>
       <ul class="flex flex-col">
         {mine.map((t) => (
-          <li key={t.id} class="flex items-center gap-2 py-1.5 border-t border-line text-[14px]">
+          <li key={t.id} class="flex items-center gap-2 py-1.5 border-t border-line text-body">
             <Check t={t} /><span class={`flex-1 min-w-0 truncate ${t.done ? "line-through text-c3" : ""}`}>{t.title}</span>
-            {t.due && <span class="text-[12px] whitespace-nowrap" style={{ color: t.done ? "var(--c-3)" : dueTone(t.due) }}>{dueText(t.due)}</span>}
+            {t.due && <span class="text-meta whitespace-nowrap" style={{ color: t.done ? "var(--c-3)" : dueTone(t.due) }}>{dueText(t.due)}</span>}
           </li>
         ))}
       </ul>
       <form class="flex items-center gap-2 h-9 px-2 mt-1 rounded-lg bg-c1 text-acc" onSubmit={(e) => { e.preventDefault(); if (!v.trim()) return; tasksSig.value = [{ id: uid(), title: v.trim(), due: today(), done: false, who: myName(), created: today(), link: { kind, ref: refNo } }, ...tasksSig.value]; log("Added task", `${v.trim()} → ${refNo}`); setV(""); }}>
-        <Icon name="plus" size={14} /><input class="flex-1 min-w-0 bg-transparent outline-none text-[14px] text-c4 placeholder:text-acc" placeholder="Add a task for this" value={v} onInput={(e) => setV((e.target as HTMLInputElement).value)} />
+        <Icon name="plus" size={14} /><input class="flex-1 min-w-0 bg-transparent outline-none text-body text-c4 placeholder:text-acc" placeholder="Add a task for this" value={v} onInput={(e) => setV((e.target as HTMLInputElement).value)} />
       </form>
     </div>
   );

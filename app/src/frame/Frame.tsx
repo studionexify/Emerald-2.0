@@ -56,40 +56,35 @@ function Sidebar() {
   if (isExternal()) return null;
   const mine = (gs: typeof NAV_GROUPS) => gs.map((g) => ({ ...g, items: g.items.filter((n) => can(moduleOf(n.href)) && !(c && n.sub)) })).filter((g) => g.items.length);
   const look = (on: boolean) => (on ? "bg-rail-on text-rail-fg font-semibold" : "text-rail-fg/90 font-medium hover:bg-rail-on/50 hover:text-rail-fg");
-  /* collapsed: icon with its name below; open: icon and name on one line */
-  const row = c ? "flex-col justify-center gap-1 h-[52px] [@media(max-height:840px)]:h-[46px] [@media(max-height:840px)]:gap-0.5 text-[12px] leading-none text-center" : "gap-3 h-10 [@media(max-height:840px)]:h-[34px] px-3 text-[14px]";
-  const ico = (name: string, on: boolean) => <span class={`shrink-0 ${on ? "" : "text-rail-dim"}`}><Icon name={name} size={19} /></span>;
+  /* narrow: icon with its name below; open: icon and name on one line. Both fit a 660px-high window without scrolling. */
+  const row = c ? "flex-col justify-center gap-1 h-[46px] pointer-fine:h-[40px] pointer-fine:gap-[3px] text-meta pointer-fine:!text-[11px] !leading-none text-center" : "gap-2.5 h-10 pointer-fine:h-[29px] px-2.5 text-body";
+  const ico = (name: string, on: boolean) => <span class={`shrink-0 ${on ? "" : "text-rail-dim"}`}><Icon name={name} size={16} /></span>;
   const item = (n: NavItem) => {
     const on = c && n.href === "/work/orders" ? navOn(path, n.href) || NAV_GROUPS[1].items.some((s) => s.sub && s.href === path) : navOn(path, n.href), k = navCount(n.href);
     return (
       <a key={n.href} href={n.href} aria-current={on ? "page" : undefined}
-        class={`relative flex items-center rounded-[10px] ${n.sub ? "h-9 [@media(max-height:840px)]:h-[30px] ml-[21px] pl-4 pr-2.5 text-[14px]" : row} ${look(on)} ${n.sub && !on ? "!text-rail-dim" : ""}`}>
+        class={`relative flex items-center rounded-lg ${n.sub ? "h-9 pointer-fine:h-[26px] ml-[18px] pl-[17px] pr-2.5 text-body" : row} ${look(on)} ${n.sub && !on ? "!text-rail-dim" : ""}`}>
         {n.sub ? <span aria-hidden="true" class="absolute -left-px inset-y-0 w-px bg-rail-line" /> : ico(n.icon, on)}
         <span class={c ? "whitespace-nowrap" : "flex-1 min-w-0"}>{n.label}</span>
-        {k > 0 && <span class={`num text-[12px] ${c ? "absolute top-1 left-1/2 ml-3 min-w-[18px] h-[18px] px-1 rounded-full bg-rail-fg text-rail leading-[18px] text-center" : "font-medium text-rail-dim"}`}>{k}</span>}
+        {k > 0 && <span class={`num text-meta ${c ? "absolute top-1 left-1/2 ml-3 min-w-[18px] h-[18px] px-1 rounded-full bg-rail-fg text-rail leading-[18px] text-center" : "font-medium text-rail-dim"}`}>{k}</span>}
       </a>
     );
   };
-  const tool = `rounded-[10px] inline-flex flex-col items-center justify-center gap-1 cursor-pointer text-[12px] leading-none font-medium text-rail-dim hover:bg-rail-on/50 hover:text-rail-fg ${c ? "h-11" : "h-12 flex-1"}`;
-  const dark = theme.value === "dark", setOn = isActive(path, SETTINGS.href);
+  const setOn = isActive(path, SETTINGS.href);
   return (
-    <aside aria-label="Main navigation" class={`hidden md:flex flex-col shrink-0 min-h-0 bg-rail text-rail-fg pl-[env(safe-area-inset-left)] pt-[env(safe-area-inset-top)] ${c ? "w-[88px]" : "w-[232px]"}`}>
-      <a href="/" aria-label="Emerald home" class={`h-14 shrink-0 flex items-center gap-2 ${c ? "justify-center" : "px-4"}`}><Logo size={34} />{!c && <span class="text-[20px] font-semibold tracking-tight">Emerald</span>}</a>
-      <nav ref={nav} class={`rail-scroll flex-1 min-h-0 overflow-y-auto overscroll-contain hide-scroll flex flex-col pb-2 ${c ? "gap-1.5 px-1.5" : "gap-2.5 [@media(max-height:840px)]:gap-1.5 px-2.5"}`}>
+    <aside aria-label="Main navigation" class={`hidden md:flex flex-col shrink-0 min-h-0 bg-rail text-rail-fg pl-[env(safe-area-inset-left)] pt-[env(safe-area-inset-top)] ${c ? "w-[84px] pointer-fine:w-[74px]" : "w-[224px] pointer-fine:w-[196px]"}`}>
+      <a href="/" aria-label="Emerald home" class={`h-14 shrink-0 flex items-center gap-2 ${c ? "justify-center" : "px-4"}`}><Logo size={28} />{!c && <span class="text-head font-semibold tracking-tight">Emerald</span>}</a>
+      <nav ref={nav} class={`rail-scroll flex-1 min-h-0 overflow-y-auto overscroll-contain hide-scroll flex flex-col pb-2 ${c ? "gap-[5px] px-1.5" : "gap-2 px-2"}`}>
         {mine(NAV_GROUPS).map((g, gi) => (
           <div key={g.label || gi} class="flex flex-col gap-px">
-            {g.label && (c ? <div class="h-px mx-3 mb-1.5 bg-rail-line" /> : <div class="px-3 pb-1 [@media(max-height:840px)]:pb-0 text-[12px] text-rail-dim">{g.label}</div>)}
+            {g.label && (c ? <div class="h-px mx-3 mb-[5px] bg-rail-line" /> : <div class="px-2.5 pb-0.5 text-meta text-rail-dim">{g.label}</div>)}
             {g.items.map(item)}
           </div>
         ))}
       </nav>
-      <div class={`shrink-0 pb-1.5 ${c ? "px-1.5" : "px-2.5"}`}>
-        <a href="/more" aria-current={others ? "page" : undefined} class={`flex items-center rounded-[10px] ${row} ${look(others)}`}>{ico("grid", others)}<span>Others</span></a>
-      </div>
-      <div class={`shrink-0 flex gap-0.5 p-1.5 border-t border-rail-line ${c ? "flex-col" : ""}`}>
-        <a href={SETTINGS.href} aria-current={setOn ? "page" : undefined} class={`${tool} ${setOn ? "!bg-rail-on !text-rail-fg" : ""}`}><Icon name={SETTINGS.icon} size={18} />{SETTINGS.label}</a>
-        <button onClick={toggleTheme} aria-label="Toggle theme" class={tool}><Icon name={dark ? "sun" : "moon"} size={18} />{dark ? "Light" : "Dark"}</button>
-        <button onClick={toggleNav} aria-label={c ? "Expand navigation" : "Collapse navigation"} aria-expanded={!c} class={tool}><Icon name="panel" size={18} />{c ? "Expand" : "Collapse"}</button>
+      <div class={`shrink-0 flex flex-col gap-px border-t border-rail-line py-1.5 ${c ? "px-1.5" : "px-2"}`}>
+        <a href="/more" aria-current={others ? "page" : undefined} class={`flex items-center rounded-lg ${row} ${look(others)}`}>{ico("grid", others)}<span>Others</span></a>
+        <a href={SETTINGS.href} aria-current={setOn ? "page" : undefined} class={`flex items-center rounded-lg ${row} ${look(setOn)}`}>{ico(SETTINGS.icon, setOn)}<span>{SETTINGS.label}</span></a>
       </div>
     </aside>
   );
@@ -99,9 +94,9 @@ function Sidebar() {
 function Bell() {
   const n = urgentCount();
   return (
-    <a href="/alerts" aria-label={`Attention (${n} urgent)`} title="Attention" class="w-11 h-11 md:w-9 md:h-9 rounded-[10px] hover:bg-c0 flex items-center justify-center relative shrink-0">
-      <Icon name="bell" size={19} />
-      {n > 0 && <span class="absolute top-1 right-1 md:top-0 md:right-0 min-w-4 h-4 px-1 rounded-full bg-late text-c0 text-[12px] leading-4 text-center num">{n}</span>}
+    <a href="/alerts" aria-label={`Attention (${n} urgent)`} title="Attention" class="w-11 h-11 md:w-9 md:h-9 rounded-lg hover:bg-c0 flex items-center justify-center relative shrink-0">
+      <Icon name="bell" size={17} />
+      {n > 0 && <span class="absolute top-1 right-1 md:top-0 md:right-0 min-w-4 h-4 px-1 rounded-full bg-late text-c0 text-meta leading-4 text-center num">{n}</span>}
     </a>
   );
 }
@@ -115,21 +110,24 @@ function SyncDot() {
 /** Top bar: find anything, create anything, what needs you. The page names itself just below. */
 function TopBar() {
   const { path } = useLocation();
-  const ext = isExternal();
+  const ext = isExternal(), dark = theme.value === "dark";
+  const iconBtn = "hidden md:flex w-9 h-9 items-center justify-center rounded-lg text-c3 hover:bg-c0 cursor-pointer shrink-0";
   return (
     <header class="shrink-0 bg-canvas relative z-30 pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] max-md:pl-[env(safe-area-inset-left)]">
-      <div class="h-14 flex items-center gap-1 md:gap-2 px-2 md:px-5 2xl:px-6">
+      <div class="h-14 md:h-13 flex items-center gap-1 md:gap-2 px-2 md:px-4 2xl:px-6">
+        {!ext && <button onClick={toggleNav} aria-label={collapsed.value ? "Expand navigation" : "Collapse navigation"} title={collapsed.value ? "Expand menu" : "Collapse menu"} aria-expanded={!collapsed.value} class={iconBtn}><Icon name="panel" size={16} /></button>}
         <a href="/" aria-label="Emerald home" class={`${ext ? "" : "md:hidden"} w-11 h-11 flex items-center justify-center shrink-0`}><Logo size={32} /></a>
-        {ext ? <span class="flex-1 text-[16px] font-semibold">Emerald</span> : (
-          <button onClick={() => (finding.value = true)} aria-label="Search" aria-keyshortcuts="Meta+K Control+K" class="flex-1 md:max-w-[420px] min-w-0 h-10 md:h-9 px-3 rounded-[10px] bg-c0 border border-line hover:border-c2 flex items-center gap-2 text-c2 text-[14px] text-left cursor-pointer">
-            <Icon name="search" size={16} /><span class="flex-1 min-w-0 whitespace-nowrap overflow-hidden">Search<span class="max-md:hidden"> or jump to</span></span><kbd class="hidden lg:inline font-sans text-[12px]">⌘K</kbd>
+        {ext ? <span class="flex-1 text-head font-semibold">Emerald</span> : (
+          <button onClick={() => (finding.value = true)} aria-label="Search" aria-keyshortcuts="Meta+K Control+K" class="flex-1 md:max-w-[340px] min-w-0 h-10 md:h-9 px-3 rounded-lg bg-c0 border border-line hover:border-c2 flex items-center gap-2 text-c2 text-body text-left cursor-pointer">
+            <Icon name="search" size={16} /><span class="flex-1 min-w-0 whitespace-nowrap overflow-hidden">Search<span class="max-md:hidden"> or jump to</span></span><kbd class="hidden lg:inline font-sans text-meta">⌘K</kbd>
           </button>)}
         <div class="ml-auto flex items-center gap-0.5 md:gap-1 shrink-0">
           <SyncDot />
           {!ext && <NewMenu path={path} />}
+          <button onClick={toggleTheme} aria-label="Toggle theme" title={dark ? "Light mode" : "Dark mode"} class={iconBtn}><Icon name={dark ? "sun" : "moon"} size={16} /></button>
           {!ext && <Bell />}
           <a href="/settings" aria-label={`Settings — ${me.value?.name}`} title={me.value?.name} class="hidden md:flex w-9 h-9 items-center justify-center shrink-0">
-            <span class="w-8 h-8 rounded-full bg-rail text-rail-fg flex items-center justify-center text-[14px] font-semibold">{me.value?.name[0]}</span>
+            <span class="w-7 h-7 rounded-full bg-rail text-rail-fg flex items-center justify-center text-meta font-semibold">{me.value?.name[0]}</span>
           </a>
         </div>
       </div>
@@ -141,16 +139,16 @@ function NewMenu({ path }: { path: string }) {
   const items = newFor(path);
   const [on, setOn] = useState(false);
   useEffect(() => { if (!on) return; const f = () => setOn(false); addEventListener("click", f); return () => removeEventListener("click", f); }, [on]);
-  const cls = `h-10 md:h-9 max-md:w-10 md:px-3.5 rounded-[10px] border ${path === "/" ? "bg-acc text-on-acc border-transparent hover:brightness-110" : "bg-c0 border-line hover:border-c2"} inline-flex items-center justify-center gap-1.5 text-[14px] font-semibold cursor-pointer`;
+  const cls = `h-10 md:h-9 max-md:w-10 md:px-3.5 rounded-lg border ${path === "/" ? "bg-acc text-on-acc border-transparent hover:brightness-110" : "bg-c0 border-line hover:border-c2"} inline-flex items-center justify-center gap-1.5 text-body font-semibold cursor-pointer`;
   const word = (t: string) => <span class="max-md:sr-only">{t}</span>;
   if (items.length === 1) return <button class={cls} onClick={() => runNew(items[0])}><Icon name="plus" size={16} />{word(`New ${items[0].label.toLowerCase()}`)}</button>;
   return (
     <div class="relative" onClick={(e) => e.stopPropagation()}>
       <button class={cls} aria-haspopup="menu" aria-expanded={on} onClick={() => setOn(!on)}><Icon name="plus" size={16} />{word("New")}</button>
       {on && (
-        <div role="menu" class="absolute right-0 top-11 z-40 w-56 rounded-[14px] bg-c0 shadow-lift p-1.5 pop-in">
+        <div role="menu" class="absolute right-0 top-11 z-40 w-56 rounded-xl bg-c0 shadow-lift p-1.5 pop-in">
           {items.map((it) => (
-            <button key={it.label} role="menuitem" onClick={() => { setOn(false); runNew(it); }} class="w-full flex items-center gap-3 h-11 md:h-9 px-3 rounded-lg text-[14px] font-medium text-left hover:bg-c1 cursor-pointer">
+            <button key={it.label} role="menuitem" onClick={() => { setOn(false); runNew(it); }} class="w-full flex items-center gap-3 h-11 md:h-9 px-3 rounded-lg text-body font-medium text-left hover:bg-c1 cursor-pointer">
               <span class="text-acc"><Icon name={it.icon} size={17} /></span>{it.label}
             </button>
           ))}
@@ -174,7 +172,7 @@ function Dock() {
         const on = n.href === "/more" ? moreOn : on5(n.href);
         return (
           <a key={n.href} href={n.href} aria-current={on ? "page" : undefined}
-            class={`flex-1 relative flex flex-col items-center justify-center h-[58px] gap-0.5 text-[12px] min-w-0 ${on ? "text-c4 font-semibold" : "text-c2 font-medium"}`}>
+            class={`flex-1 relative flex flex-col items-center justify-center h-[58px] gap-0.5 text-meta min-w-0 ${on ? "text-c4 font-semibold" : "text-c2 font-medium"}`}>
             <span class={`relative inline-flex items-center justify-center h-7 w-14 rounded-full ${on ? "bg-acc-bg text-acc" : ""}`}><Icon name={n.icon} size={21} />
             </span>
             <span>{n.label}</span>

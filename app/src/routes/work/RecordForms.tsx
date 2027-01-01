@@ -34,11 +34,11 @@ export function RecordSheet({ order: o, field, onClose, onDone }: Props) {
     save = () => (g("po").trim() ? done({ po: g("po").trim() }, `PO ${g("po").trim()} recorded`) : fail("Enter the PO number."));
   } else if (field === "buildSheet") {
     title = "Build sheet";
-    body = <p class="text-[14px]">Confirm the build sheet (files, plates, colours, machine) has been prepared for this order.</p>;
+    body = <p class="text-body">Confirm the build sheet (files, plates, colours, machine) has been prepared for this order.</p>;
     save = () => done({ buildSheet: true }, "Build sheet ready"); label = "Build sheet is ready";
   } else if (field === "jobsDone") {
     title = "Jobs off the floor";
-    body = <div class="text-[14px] flex flex-col gap-2"><p>{prog.printed} of {prog.qty} pieces logged as printed{prog.pending ? ` · ${prog.pending} still to print` : ""}.</p><p class="t-meta">Prints are logged on the Floor sheet / Production page; this ticks when everything is printed.</p>
+    body = <div class="text-body flex flex-col gap-2"><p>{prog.printed} of {prog.qty} pieces logged as printed{prog.pending ? ` · ${prog.pending} still to print` : ""}.</p><p class="t-meta">Prints are logged on the Floor sheet / Production page; this ticks when everything is printed.</p>
       <Button variant="outline" onClick={() => { onClose(); navigate("/work/production"); }}>Open Production</Button></div>;
     save = () => (prog.pending > 0 ? fail(`${prog.pending} pieces are still to print — log them first.`) : done({ jobsDone: true }, "All jobs off the floor")); label = "All printed";
   } else if (field === "qcLogged") {
@@ -64,7 +64,7 @@ export function RecordSheet({ order: o, field, onClose, onDone }: Props) {
       packRecSig.value = [{ id: uid(), order: o.no, box: g("box"), weight: g("weight"), materials: g("pm") ? `${g("pq", "1")} × ${g("pm")}` : "", cost, by: who(), notes: "", date: today() }, ...packRecSig.value]; done({ packed: true }, "Packing recorded"); };
   } else if (field === "invoiced") {
     title = "Invoice";
-    body = <p class="text-[14px]">{invoicesSig.value.some((i) => i.orderNo === o.no && i.status === "issued") ? "An invoice is already issued for this order." : "The order is ticked as invoiced when its invoice is issued. Create the draft, check it, and issue it."}</p>;
+    body = <p class="text-body">{invoicesSig.value.some((i) => i.orderNo === o.no && i.status === "issued") ? "An invoice is already issued for this order." : "The order is ticked as invoiced when its invoice is issued. Create the draft, check it, and issue it."}</p>;
     save = () => { import("../../data/invoicing").then(({ newDraft, lookupParty, blankParty }) => { newDraft({ billTo: lookupParty({ name: o.customer }) ?? { ...blankParty(), name: o.customer }, orderNo: o.no, lines: o.items.map((i) => ({ desc: `${i.name} (${i.material} ${i.colour})`, hsn: "491199", qty: i.qty, rate: i.price })) }); onClose(); navigate("/work/invoice"); }); }; label = "Create invoice draft";
   } else if (field === "tracking") {
     title = "Courier handover";
@@ -95,7 +95,7 @@ export function RecordSheet({ order: o, field, onClose, onDone }: Props) {
   }
   return (
     <Sheet open onClose={onClose} title={`${title} · ${o.no}`} footer={<><Button variant="outline" onClick={onClose}>Cancel</Button>{save && <Button onClick={() => { setErr(""); save!(); }}>{label}</Button>}</>}>
-      <div class="w-full md:w-[min(440px,86vw)] flex flex-col gap-3">{body}{err && <p role="alert" class="text-[14px] font-semibold text-red">{err}</p>}</div>
+      <div class="w-full md:w-[min(440px,86vw)] flex flex-col gap-3">{body}{err && <p role="alert" class="text-body font-semibold text-red">{err}</p>}</div>
     </Sheet>
   );
 }
@@ -108,7 +108,7 @@ export function AddBatchSheet({ order, onClose, onDone }: { order: Order; onClos
       <div class="w-full md:w-[min(440px,86vw)] flex flex-col gap-3">
         <Field label="Item"><select class={inputCls} value={name} onChange={(e) => setName(val(e))}>{order.items.map((i) => <option key={i.name}>{i.name}</option>)}</select></Field>
         <Field label="Units in this batch"><input class={inputCls} type="number" min="1" value={units} onInput={(e) => setUnits(val(e))} /></Field>
-        {err && <p role="alert" class="text-[14px] font-semibold text-red">{err}</p>}
+        {err && <p role="alert" class="text-body font-semibold text-red">{err}</p>}
       </div>
     </Sheet>
   );
@@ -127,7 +127,7 @@ export function BatchTrackingSheet({ batch: b, onClose, onDone }: { batch: Batch
         <Field label="Courier"><input class={inputCls} value={courier} onInput={(e) => setCourier(val(e))} /></Field>
         <Field label="Tracking number"><input class={inputCls} value={trk} onInput={(e) => setTrk(val(e))} /></Field>
         <Field label="Freight we paid ₹"><input class={inputCls} type="number" min="0" value={paid} onInput={(e) => setPaid(val(e))} /></Field>
-        {err && <p role="alert" class="text-[14px] font-semibold text-red">{err}</p>}
+        {err && <p role="alert" class="text-body font-semibold text-red">{err}</p>}
       </div>
     </Sheet>
   );

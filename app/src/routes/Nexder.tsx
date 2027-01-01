@@ -27,16 +27,16 @@ function Grow({ value, placeholder, onInput }: { value: string; placeholder?: st
   const fit = () => { const t = r.current; if (t) { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; } };
   useEffect(fit, [value]);
   return <textarea ref={r} rows={1} value={value} placeholder={placeholder} aria-label="Name" onInput={(e) => { onInput((e.target as HTMLTextAreaElement).value.replace(/\n/g, " ")); fit(); }} onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
-    class="w-full min-h-8 px-3 py-[5px] rounded-xl border border-line bg-c0 text-c4 text-[14px] placeholder:text-c2 focus:border-acc outline-none resize-none overflow-hidden leading-snug" />;
+    class="w-full min-h-8 px-3 py-[5px] rounded-xl border border-line bg-c0 text-c4 text-body placeholder:text-c2 focus:border-acc outline-none resize-none overflow-hidden leading-snug" />;
 }
 const Row = ({ title, meta, open, children }: { title: string; meta?: ComponentChildren; open?: boolean; children: ComponentChildren }) => (
   <details open={open} class="rounded-xl border border-line bg-c0 min-w-0">
-    <summary class="flex items-center gap-2 px-3 py-2.5"><span class="text-[14px] font-semibold">{title}</span><span class="t-meta min-w-0 flex-1 break-words">{meta}</span><span class="chev text-c3 inline-flex"><Icon name="right" size={13} /></span></summary>
+    <summary class="flex items-center gap-2 px-3 py-2.5"><span class="text-body font-semibold">{title}</span><span class="t-meta min-w-0 flex-1 break-words">{meta}</span><span class="chev text-c3 inline-flex"><Icon name="right" size={13} /></span></summary>
     <div class="px-3 pb-3 grid gap-2.5">{children}</div>
   </details>
 );
 const Seg = <T extends string>({ value, on, items }: { value: T; on: (v: T) => void; items: [T, string][] }) => (
-  <div class="inline-flex rounded-full bg-c1 p-0.5 max-w-full flex-wrap">{items.map(([k, l]) => <button type="button" key={k} aria-pressed={value === k} onClick={() => on(k)} class={`h-7 px-3 !min-h-0 rounded-full text-[12px] cursor-pointer ${value === k ? "bg-acc text-on-acc font-semibold" : "text-c3 font-medium"}`}>{l}</button>)}</div>
+  <div class="inline-flex rounded-full bg-c1 p-0.5 max-w-full flex-wrap">{items.map(([k, l]) => <button type="button" key={k} aria-pressed={value === k} onClick={() => on(k)} class={`h-7 px-3 !min-h-0 rounded-full text-meta cursor-pointer ${value === k ? "bg-acc text-on-acc font-semibold" : "text-c3 font-medium"}`}>{l}</button>)}</div>
 );
 
 /** A small drop-down panel that closes on an outside click, on Escape, and (for menus) after a choice. */
@@ -50,12 +50,12 @@ function Pop({ label, icon, menu, children }: { label: string; icon: "more" | "r
   }, []);
   return (
     <details ref={r} class="relative">
-      <summary class="h-8 px-3 rounded-full border border-line bg-c0 text-[14px] font-semibold inline-flex items-center gap-1.5 cursor-pointer list-none select-none"><Icon name={icon} size={13} />{label}</summary>
+      <summary class="h-8 px-3 rounded-full border border-line bg-c0 text-body font-semibold inline-flex items-center gap-1.5 cursor-pointer list-none select-none"><Icon name={icon} size={13} />{label}</summary>
       <div onClick={menu ? (e) => { if ((e.target as Element).closest("button") && r.current) r.current.open = false; } : undefined} class="absolute right-0 md:left-0 md:right-auto z-30 mt-1 min-w-52 max-w-[calc(100vw-2rem)] rounded-xl border border-line bg-c0 shadow-xl p-2 grid gap-1.5">{children}</div>
     </details>
   );
 }
-const menuItem = "h-9 px-2.5 !min-h-0 rounded-lg inline-flex items-center gap-2 text-[14px] font-medium text-left cursor-pointer hover:bg-c1 w-full";
+const menuItem = "h-9 px-2.5 !min-h-0 rounded-lg inline-flex items-center gap-2 text-body font-medium text-left cursor-pointer hover:bg-c1 w-full";
 
 /* ---------------------------------------------------------------- page */
 type Panel = null | { k: "new" } | { k: "edit"; id: string } | { k: "view"; id: string };
@@ -107,11 +107,11 @@ const order = (k: SortKey, dir: 1 | -1) => (a: NxDesign, b: NxDesign) => {
 const tpl = (cols: ColKey[]) => ["44px", ...(cols.includes("no") ? ["64px"] : []), "minmax(0,2fr)", ...COLDEFS.filter((c) => c.k !== "no" && cols.includes(c.k)).map((c) => c.w)].join(" ");
 function Cell({ d, k }: { d: NxDesign; k: ColKey }) {
   const mm = top(d.sizes?.map((x) => x.mm) ?? []), gr = top(d.sizes?.map((x) => x.g) ?? []), mn = top(d.sizes?.map((x) => x.min) ?? []), fs = d.files.reduce((a, f) => a + f.size, 0);
-  const num = "hidden md:block text-right num text-[14px]";
+  const num = "hidden md:block text-right num text-body";
   switch (k) {
-    case "no": return <span class="hidden md:block num text-[14px] text-c3">{d.no}</span>;
+    case "no": return <span class="hidden md:block num text-body text-c3">{d.no}</span>;
     case "cats": { const ids = catsOf(d); return <span class="hidden md:flex flex-wrap gap-1 min-w-0">{ids.length ? ids.map((id) => <span key={id} class={`${chipCls} bg-c1 text-c3 max-w-full truncate`}>{catName(id)}</span>) : <span class="t-meta">—</span>}</span>; }
-    case "designer": return <span class="hidden md:block text-[14px] truncate" title={d.designer}>{d.designer || <span class="t-meta">—</span>}</span>;
+    case "designer": return <span class="hidden md:block text-body truncate" title={d.designer}>{d.designer || <span class="t-meta">—</span>}</span>;
     case "price": return <span class={num}>{d.price ? inr(d.price) : "—"}</span>;
     case "size": return <span class={num}>{mm ? `${mm} mm` : "—"}</span>;
     case "g": return <span class={num}>{gr ? `${gr} g` : "—"}</span>;
@@ -185,39 +185,39 @@ export default function Nexder() {
         {pf.layout === "cards" && <label class="inline-flex items-center gap-1.5 h-8 text-c3" title={`Card size: ${pf.card} px`}><span class="sr-only">Card size</span><Icon name="image" size={12} />
           <input type="range" aria-label="Card size" min={CARD_MIN} max={CARD_MAX} step={CARD_STEP} value={pf.card} onInput={(e) => setPrefs({ card: cardPx((e.target as HTMLInputElement).value) })} class="w-24 !min-h-0 accent-c4 cursor-pointer" /><Icon name="image" size={18} /></label>}
         <Pop label="View" icon="rows">
-          <label class="grid gap-1 text-[12px] font-medium text-c3">Sort by<span class="flex gap-1.5">
+          <label class="grid gap-1 text-meta font-medium text-c3">Sort by<span class="flex gap-1.5">
             <select aria-label="Sort by" value={pf.sort} onChange={(e) => setPrefs({ sort: (e.target as HTMLSelectElement).value as SortKey, dir: 1 })} class={`${inputCls} cursor-pointer`}>{SORTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
             <button type="button" aria-label={pf.dir === 1 ? "Ascending. Press for descending" : "Descending. Press for ascending"} title={pf.dir === 1 ? "Ascending (A→Z, low→high, old→new)" : "Descending (Z→A, high→low, new→old)"} onClick={() => setPrefs({ dir: (pf.dir * -1) as 1 | -1 })} class="h-8 w-8 !min-h-0 shrink-0 rounded-lg border border-line bg-c0 inline-flex items-center justify-center cursor-pointer"><span class={`inline-flex ${pf.dir === -1 ? "rotate-180" : ""}`}><Icon name="down" size={14} /></span></button></span></label>
-          <label class="grid gap-1 text-[12px] font-medium text-c3">Group by
+          <label class="grid gap-1 text-meta font-medium text-c3">Group by
             <select aria-label="Group by" value={pf.group ? "cat" : "none"} onChange={(e) => setPrefs({ group: (e.target as HTMLSelectElement).value === "cat" })} class={`${inputCls} cursor-pointer`}><option value="cat">Category</option><option value="none">None</option></select></label>
-          {pf.layout === "list" && <div class="hidden md:grid gap-0.5 border-t border-line pt-1.5"><span class="text-[12px] font-medium text-c3 px-1">Columns</span>
-            <label class="flex items-center gap-2 px-2 h-8 text-[14px] text-c3"><input type="checkbox" checked disabled /> Name</label>
-            {COLDEFS.map((c) => <label key={c.k} class="flex items-center gap-2 px-2 h-8 text-[14px] cursor-pointer"><input type="checkbox" checked={pf.cols.includes(c.k)} onChange={() => setPrefs({ cols: pf.cols.includes(c.k) ? pf.cols.filter((x) => x !== c.k) : COLDEFS.map((d) => d.k).filter((k) => k === c.k || pf.cols.includes(k)) })} /> {c.label}</label>)}
-            <button type="button" onClick={() => setPrefs({ cols: DEFAULT_COLS })} class="text-[12px] underline text-c3 text-left px-2 h-7 !min-h-0 cursor-pointer">Reset columns</button></div>}
+          {pf.layout === "list" && <div class="hidden md:grid gap-0.5 border-t border-line pt-1.5"><span class="text-meta font-medium text-c3 px-1">Columns</span>
+            <label class="flex items-center gap-2 px-2 h-8 text-body text-c3"><input type="checkbox" checked disabled /> Name</label>
+            {COLDEFS.map((c) => <label key={c.k} class="flex items-center gap-2 px-2 h-8 text-body cursor-pointer"><input type="checkbox" checked={pf.cols.includes(c.k)} onChange={() => setPrefs({ cols: pf.cols.includes(c.k) ? pf.cols.filter((x) => x !== c.k) : COLDEFS.map((d) => d.k).filter((k) => k === c.k || pf.cols.includes(k)) })} /> {c.label}</label>)}
+            <button type="button" onClick={() => setPrefs({ cols: DEFAULT_COLS })} class="text-meta underline text-c3 text-left px-2 h-7 !min-h-0 cursor-pointer">Reset columns</button></div>}
         </Pop>
         {foldable && <span class="inline-flex gap-1">
-          <button type="button" onClick={() => setPrefs({ shut: groups.map((x) => x.c?.id ?? "none") })} disabled={allShut} class="h-8 px-3 !min-h-0 rounded-full border border-line bg-c0 text-[14px] font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-default">Collapse all</button>
-          <button type="button" onClick={() => setPrefs({ shut: [] })} disabled={!anyShut} class="h-8 px-3 !min-h-0 rounded-full border border-line bg-c0 text-[14px] font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-default">Expand all</button></span>}
+          <button type="button" onClick={() => setPrefs({ shut: groups.map((x) => x.c?.id ?? "none") })} disabled={allShut} class="h-8 px-3 !min-h-0 rounded-full border border-line bg-c0 text-body font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-default">Collapse all</button>
+          <button type="button" onClick={() => setPrefs({ shut: [] })} disabled={!anyShut} class="h-8 px-3 !min-h-0 rounded-full border border-line bg-c0 text-body font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-default">Expand all</button></span>}
         {shared.length > 0 && <Seg value={view} on={setView} items={[["all", "All"], ["shared", `Shared with me${unseen ? ` · ${unseen} new` : ""}`]]} />}
       </>}
       detail={isDesktop.value ? side : undefined}>
       {view === "shared" && shared.length > 0 && <div class="grid gap-1.5">{shared.map((s) => (
-        <p key={s.id} class="rounded-xl bg-c0 px-3 py-2 text-[14px] break-words"><b>{usersSig.value.find((u) => u.id === s.by)?.name ?? "Someone"}</b> shared {s.designIds.length} design{s.designIds.length > 1 ? "s" : ""} · {shortDate(s.at)}{s.note ? <span class="text-c3"> · “{s.note}”</span> : null}</p>))}</div>}
-      {writable && !priceUndoSig.value.length && undoNote && <p role="status" class="rounded-xl bg-c0 px-3 py-2 text-[14px]">Price change undone: {undoNote}</p>}
-      {writable && priceUndoSig.value.length > 0 && <div role="status" class="rounded-xl bg-c0 px-3 py-2 text-[14px] flex items-center gap-3 flex-wrap">
+        <p key={s.id} class="rounded-xl bg-c0 px-3 py-2 text-body break-words"><b>{usersSig.value.find((u) => u.id === s.by)?.name ?? "Someone"}</b> shared {s.designIds.length} design{s.designIds.length > 1 ? "s" : ""} · {shortDate(s.at)}{s.note ? <span class="text-c3"> · “{s.note}”</span> : null}</p>))}</div>}
+      {writable && !priceUndoSig.value.length && undoNote && <p role="status" class="rounded-xl bg-c0 px-3 py-2 text-body">Price change undone: {undoNote}</p>}
+      {writable && priceUndoSig.value.length > 0 && <div role="status" class="rounded-xl bg-c0 px-3 py-2 text-body flex items-center gap-3 flex-wrap">
         <span class="min-w-0 flex-1 break-words">Prices changed for {priceUndoSig.value[0].items.length} design{priceUndoSig.value[0].items.length > 1 ? "s" : ""} ({priceUndoSig.value[0].label || "bulk change"}){priceUndoSig.value.length > 1 ? ` · ${priceUndoSig.value.length - 1} earlier change${priceUndoSig.value.length > 2 ? "s" : ""} can be undone after` : ""}.{undoNote && <b> {undoNote}</b>}</span>
-        <button type="button" onClick={() => import("../data/nexder-cats").then((m) => { const r = m.undoPrice(); setUndoNote(`${r.restored} restored${r.skipped ? `, ${r.skipped} left as they are (edited since)` : ""}.`); })} class="h-8 px-3 !min-h-0 rounded-full bg-acc text-on-acc text-[14px] font-semibold cursor-pointer">Undo price change</button>
-        <button type="button" onClick={() => { setPriceUndo([]); setUndoNote(""); }} class="text-[12px] text-c3 underline underline-offset-2 cursor-pointer !min-h-0">Keep, dismiss</button></div>}
-      {writable && resumableSig.value.length > 0 && !uploadsSig.value.some((j) => j.state === "run" || j.state === "wait") && <div role="status" class="rounded-xl bg-amb-bg text-amb px-3 py-2 text-[14px] flex items-center gap-3 flex-wrap">
+        <button type="button" onClick={() => import("../data/nexder-cats").then((m) => { const r = m.undoPrice(); setUndoNote(`${r.restored} restored${r.skipped ? `, ${r.skipped} left as they are (edited since)` : ""}.`); })} class="h-8 px-3 !min-h-0 rounded-full bg-acc text-on-acc text-body font-semibold cursor-pointer">Undo price change</button>
+        <button type="button" onClick={() => { setPriceUndo([]); setUndoNote(""); }} class="text-meta text-c3 underline underline-offset-2 cursor-pointer !min-h-0">Keep, dismiss</button></div>}
+      {writable && resumableSig.value.length > 0 && !uploadsSig.value.some((j) => j.state === "run" || j.state === "wait") && <div role="status" class="rounded-xl bg-amb-bg text-amb px-3 py-2 text-body flex items-center gap-3 flex-wrap">
         <span class="min-w-0 flex-1 break-words">{resumableSig.value.length} file{resumableSig.value.length > 1 ? "s were" : " was"} still uploading when this tab was closed or refreshed. Your designs are all here; the files are saved on this device. Continue from this same device to finish sending them to Google Drive.</span>
-        <button type="button" onClick={resumeUploads} class="h-8 px-3 !min-h-0 rounded-full bg-acc text-on-acc text-[14px] font-semibold cursor-pointer">Continue upload</button></div>}
-      {writable && !resumableSig.value.length && !uploadsSig.value.length && designs.some((d) => incomplete(d).length) && <p role="status" class="rounded-xl bg-amb-bg text-amb px-3 py-2 text-[14px]">Some files were saved but never reached Google Drive, and they are not on this device. Continue from the device you added them on, or open a design marked “Upload incomplete” and press Upload again for each file.</p>}
-      {!nexderReady && <p role="status" class="rounded-xl bg-amb-bg text-amb px-3 py-2 text-[14px]">Nexder keeps its files in Google Drive, so it needs cloud sync. Sign in to cloud sync to add or open files.</p>}
+        <button type="button" onClick={resumeUploads} class="h-8 px-3 !min-h-0 rounded-full bg-acc text-on-acc text-body font-semibold cursor-pointer">Continue upload</button></div>}
+      {writable && !resumableSig.value.length && !uploadsSig.value.length && designs.some((d) => incomplete(d).length) && <p role="status" class="rounded-xl bg-amb-bg text-amb px-3 py-2 text-body">Some files were saved but never reached Google Drive, and they are not on this device. Continue from the device you added them on, or open a design marked “Upload incomplete” and press Upload again for each file.</p>}
+      {!nexderReady && <p role="status" class="rounded-xl bg-amb-bg text-amb px-3 py-2 text-body">Nexder keeps its files in Google Drive, so it needs cloud sync. Sign in to cloud sync to add or open files.</p>}
       {!designs.length
         ? <div class="rounded-[var(--radius-card)] bg-c0 p-8"><Empty title="No designs yet" action={writable ? <Button icon="plus" class="mt-2" onClick={() => setPanel({ k: "new" })}>New design</Button> : undefined} /></div>
-        : !list.length ? <div class="rounded-[var(--radius-card)] bg-c0 p-8"><Empty title="Nothing matches" action={<button class="underline text-[14px]" onClick={() => { setQ(""); setCat(""); setView("all"); }}>Clear filters</button>} /></div>
+        : !list.length ? <div class="rounded-[var(--radius-card)] bg-c0 p-8"><Empty title="Nothing matches" action={<button class="underline text-body" onClick={() => { setQ(""); setCat(""); setView("all"); }}>Clear filters</button>} /></div>
         : <div class="grid gap-6 grid-cols-[minmax(0,1fr)]">
-          {pf.layout === "list" && <div role="row" style={{ "--cols": tpl(pf.cols) } as never} class="hidden md:grid md:[grid-template-columns:var(--cols)] items-center gap-3 px-3 -mb-3 text-[12px] font-semibold text-c3">
+          {pf.layout === "list" && <div role="row" style={{ "--cols": tpl(pf.cols) } as never} class="hidden md:grid md:[grid-template-columns:var(--cols)] items-center gap-3 px-3 -mb-3 text-meta font-semibold text-c3">
             <span />
             {[...(pf.cols.includes("no") ? [COLDEFS[0]] : []), { k: "name" as const, label: "Name", w: "", sort: "name" as SortKey, right: false }, ...COLDEFS.filter((c) => c.k !== "no" && pf.cols.includes(c.k))].map((c) => (
               <button key={c.k} type="button" onClick={() => sortBy(c.sort)} aria-label={`Sort by ${c.label}`} class={`!min-h-0 h-7 inline-flex items-center gap-1 cursor-pointer hover:text-c4 ${c.right ? "justify-end" : ""} ${pf.sort === c.sort ? "text-c4" : ""}`}>{c.label}{pf.sort === c.sort && <span class={`inline-flex ${pf.dir === -1 ? "rotate-180" : ""}`}><Icon name="down" size={11} /></span>}</button>))}
@@ -226,9 +226,9 @@ export default function Nexder() {
           <section key={c?.id ?? "none"} aria-label={c?.name ?? "Uncategorized"} class="min-w-0" style={{ contentVisibility: "auto", containIntrinsicSize: "auto 260px" }}>
             <div class="flex items-center gap-2 pb-2 border-b border-line">
               {foldable
-                ? <button type="button" onClick={() => fold(gid)} aria-expanded={!closed} aria-label={`${closed ? "Expand" : "Collapse"} ${c?.name ?? "Uncategorized"}`} class="!min-h-0 min-w-0 inline-flex items-center gap-2 cursor-pointer text-left"><span class={`inline-flex text-c3 transition-transform ${closed ? "" : "rotate-90"}`}><Icon name="right" size={14} /></span><b class="text-[14px] tracking-[0.04em] truncate">{c?.name ?? "Uncategorized"}</b><span class="t-meta shrink-0">{ds.length} design{ds.length > 1 ? "s" : ""}</span></button>
-                : <><b class="text-[14px] tracking-[0.04em]">{c?.name ?? "Uncategorized"}</b><span class="t-meta">{ds.length} design{ds.length > 1 ? "s" : ""}</span></>}
-              {selecting && <button type="button" onClick={() => setSel((x) => (all ? x.filter((id) => !ds.some((d) => d.id === id)) : [...new Set([...x, ...ds.map((d) => d.id)])]))} class="ml-auto text-[12px] font-semibold underline underline-offset-2 cursor-pointer !min-h-0">{all ? (c?.id === "all" ? "Unselect all" : "Unselect category") : (c?.id === "all" ? "Select all" : "Select category")}</button>}
+                ? <button type="button" onClick={() => fold(gid)} aria-expanded={!closed} aria-label={`${closed ? "Expand" : "Collapse"} ${c?.name ?? "Uncategorized"}`} class="!min-h-0 min-w-0 inline-flex items-center gap-2 cursor-pointer text-left"><span class={`inline-flex text-c3 transition-transform ${closed ? "" : "rotate-90"}`}><Icon name="right" size={14} /></span><b class="text-body tracking-[0.04em] truncate">{c?.name ?? "Uncategorized"}</b><span class="t-meta shrink-0">{ds.length} design{ds.length > 1 ? "s" : ""}</span></button>
+                : <><b class="text-body tracking-[0.04em]">{c?.name ?? "Uncategorized"}</b><span class="t-meta">{ds.length} design{ds.length > 1 ? "s" : ""}</span></>}
+              {selecting && <button type="button" onClick={() => setSel((x) => (all ? x.filter((id) => !ds.some((d) => d.id === id)) : [...new Set([...x, ...ds.map((d) => d.id)])]))} class="ml-auto text-meta font-semibold underline underline-offset-2 cursor-pointer !min-h-0">{all ? (c?.id === "all" ? "Unselect all" : "Unselect category") : (c?.id === "all" ? "Select all" : "Select category")}</button>}
             </div>
             {closed ? null : pf.layout === "list"
               ? <div class="mt-2 grid divide-y divide-line rounded-2xl bg-c0 overflow-hidden">{ds.map((d) => {
@@ -239,7 +239,7 @@ export default function Nexder() {
                       <span class="relative block w-11 h-11 rounded-lg overflow-hidden bg-c1"><Pic id={d.photos[0]?.id} alt="" />
                         {mode !== "off" && <span class={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full flex items-center justify-center ${on ? "bg-acc text-on-acc" : "bg-c0/90 border border-c2/40"}`}>{on && <Icon name="check" size={10} />}</span>}</span>
                       {pf.cols.includes("no") && <Cell d={d} k="no" />}
-                      <span class="min-w-0"><b class="block text-[14px] font-semibold leading-snug break-words">{d.name}</b>
+                      <span class="min-w-0"><b class="block text-body font-semibold leading-snug break-words">{d.name}</b>
                         <span class="md:hidden block t-meta mt-0.5"><span class="num">{d.no}</span>{d.price ? ` · ${inr(d.price)}` : ""}{gr ? ` · ${gr} g` : ""}{mn ? ` · ${mins(mn)}` : ""}</span>
                         {incomplete(d).length > 0 && <span class={`${chipCls} bg-amb-bg text-amb mt-1`}>Upload incomplete</span>}
                         <span class="md:hidden flex flex-wrap gap-1 mt-1">{catsOf(d).map((id) => <span key={id} class={`${chipCls} bg-c1 text-c3 max-w-full truncate`}>{catName(id)}</span>)}</span></span>
@@ -252,26 +252,26 @@ export default function Nexder() {
                     <button type="button" key={d.id} onClick={() => tap(d)} aria-pressed={mode !== "off" ? on : undefined} aria-label={`${d.name}, ${d.no}`}
                       class={`relative flex flex-col items-stretch justify-start text-left rounded-[20px] bg-c0 overflow-hidden min-w-0 cursor-pointer !p-0 !h-auto ${on ? "ring-2 ring-c4" : cur ? "ring-2 ring-acc" : ""}`}>
                       <span class="block aspect-square w-full shrink-0 overflow-hidden bg-c1"><Pic id={d.photos[0]?.id} alt="" /></span>
-                      {incomplete(d).length > 0 && <span class="absolute top-2.5 right-2.5 rounded-full bg-amb-bg text-amb text-[12px] font-semibold px-2 h-5 inline-flex items-center">Upload incomplete</span>}
+                      {incomplete(d).length > 0 && <span class="absolute top-2.5 right-2.5 rounded-full bg-amb-bg text-amb text-meta font-semibold px-2 h-5 inline-flex items-center">Upload incomplete</span>}
                       {mode !== "off" && <span class={`absolute top-2.5 left-2.5 w-6 h-6 rounded-full flex items-center justify-center ${on ? "bg-acc text-on-acc" : "bg-c0/90 border border-c2/40"}`}>{on && <Icon name="check" size={14} />}</span>}
-                      <span class="block px-3 pt-2.5 pb-3 min-w-0"><b title={d.name} class="text-[14px] font-semibold leading-snug break-words line-clamp-2 min-h-[2.75em]">{d.name}</b><span class="block t-meta mt-0.5 truncate"><span class="num">{d.no}</span>{catsOf(d).length > 1 ? ` · ${catsOf(d).length} categories` : ""}</span></span>
+                      <span class="block px-3 pt-2.5 pb-3 min-w-0"><b title={d.name} class="text-body font-semibold leading-snug break-words line-clamp-2 min-h-[2.75em]">{d.name}</b><span class="block t-meta mt-0.5 truncate"><span class="num">{d.no}</span>{catsOf(d).length > 1 ? ` · ${catsOf(d).length} categories` : ""}</span></span>
                     </button>);
                 })}</div>}
           </section>); })}</div>}
       {mode !== "off" && (
         <div class="sticky bottom-2 flex justify-center pointer-events-none z-20">
           <div class="pointer-events-auto inline-flex flex-wrap justify-center items-center gap-1 min-h-12 pl-4 pr-1.5 py-1 rounded-3xl bg-acc text-on-acc shadow-xl max-w-full">
-            <span class="text-[14px] font-semibold mr-2 whitespace-nowrap">{sel.length} selected{mode === "pick" ? " · tap cards, search and filter freely" : ""}</span>
+            <span class="text-body font-semibold mr-2 whitespace-nowrap">{sel.length} selected{mode === "pick" ? " · tap cards, search and filter freely" : ""}</span>
             {mode === "pick" ? <>
-              <button type="button" onClick={() => setSel(everyShown ? sel.filter((id) => !allIds.includes(id)) : [...new Set([...sel, ...allIds])])} class="h-9 px-3 !min-h-0 rounded-[10px] text-[14px] font-semibold whitespace-nowrap hover:bg-c0/15 cursor-pointer">{everyShown ? "Unselect shown" : `Select all shown (${allIds.length})`}</button>
-              {sel.length > 0 && <button type="button" onClick={() => setSel([])} class="h-9 px-3 !min-h-0 rounded-[10px] text-[14px] font-semibold whitespace-nowrap hover:bg-c0/15 cursor-pointer">Clear</button>}
-              <button type="button" disabled={!sel.length} onClick={() => setMode("act")} class="h-9 px-4 !min-h-0 rounded-[10px] bg-c0 text-c4 text-[14px] font-semibold whitespace-nowrap cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5"><Icon name="check" size={14} /> Finish selection</button>
+              <button type="button" onClick={() => setSel(everyShown ? sel.filter((id) => !allIds.includes(id)) : [...new Set([...sel, ...allIds])])} class="h-9 px-3 !min-h-0 rounded-lg text-body font-semibold whitespace-nowrap hover:bg-c0/15 cursor-pointer">{everyShown ? "Unselect shown" : `Select all shown (${allIds.length})`}</button>
+              {sel.length > 0 && <button type="button" onClick={() => setSel([])} class="h-9 px-3 !min-h-0 rounded-lg text-body font-semibold whitespace-nowrap hover:bg-c0/15 cursor-pointer">Clear</button>}
+              <button type="button" disabled={!sel.length} onClick={() => setMode("act")} class="h-9 px-4 !min-h-0 rounded-lg bg-c0 text-c4 text-body font-semibold whitespace-nowrap cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5"><Icon name="check" size={14} /> Finish selection</button>
             </> : <>
               {([["share", "Share", "share"], ["zip", "Client pack", "pack"], ["link", "Assign to order", "assign"], ["folder", "Categories", "cats"], ["money", "Price", "price"], ["copy", "Duplicate", "dup"], ["bin", "Delete", "del"]] as const).filter(([, , k]) => k === "share" || writable).map(([i, l, k]) => (
-                <button key={k} type="button" onClick={() => setDlg(k as Dlg)} class="h-9 px-3 !min-h-0 rounded-[10px] inline-flex items-center gap-1.5 text-[14px] font-semibold whitespace-nowrap hover:bg-c0/15 cursor-pointer"><Icon name={i} size={15} />{l}</button>))}
-              <button type="button" onClick={() => csv(picked)} class="h-9 px-3 !min-h-0 rounded-[10px] inline-flex items-center gap-1.5 text-[14px] font-semibold whitespace-nowrap hover:bg-c0/15 cursor-pointer"><Icon name="out" size={15} />CSV</button>
-              <button type="button" onClick={() => setMode("pick")} class="h-9 px-3 !min-h-0 rounded-[10px] text-[14px] font-semibold whitespace-nowrap hover:bg-c0/15 cursor-pointer">Change selection</button>
-              <button type="button" aria-label="Clear selection" onClick={stopSelect} class="w-9 h-9 !min-h-0 rounded-[10px] inline-flex items-center justify-center hover:bg-c0/15 cursor-pointer"><Icon name="close" size={14} /></button>
+                <button key={k} type="button" onClick={() => setDlg(k as Dlg)} class="h-9 px-3 !min-h-0 rounded-lg inline-flex items-center gap-1.5 text-body font-semibold whitespace-nowrap hover:bg-c0/15 cursor-pointer"><Icon name={i} size={15} />{l}</button>))}
+              <button type="button" onClick={() => csv(picked)} class="h-9 px-3 !min-h-0 rounded-lg inline-flex items-center gap-1.5 text-body font-semibold whitespace-nowrap hover:bg-c0/15 cursor-pointer"><Icon name="out" size={15} />CSV</button>
+              <button type="button" onClick={() => setMode("pick")} class="h-9 px-3 !min-h-0 rounded-lg text-body font-semibold whitespace-nowrap hover:bg-c0/15 cursor-pointer">Change selection</button>
+              <button type="button" aria-label="Clear selection" onClick={stopSelect} class="w-9 h-9 !min-h-0 rounded-lg inline-flex items-center justify-center hover:bg-c0/15 cursor-pointer"><Icon name="close" size={14} /></button>
             </>}
           </div>
         </div>)}
@@ -367,8 +367,8 @@ function DesignWindow({ editId, presetCat, onClose, onSaved }: { editId?: string
       <div class="flex flex-wrap items-start gap-x-6 gap-y-3">
       {!base && <div class="pt-5"><Seg value={multi ? "m" : "s"} on={(v) => go(v === "m")} items={[["s", "Single product"], ["m", "Multiple products"]]} /></div>}
       <div class="flex-1 min-w-[300px] max-w-[640px]">
-        <div class="flex items-center justify-between mb-1"><span class="text-[12px] font-medium text-c3">{multi ? "Category for all" : "Category"}</span>
-          {!base && !adding && <button type="button" onClick={() => setAdding(true)} class="text-[12px] font-semibold underline underline-offset-2 cursor-pointer !min-h-0">New category</button>}</div>
+        <div class="flex items-center justify-between mb-1"><span class="text-meta font-medium text-c3">{multi ? "Category for all" : "Category"}</span>
+          {!base && !adding && <button type="button" onClick={() => setAdding(true)} class="text-meta font-semibold underline underline-offset-2 cursor-pointer !min-h-0">New category</button>}</div>
         {adding && !base
           ? <div class="flex gap-2"><input value={newCat} placeholder="Category name, for example Desk" aria-label="New category name" onInput={(e) => setNewCat((e.target as HTMLInputElement).value)} onKeyDown={(e) => e.key === "Enter" && mk()} class={inputCls} />
               {cats.length > 0 && <Button variant="outline" onClick={() => { setAdding(false); setNewCat(""); setErr(""); }}>Cancel</Button>}</div>
@@ -376,15 +376,15 @@ function DesignWindow({ editId, presetCat, onClose, onSaved }: { editId?: string
         <span class="block t-meta mt-1">{base ? <>Number <b class="num text-c4">{base.no}</b> · the number stays the same when you change the category</> : adding && !cat ? <>A new category is created when you save{first ? <>. Numbers start at <b class="num text-c4">{first}</b></> : ""}</> : cat ? (first ? multi ? <>Numbers start at <b class="num text-c4">{first}</b></> : <>Number <b class="num text-c4">{first}</b> will be assigned</> : "This category is full (999 designs)") : "Numbers are grouped by category."}</span>
       </div>
       </div>
-      {cats.length > 1 && <div class="max-w-[640px]"><span class="block text-[12px] font-medium text-c3 mb-1">Also list in</span>
+      {cats.length > 1 && <div class="max-w-[640px]"><span class="block text-meta font-medium text-c3 mb-1">Also list in</span>
         <div class="flex flex-wrap gap-1.5">{cats.filter((c) => c.id !== catId).map((c) => { const on = extra.includes(c.id); return (
-          <button key={c.id} type="button" aria-pressed={on} onClick={() => setExtra((x) => (on ? x.filter((i) => i !== c.id) : [...x, c.id]))} class={`h-7 px-3 !min-h-0 rounded-full border text-[12px] cursor-pointer ${on ? "bg-acc text-on-acc border-acc font-semibold" : "border-line bg-c0 text-c3 font-medium"}`}>{on ? "✓ " : "+ "}{c.name}</button>); })}</div></div>}
+          <button key={c.id} type="button" aria-pressed={on} onClick={() => setExtra((x) => (on ? x.filter((i) => i !== c.id) : [...x, c.id]))} class={`h-7 px-3 !min-h-0 rounded-full border text-meta cursor-pointer ${on ? "bg-acc text-on-acc border-acc font-semibold" : "border-line bg-c0 text-c3 font-medium"}`}>{on ? "✓ " : "+ "}{c.name}</button>); })}</div></div>}
       {shown.map((d, k) => (!multi || cur === k)
         ? <Product key={d.key} d={d} n={multi ? k + 1 : 0} set={(p) => set(k, p)} onCalc={(f) => calculate(k, f)} onRemove={multi && drafts.length > 1 ? () => { setDrafts((x) => x.filter((_, j) => j !== k)); setCur(0); } : undefined} />
         : <button type="button" key={d.key} onClick={() => pick(k)} class="w-full flex items-center gap-2.5 px-3 py-2.5 text-left rounded-xl border border-line bg-c0 cursor-pointer !min-h-0">
-            <span class="w-5 h-5 rounded-full bg-c1 text-c3 text-[12px] font-bold flex items-center justify-center shrink-0">{k + 1}</span>
-            <span class="min-w-0 flex-1"><b class="block text-[14px] font-semibold break-words">{d.name || "Untitled"}</b><span class="t-meta">{d.photos.length} photo{d.photos.length === 1 ? "" : "s"} · {d.files.length} file{d.files.length === 1 ? "" : "s"}</span></span><span class="text-c3"><Icon name="down" size={14} /></span></button>)}
-      {multi && <button type="button" onClick={() => { setDrafts((x) => [...x, blankDraft()]); pick(drafts.length); setSeen((s) => s); }} class="h-9 px-3 rounded-xl border border-dashed border-c2 text-[12px] font-medium text-c3 inline-flex items-center gap-1.5 justify-center cursor-pointer"><Icon name="plus" size={13} /> Add another product</button>}
+            <span class="w-5 h-5 rounded-full bg-c1 text-c3 text-meta font-bold flex items-center justify-center shrink-0">{k + 1}</span>
+            <span class="min-w-0 flex-1"><b class="block text-body font-semibold break-words">{d.name || "Untitled"}</b><span class="t-meta">{d.photos.length} photo{d.photos.length === 1 ? "" : "s"} · {d.files.length} file{d.files.length === 1 ? "" : "s"}</span></span><span class="text-c3"><Icon name="down" size={14} /></span></button>)}
+      {multi && <button type="button" onClick={() => { setDrafts((x) => [...x, blankDraft()]); pick(drafts.length); setSeen((s) => s); }} class="h-9 px-3 rounded-xl border border-dashed border-c2 text-meta font-medium text-c3 inline-flex items-center gap-1.5 justify-center cursor-pointer"><Icon name="plus" size={13} /> Add another product</button>}
     </div>
   );
   /* one calculator per product, kept alive while you switch between products, opened only when first needed */
@@ -398,7 +398,7 @@ function DesignWindow({ editId, presetCat, onClose, onSaved }: { editId?: string
   return (
     <Sheet xl onClose={leave} title={<>{base ? "Edit design" : multi ? "New designs" : "New design"}</>}
       footer={<div class="flex-1 min-w-0 !h-auto flex items-center gap-3 flex-wrap [&_button]:!h-9">
-        <div class="min-w-0 flex-1 text-[12px]">
+        <div class="min-w-0 flex-1 text-meta">
           {err ? <p role="alert" class="text-red break-words">{err}</p>
             : busy && prog ? <div role="status" class="grid gap-1"><span>Saving the design and preparing previews… {prog.total ? `${Math.min(prog.total, prog.sent + 1)} of ${prog.total}` : ""}</span>
               <div class="h-1.5 rounded-full bg-c1 overflow-hidden"><div class="h-full bg-acc" style={{ width: `${prog.total ? Math.min(100, (prog.sent / prog.total) * 100) : 0}%` }} /></div></div>
@@ -413,10 +413,10 @@ function DesignWindow({ editId, presetCat, onClose, onSaved }: { editId?: string
         <div class={`${tab === "calc" ? "" : "max-lg:hidden"} h-full min-h-0 bg-canvas lg:border-l lg:border-line flex flex-col`}>
           {!calcOpen && <button type="button" onClick={() => setCalcOpen(true)} aria-label="Open the calculator" aria-expanded={false} class="hidden lg:flex flex-1 w-full flex-col items-center justify-center gap-3 text-c4 cursor-pointer !min-h-0 hover:bg-c1/60">
             <span class="w-8 h-8 rounded-full bg-acc text-on-acc flex items-center justify-center"><Icon name="back" size={14} /></span>
-            <span class="text-[14px] font-semibold tracking-wide [writing-mode:vertical-rl] rotate-180">Open calculator</span></button>}
+            <span class="text-body font-semibold tracking-wide [writing-mode:vertical-rl] rotate-180">Open calculator</span></button>}
           <div class={`${calcOpen ? "" : "lg:hidden"} flex-1 min-h-0 overflow-y-auto overscroll-contain`}>
-            <div class="hidden lg:flex items-center justify-between gap-2 px-4 pt-3"><span class="text-[14px] font-semibold">Calculator</span>
-              <button type="button" onClick={() => setCalcOpen(false)} aria-expanded aria-label="Collapse the calculator" class="h-8 px-3 !min-h-0 rounded-full border border-line bg-c0 text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer">Collapse <Icon name="right" size={12} /></button></div>
+            <div class="hidden lg:flex items-center justify-between gap-2 px-4 pt-3"><span class="text-body font-semibold">Calculator</span>
+              <button type="button" onClick={() => setCalcOpen(false)} aria-expanded aria-label="Collapse the calculator" class="h-8 px-3 !min-h-0 rounded-full border border-line bg-c0 text-meta font-semibold inline-flex items-center gap-1.5 cursor-pointer">Collapse <Icon name="right" size={12} /></button></div>
             {woke.current ? calc : null}
           </div>
         </div>
@@ -447,13 +447,13 @@ function Product({ d, n, set, onCalc, onRemove }: { d: Draft; n: number; set: (p
   const size = (k: number, p: Partial<Draft["sizes"][number]>) => set({ sizes: d.sizes.map((x, j) => (j === k ? { ...x, ...p } : x)) });
   return (
     <div class={`grid gap-x-6 gap-y-4 grid-cols-[repeat(auto-fit,minmax(340px,1fr))] items-start ${n ? "rounded-xl border border-line bg-c0 p-3" : ""}`} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={drop}>
-      {n > 0 && <div class="col-span-full flex items-center gap-2"><span class="w-5 h-5 rounded-full bg-acc text-on-acc text-[12px] font-bold flex items-center justify-center">{n}</span><b class="text-[14px] flex-1">Product {n}</b>{onRemove && <button type="button" onClick={onRemove} class="text-[12px] text-red underline cursor-pointer !min-h-0">Remove</button>}</div>}
+      {n > 0 && <div class="col-span-full flex items-center gap-2"><span class="w-5 h-5 rounded-full bg-acc text-on-acc text-meta font-bold flex items-center justify-center">{n}</span><b class="text-body flex-1">Product {n}</b>{onRemove && <button type="button" onClick={onRemove} class="text-meta text-red underline cursor-pointer !min-h-0">Remove</button>}</div>}
       <div class="grid gap-4 content-start">
       <Field label="Name"><Grow value={d.name} placeholder="Product name" onInput={(v) => set({ name: v })} /></Field>
       <Designer value={d.designer} onChange={(v) => set({ designer: v })} />
       <Field label="Link to the original page (optional)"><input type="url" inputMode="url" value={d.source} placeholder="https://www.printables.com/model/…" onInput={(e) => set({ source: (e.target as HTMLInputElement).value })} aria-invalid={cleanLink(d.source) === null} class={`${inputCls} ${cleanLink(d.source) === null ? "!border-red" : ""}`} />
-        {cleanLink(d.source) === null && <span role="alert" class="block text-[12px] text-red mt-1">That is not a web address. It must look like www.site.com/page or https://…</span>}</Field>
-      <Field label="Description (optional)"><textarea value={d.desc} rows={3} onInput={(e) => set({ desc: (e.target as HTMLTextAreaElement).value })} class="w-full rounded-xl border border-line bg-c0 px-3 py-2 text-[14px] outline-none focus:border-acc" /></Field>
+        {cleanLink(d.source) === null && <span role="alert" class="block text-meta text-red mt-1">That is not a web address. It must look like www.site.com/page or https://…</span>}</Field>
+      <Field label="Description (optional)"><textarea value={d.desc} rows={3} onInput={(e) => set({ desc: (e.target as HTMLTextAreaElement).value })} class="w-full rounded-xl border border-line bg-c0 px-3 py-2 text-body outline-none focus:border-acc" /></Field>
       </div>
       <div class="grid gap-4 content-start">
       <div>
@@ -461,7 +461,7 @@ function Product({ d, n, set, onCalc, onRemove }: { d: Draft; n: number; set: (p
         <div class={`flex gap-2 flex-wrap rounded-xl ${over ? "ring-2 ring-c4 ring-offset-2 ring-offset-c0" : ""}`}>
           {d.photos.map((p, k) => (
             <span key={p.id} class="relative w-16 h-16 rounded-xl overflow-hidden bg-c1 shrink-0"><Local item={p} alt={p.name} />
-              {k === 0 && <span class="absolute left-1 bottom-1 rounded bg-c0/90 text-[12px] font-bold px-1">Cover</span>}
+              {k === 0 && <span class="absolute left-1 bottom-1 rounded bg-c0/90 text-meta font-bold px-1">Cover</span>}
               <button type="button" aria-label={`Remove ${p.name}`} onClick={() => set({ photos: d.photos.filter((x) => x.id !== p.id) })} class="absolute top-0.5 right-0.5 w-5 h-5 !min-h-0 rounded-full bg-c0/90 flex items-center justify-center cursor-pointer"><Icon name="close" size={10} /></button></span>))}
           <label class="w-16 h-16 rounded-xl border border-dashed border-c2 flex items-center justify-center text-c2 cursor-pointer shrink-0" title="Add photos"><Icon name="plus" size={18} /><span class="sr-only">Add photos</span>
             <input type="file" accept="image/*" multiple class="sr-only" onChange={(e) => { pick((e.target as HTMLInputElement).files, true); (e.target as HTMLInputElement).value = ""; }} /></label>
@@ -471,29 +471,29 @@ function Product({ d, n, set, onCalc, onRemove }: { d: Draft; n: number; set: (p
       <div>
         <span class="block t-meta mb-1">Design files <span class="text-c2">· optional, photos alone are enough to save</span></span>
         {d.files.length > 0 && <div class="grid gap-1.5 mb-1.5">{d.files.map((f) => (
-          <div key={f.id} class="flex items-center gap-2 rounded-xl bg-c1/60 px-2.5 py-2"><span class="text-c3"><Icon name="file" size={15} /></span><span class="min-w-0 flex-1"><b class="block text-[14px] font-medium break-all">{f.name}</b><span class="t-meta">{kind(f.name)} · {mb(f.size)}</span></span>
-            {f.file && CALCULABLE.test(f.name) && <button type="button" onClick={() => onCalc(f)} class="h-7 px-2.5 !min-h-0 rounded-full border border-line bg-c0 text-[12px] font-semibold cursor-pointer whitespace-nowrap">Calculate</button>}
+          <div key={f.id} class="flex items-center gap-2 rounded-xl bg-c1/60 px-2.5 py-2"><span class="text-c3"><Icon name="file" size={15} /></span><span class="min-w-0 flex-1"><b class="block text-body font-medium break-all">{f.name}</b><span class="t-meta">{kind(f.name)} · {mb(f.size)}</span></span>
+            {f.file && CALCULABLE.test(f.name) && <button type="button" onClick={() => onCalc(f)} class="h-7 px-2.5 !min-h-0 rounded-full border border-line bg-c0 text-meta font-semibold cursor-pointer whitespace-nowrap">Calculate</button>}
             <button type="button" aria-label={`Remove ${f.name}`} onClick={() => set({ files: d.files.filter((x) => x.id !== f.id) })} class="w-6 h-6 !min-h-0 rounded-full flex items-center justify-center text-c3 cursor-pointer"><Icon name="close" size={12} /></button></div>))}</div>}
-        <label class="h-8 px-3 rounded-xl border border-dashed border-c2 text-[12px] font-medium text-c3 inline-flex items-center gap-1.5 w-full justify-center cursor-pointer"><Icon name="plus" size={13} /> Add file · STL, 3MF, STEP, any type
+        <label class="h-8 px-3 rounded-xl border border-dashed border-c2 text-meta font-medium text-c3 inline-flex items-center gap-1.5 w-full justify-center cursor-pointer"><Icon name="plus" size={13} /> Add file · STL, 3MF, STEP, any type
           <input type="file" multiple class="sr-only" onChange={(e) => { pick((e.target as HTMLInputElement).files, false); (e.target as HTMLInputElement).value = ""; }} /></label>
       </div>
       </div>
       <div class="grid gap-4 content-start">
       <div class="grid grid-cols-2 gap-3">
-        <Field label="Price (₹, optional)"><span class="relative block"><span class="pointer-events-none absolute left-3 top-1.5 text-[14px] text-c2">₹</span><input inputMode="decimal" value={d.price} placeholder="from the calculator" onInput={(e) => set({ price: (e.target as HTMLInputElement).value })} class={`${inputCls} num !pl-6`} /></span></Field>
+        <Field label="Price (₹, optional)"><span class="relative block"><span class="pointer-events-none absolute left-3 top-1.5 text-body text-c2">₹</span><input inputMode="decimal" value={d.price} placeholder="from the calculator" onInput={(e) => set({ price: (e.target as HTMLInputElement).value })} class={`${inputCls} num !pl-6`} /></span></Field>
         <div class="flex items-end"><span class="t-meta">Use the calculator on the right to work it out, then press “Use ₹… as price”.</span></div>
       </div>
       <div>
-        <div class="flex items-center justify-between mb-1"><span class="t-meta">Sizes <span class="text-c2">· optional, used for material in orders</span></span><button type="button" onClick={() => set({ sizes: [...d.sizes, { label: "", mm: "", g: "", min: "", sliced: false }] })} class="text-[12px] font-semibold underline underline-offset-2 cursor-pointer !min-h-0">Add a size</button></div>
+        <div class="flex items-center justify-between mb-1"><span class="t-meta">Sizes <span class="text-c2">· optional, used for material in orders</span></span><button type="button" onClick={() => set({ sizes: [...d.sizes, { label: "", mm: "", g: "", min: "", sliced: false }] })} class="text-meta font-semibold underline underline-offset-2 cursor-pointer !min-h-0">Add a size</button></div>
         {d.sizes.length > 0 ? <div class="grid gap-2.5">{d.sizes.map((s, k) => (
           <div key={k} class="rounded-xl border border-line bg-c0 p-2.5 grid gap-2">
             <div class="grid grid-cols-[minmax(0,1fr)_4.75rem_4.75rem_4.75rem_auto] gap-1.5 items-end">
               <Field label="Name"><input value={s.label} placeholder="Medium" onInput={(e) => size(k, { label: (e.target as HTMLInputElement).value })} class={inputCls} /></Field>
-              <Field label="Longest"><span class="relative block"><input inputMode="decimal" value={s.mm} onInput={(e) => size(k, { mm: (e.target as HTMLInputElement).value })} class={`${inputCls} num !pr-8`} /><span class="pointer-events-none absolute right-2 top-2 text-[12px] text-c2">mm</span></span></Field>
-              <Field label="Weight"><span class="relative block"><input inputMode="decimal" value={s.g} onInput={(e) => size(k, { g: (e.target as HTMLInputElement).value })} class={`${inputCls} num !pr-6`} /><span class="pointer-events-none absolute right-2 top-2 text-[12px] text-c2">g</span></span></Field>
-              <Field label="Print time"><span class="relative block"><input inputMode="numeric" value={s.min} onInput={(e) => size(k, { min: (e.target as HTMLInputElement).value })} class={`${inputCls} num !pr-9`} /><span class="pointer-events-none absolute right-2 top-2 text-[12px] text-c2">min</span></span></Field>
+              <Field label="Longest"><span class="relative block"><input inputMode="decimal" value={s.mm} onInput={(e) => size(k, { mm: (e.target as HTMLInputElement).value })} class={`${inputCls} num !pr-8`} /><span class="pointer-events-none absolute right-2 top-2 text-meta text-c2">mm</span></span></Field>
+              <Field label="Weight"><span class="relative block"><input inputMode="decimal" value={s.g} onInput={(e) => size(k, { g: (e.target as HTMLInputElement).value })} class={`${inputCls} num !pr-6`} /><span class="pointer-events-none absolute right-2 top-2 text-meta text-c2">g</span></span></Field>
+              <Field label="Print time"><span class="relative block"><input inputMode="numeric" value={s.min} onInput={(e) => size(k, { min: (e.target as HTMLInputElement).value })} class={`${inputCls} num !pr-9`} /><span class="pointer-events-none absolute right-2 top-2 text-meta text-c2">min</span></span></Field>
               <button type="button" aria-label="Remove size" onClick={() => set({ sizes: d.sizes.filter((_, j) => j !== k) })} class="w-8 h-8 !min-h-0 rounded-full flex items-center justify-center text-c3 cursor-pointer"><Icon name="close" size={13} /></button></div>
-            <label class="flex items-start gap-2 text-[12px] cursor-pointer"><input type="checkbox" class="mt-0.5" checked={s.sliced} onChange={(e) => size(k, { sliced: (e.target as HTMLInputElement).checked })} />
+            <label class="flex items-start gap-2 text-meta cursor-pointer"><input type="checkbox" class="mt-0.5" checked={s.sliced} onChange={(e) => size(k, { sliced: (e.target as HTMLInputElement).checked })} />
               <span class="min-w-0"><b class={s.sliced ? "text-grn" : "text-amb"}>{s.sliced ? "Sliced values" : "Estimated values"}</b><span class="text-c3"> · {s.sliced ? "weight and time came from the slicer." : "tick this once you have sliced it and typed the real weight and time. Colour changes add a lot of time that only the slicer shows."}</span></span></label>
           </div>))}</div>
           : <p class="t-meta">None yet. “Save as a size” in the calculator adds one with its weight, time and longest side. Edit it any time with the real sliced figures.</p>}
@@ -523,20 +523,20 @@ function PackModal({ initial, onClose }: { initial: NxDesign[]; onClose: () => v
     <Sheet onClose={onClose} title="Client pack" footer={<><Button variant="outline" onClick={onClose}>Close</Button><Button icon="in" disabled={busy || !nImg || tooBig} onClick={run}>{busy ? `Building ${done[0]} of ${done[1]}…` : "Download zip"}</Button></>}>
       <p class="t-meta mb-3">One zip: a folder per category, a folder per product, photos named after the product. Each photo is fetched from Google Drive in its original quality.</p>
       <div class="flex items-center gap-2 flex-wrap mb-3"><span class="t-meta">Designs</span><span class={`${chipCls} bg-acc text-on-acc`}>{ds.length} selected</span>
-        <select aria-label="Add a whole category" value="" onChange={(e) => { const c = (e.target as HTMLSelectElement).value; if (c) setIds([...new Set([...ids, ...all.filter((d) => catsOf(d).includes(c)).map((d) => d.id)])]); }} class="h-7 px-2 rounded-full border border-line bg-c0 text-[12px] font-semibold cursor-pointer">
+        <select aria-label="Add a whole category" value="" onChange={(e) => { const c = (e.target as HTMLSelectElement).value; if (c) setIds([...new Set([...ids, ...all.filter((d) => catsOf(d).includes(c)).map((d) => d.id)])]); }} class="h-7 px-2 rounded-full border border-line bg-c0 text-meta font-semibold cursor-pointer">
           <option value="">+ Whole category</option>{nexderCatsSig.value.filter((c) => !c.archived).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
       {ds.length ? <div class="rounded-xl bg-c1/60 p-3 grid gap-2 mb-3">{cats.map((c) => (
-        <div key={c}><div class="flex items-center gap-2 text-[14px] font-semibold py-0.5"><Icon name="folder" size={15} /><span class="break-words min-w-0">{c}</span></div>
+        <div key={c}><div class="flex items-center gap-2 text-body font-semibold py-0.5"><Icon name="folder" size={15} /><span class="break-words min-w-0">{c}</span></div>
           <div class="ml-[7px] pl-4 border-l border-line grid gap-0.5">{plan.filter((p) => p.cat === c).map((p) => (
-            <div key={p.d.id} class="flex items-center gap-2 text-[14px] py-0.5"><span class="text-c3"><Icon name="folder" size={14} /></span><span class="flex-1 min-w-0 break-words">{p.name}</span><span class="t-meta whitespace-nowrap">{p.photos.length} photo{p.photos.length === 1 ? "" : "s"}</span>
+            <div key={p.d.id} class="flex items-center gap-2 text-body py-0.5"><span class="text-c3"><Icon name="folder" size={14} /></span><span class="flex-1 min-w-0 break-words">{p.name}</span><span class="t-meta whitespace-nowrap">{p.photos.length} photo{p.photos.length === 1 ? "" : "s"}</span>
               <button type="button" aria-label={`Remove ${p.name}`} onClick={() => setIds(ids.filter((x) => x !== p.d.id))} class="w-6 h-6 !min-h-0 rounded-full flex items-center justify-center text-c3 cursor-pointer"><Icon name="close" size={12} /></button></div>))}</div></div>))}</div>
         : <p class="t-meta mb-3">Nothing selected.</p>}
       <Row title="Options" meta={images === "all" ? "all photos" : images === "first3" ? "first 3 photos" : "cover only"}>
         <div><span class="block t-meta mb-1">Photos per product</span><Seg value={images} on={setImages} items={[["all", "All"], ["first3", "First 3"], ["cover", "Cover only"]]} /></div>
         <p class="t-meta">Design files (STL, 3MF…) are not put in the zip, because they can be gigabytes. Download them one by one from each design.</p></Row>
       <p class="t-meta mt-3">{nImg} photo{nImg === 1 ? "" : "s"} · about {mb(bytes)}</p>
-      {tooBig && <p role="status" class="text-[12px] text-amb mt-1.5">This browser cannot save big zips to disk. Pick fewer photos (under {mb(MEMORY_ZIP)}) or use Chrome or Edge on a computer.</p>}
-      {note && <p role="status" class="text-[12px] text-amb mt-1.5">{note}</p>}
+      {tooBig && <p role="status" class="text-meta text-amb mt-1.5">This browser cannot save big zips to disk. Pick fewer photos (under {mb(MEMORY_ZIP)}) or use Chrome or Edge on a computer.</p>}
+      {note && <p role="status" class="text-meta text-amb mt-1.5">{note}</p>}
     </Sheet>
   );
 }
@@ -552,7 +552,7 @@ function AssignModal({ ds, onClose }: { ds: NxDesign[]; onClose: (done?: boolean
       <div class="grid gap-1 max-h-[40dvh] overflow-y-auto">{shown.map((x) => { const on = pick === x.id;
         return <button type="button" key={x.id} aria-pressed={on} onClick={() => setPick(x.id)} class={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-left cursor-pointer !min-h-0 ${on ? "bg-c1" : ""}`}>
           <span class={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${on ? "bg-acc text-on-acc" : "border border-c2/50"}`}>{on && <Icon name="check" size={12} />}</span>
-          <span class="min-w-0 flex-1"><b class="block text-[14px] num">{x.no}</b><span class="t-meta break-words">{x.customer || "In-house"}</span></span><span class={`${chipCls} ${x.stage === "production" ? "bg-grn-bg text-grn" : "bg-amb-bg text-amb"}`}>{x.stage === "production" ? "Production" : "Quotation"}</span></button>; })}
+          <span class="min-w-0 flex-1"><b class="block text-body num">{x.no}</b><span class="t-meta break-words">{x.customer || "In-house"}</span></span><span class={`${chipCls} ${x.stage === "production" ? "bg-grn-bg text-grn" : "bg-amb-bg text-amb"}`}>{x.stage === "production" ? "Production" : "Quotation"}</span></button>; })}
         {!shown.length && <p class="t-meta">{orders.length ? "No order matches." : "No open order to assign to. Create an order first."}</p>}</div>
       {ds.some((d) => (d.sizes?.length ?? 0) > 1) && <div class="mt-3 grid gap-2"><span class="t-meta">Size</span>{ds.filter((d) => (d.sizes?.length ?? 0) > 1).map((d) => (
         <Field key={d.id} label={d.name}><select value={size[d.id]?.label ?? ""} onChange={(e) => { const s = d.sizes!.find((x) => x.label === (e.target as HTMLSelectElement).value); setSize({ ...size, [d.id]: s }); }} class={`${inputCls} cursor-pointer`}>

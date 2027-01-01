@@ -47,7 +47,7 @@ function Result({ rows, price, q, create }: { rows: Rows; price: number; q: Quot
     <Card class="hidden md:block lg:sticky lg:top-0 self-start">
       <div class="t-section">Quotation</div>
       <div class="t-meta mt-2">Suggested price incl. GST</div>
-      <div class="num text-[28px] font-semibold leading-tight tracking-tight mb-1">{inr(price)}</div>
+      <div class="num text-big font-semibold leading-tight tracking-tight mb-1">{inr(price)}</div>
       <div class="border-y border-line"><Reveal label="Cost breakdown"><Breakdown rows={rows} /></Reveal></div>
       <Button class="mt-3 w-full" onClick={() => create(q)}>Use in quotation</Button>
     </Card>
@@ -61,13 +61,13 @@ function PhoneTotal({ rows, price, q, create }: { rows: Rows; price: number; q: 
     <>
       <div class="flex flex-col justify-center min-w-0 !flex-none pr-1">
         <span class="t-meta leading-none">Quote incl. GST</span>
-        <span class="num text-[20px] font-semibold leading-tight" aria-live="polite">{inr(price)}</span>
+        <span class="num text-fig font-semibold leading-tight" aria-live="polite">{inr(price)}</span>
       </div>
       <Button onClick={() => setOpen(true)}>Review & send</Button>
       <Sheet open={open} onClose={() => setOpen(false)} title="Review quotation"
         footer={<Button onClick={() => { setOpen(false); create(q); }}>Create quotation</Button>}>
-        <div class="text-[16px] font-semibold">{q.customer || "New client"} <span class="text-c2 font-normal">· {q.item || "Calculated item"}</span></div>
-        <div class="num text-[28px] font-semibold tracking-tight my-2">{inr(price)}</div>
+        <div class="text-head font-semibold">{q.customer || "New client"} <span class="text-c2 font-normal">· {q.item || "Calculated item"}</span></div>
+        <div class="num text-big font-semibold tracking-tight my-2">{inr(price)}</div>
         <div class="border-t border-line"><Reveal label="Cost breakdown"><Breakdown rows={rows} /></Reveal></div>
       </Sheet>
     </>
@@ -86,8 +86,8 @@ function Steps({ steps }: { steps: [string, string, preact.ComponentChildren][] 
           <section key={title} class={i ? "border-t border-line mt-3 pt-3" : ""}>
             <button type="button" onClick={() => phone && setCur(open ? -1 : i)} aria-expanded={open} disabled={!phone}
               class="w-full flex items-center gap-3 text-left disabled:cursor-default cursor-pointer min-h-11 md:min-h-0 md:mb-2">
-              <span class={`w-6 h-6 shrink-0 rounded-full text-[12px] font-semibold flex items-center justify-center ${open ? "bg-acc text-on-acc" : "bg-c1 text-c3"}`}>{i + 1}</span>
-              <span class="flex-1 min-w-0"><span class="block text-[16px] md:text-[14px] font-semibold">{title}</span>{phone && !open && <span class="block t-meta truncate">{meta}</span>}</span>
+              <span class={`w-6 h-6 shrink-0 rounded-full text-meta font-semibold flex items-center justify-center ${open ? "bg-acc text-on-acc" : "bg-c1 text-c3"}`}>{i + 1}</span>
+              <span class="flex-1 min-w-0"><span class="block text-head md:text-body font-semibold">{title}</span>{phone && !open && <span class="block t-meta truncate">{meta}</span>}</span>
               {phone && <span class={`chev text-c2 transition-transform ${open ? "rotate-90" : ""}`}><Icon name="right" size={14} /></span>}
             </button>
             {open && <div class="pt-2 md:pt-0">{body}{phone && i < steps.length - 1 && <Button variant="outline" class="mt-3 w-full" onClick={() => setCur(i + 1)}>Next</Button>}</div>}
@@ -184,10 +184,10 @@ export function NexRes() {
               <U label="Quantity" unit="pcs" b={b("qty", "numeric")} />
               <U label="Margin (of price)" unit="%" b={b("margin")} />
             </div>
-            {atCap && <p class="mt-2 text-[12px] rounded-xl bg-c1 p-2"><b>{r.wastedSlots} empty plate slot{r.wastedSlots > 1 ? "s" : ""}.</b> At {r.capacity} pcs the price per item drops from {inr(r.pricePerItem)} to {inr(atCap.pricePerItem)} — free, not a discount.</p>}
+            {atCap && <p class="mt-2 text-meta rounded-xl bg-c1 p-2"><b>{r.wastedSlots} empty plate slot{r.wastedSlots > 1 ? "s" : ""}.</b> At {r.capacity} pcs the price per item drops from {inr(r.pricePerItem)} to {inr(atCap.pricePerItem)} — free, not a discount.</p>}
           </>],
           ["Quantity ladder", `cost/item ${inr(r.costPerItem)} · price/item ${inr(r.pricePerItem)}`, (
-            <table class="w-full text-[12px] num"><thead><tr class="text-left t-meta"><th>Qty</th><th class="text-right">Cost/item</th><th class="text-right">Price/item</th><th class="text-right">Margin</th></tr></thead>
+            <table class="w-full text-meta num"><thead><tr class="text-left t-meta"><th>Qty</th><th class="text-right">Cost/item</th><th class="text-right">Price/item</th><th class="text-right">Margin</th></tr></thead>
               <tbody>{ladder(rs, inp).map((l) => <tr key={l.qty}><td>{l.qty}</td><td class="text-right">{inr(l.costPerItem)}</td><td class="text-right">{inr(l.pricePerItem)}</td><td class="text-right">{l.actualMargin}%</td></tr>)}</tbody></table>
           )],
         ]} />
@@ -238,7 +238,7 @@ export function PricingSettings() {
   const ns = nexcalSig.value;
   return (
     <Page title="Nexcal" sub="Engine settings, then the rates every quote and consumption cost uses" tabs={CALC_TABS}>
-      <label class="flex items-center gap-2 text-[14px]"><input type="checkbox" checked={ns.printTimeRateMode === "manual"} onChange={() => (nexcalSig.value = { ...ns, printTimeRateMode: ns.printTimeRateMode === "manual" ? "auto" : "manual" })} /> Type the FDM machine rate by hand (otherwise derived: ₹{machineRate(ns)}/h)</label>
+      <label class="flex items-center gap-2 text-body"><input type="checkbox" checked={ns.printTimeRateMode === "manual"} onChange={() => (nexcalSig.value = { ...ns, printTimeRateMode: ns.printTimeRateMode === "manual" ? "auto" : "manual" })} /> Type the FDM machine rate by hand (otherwise derived: ₹{machineRate(ns)}/h)</label>
       <Flow w={420}>
         <NumGrid<NexcalSettings> sig={nexcalSig} defaults={NEXCAL_DEFAULTS} title="Nexcal · FDM" />
         <NumGrid<NexResSettings> sig={nexresSig} defaults={NEXRES_DEFAULTS} title="NexRes · Resin" />

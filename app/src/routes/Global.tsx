@@ -26,17 +26,17 @@ export function Todo() {
   return (
     <Page title="To-do" sub="Master list — every task can link to an order, job, printer, bill…" actions={<Button icon="plus" onClick={() => r.add()}>New task</Button>} detail={r.detail}
       toolbar={<Pick title="Show" value={f} on={setF} items={["open", "mine", "done", "repeat"] as const} label={(k) => ({ open: `Open (${tasks.filter((t) => !t.done).length})`, mine: "Mine", done: "Done", repeat: "Recurring" })[k]} />}>
-      <Card class="!py-1">
+      <Card class="tbl">
         {list.length ? <ul>
           {list.map((t) => (
             <li key={t.id} class="flex items-center gap-3 min-h-10 py-1.5 border-t border-line first:border-0">
               <button aria-label={t.done ? "Mark open" : "Mark done"} onClick={() => { tasksSig.value = tasks.map((x) => (x.id === t.id ? { ...x, done: !x.done } : x)); log(t.done ? "Reopened task" : "Completed task", t.title); }}
                 class={`w-4 h-4 rounded-full border-[1.5px] border-c3 shrink-0 cursor-pointer flex items-center justify-center ${t.done ? "bg-acc text-on-acc" : ""}`}>{t.done && <Icon name="check" size={10} />}</button>
               <button class="flex-1 min-w-0 text-left cursor-pointer" onClick={() => r.open(t)}>
-                <div class={`text-[14px] font-medium truncate ${t.done ? "line-through text-c3 font-normal" : ""}`}>{t.title}{t.priority === "High" && <span class="ml-2 text-[12px] tracking-wider font-extrabold">High</span>}</div>
+                <div class={`text-body font-medium truncate ${t.done ? "line-through text-c3 font-normal" : ""}`}>{t.title}{t.priority === "High" && <span class="ml-2 text-meta tracking-wider font-extrabold">High</span>}</div>
                 <div class="t-meta">{t.who} · due {shortDate(t.due)}{t.repeat ? ` · repeats ${t.repeat}` : ""}</div>
               </button>
-              {t.link && <span class="hidden sm:inline text-[12px] bg-c1 rounded px-1.5 h-5 leading-5 whitespace-nowrap">{t.link.kind} · {t.link.ref}</span>}
+              {t.link && <span class="hidden sm:inline text-meta bg-c1 rounded px-1.5 h-5 leading-5 whitespace-nowrap">{t.link.kind} · {t.link.ref}</span>}
             </li>
           ))}
         </ul> : <Empty title="Nothing here" action={<Button icon="plus" onClick={() => r.add()}>New task</Button>} />}
@@ -60,22 +60,22 @@ export function Logs() {
     <Page title="Logs" sub="Who changed what, and when — grouped by type" detail={open && <Inspect title={open.action} row={{ when: open.at, who: open.who, action: open.action, record: open.target, kind: open.kind ?? "order" }} onClose={() => setOpen(null)} />}
       toolbar={<Pick title="Who" value={who} on={setWho} items={people} label={(p) => (p === "all" ? "Everyone" : p)} />}>
       {!rows.length && <Card><Empty title="Nothing logged yet" /></Card>}
-      <Waterfall min={340} max={3} items={keys.map((k) => {
+      <Waterfall min={280} max={4} items={keys.map((k) => {
         const [label, icon] = LOG_GROUP[k] ?? LOG_EXTRA[k];
         const list = rows.filter((l) => groupOfLog(l) === k), shown = more[k] ? list : list.slice(0, 10);
         return [2 + shown.length * 0.55, (
           <div key={k} class="rounded-[var(--radius-card)] bg-c0 border border-line overflow-hidden">
-            <div class="flex items-center gap-2.5 px-4 h-12 border-b border-line">
+            <div class="flex items-center gap-2 px-3 h-10 bg-panel border-b border-line">
               <span class="text-c2 shrink-0"><Icon name={icon} size={14} /></span>
-              <span class="text-[16px] font-bold text-c4 flex-1">{label}</span><span class="num text-[12px] font-semibold text-c3">{list.length}</span>
+              <span class="text-head font-semibold text-c4 flex-1">{label}</span><span class="num text-meta font-semibold text-c3">{list.length}</span>
             </div>
             <ul>{shown.map((l) => (
-              <li key={l.id}><button onClick={() => setOpen(l)} class="w-full text-left flex items-start gap-3 px-4 py-2 border-t border-line first:border-0 hover:bg-c1/60 cursor-pointer !min-h-0">
-                <span class="min-w-0 flex-1"><span class="block text-[14px] font-semibold text-c4 truncate">{l.action}</span><span class="block text-[12px] text-c3 truncate">{l.target}</span></span>
-                <span class="text-right shrink-0"><span class="block text-[12px] font-medium">{l.who}</span><span class="block text-[12px] text-c3 num">{shortDate(l.at.slice(0, 10))}{l.at.slice(10, 16)}</span></span>
+              <li key={l.id} class="border-t border-line first:border-0"><button onClick={() => setOpen(l)} class="w-full text-left flex items-start gap-3 px-3 py-1.5 hover:bg-c1/60 cursor-pointer !min-h-0">
+                <span class="min-w-0 flex-1"><span class="block text-body font-semibold text-c4 truncate">{l.action}</span><span class="block text-meta text-c3 truncate">{l.target}</span></span>
+                <span class="text-right shrink-0"><span class="block text-meta font-medium">{l.who}</span><span class="block text-meta text-c3 num">{shortDate(l.at.slice(0, 10))}{l.at.slice(10, 16)}</span></span>
               </button></li>))}
             </ul>
-            {list.length > 10 && <button onClick={() => setMore({ ...more, [k]: !more[k] })} class="w-full h-9 border-t border-line text-[12px] font-semibold text-c3 hover:bg-c1/60 cursor-pointer">{more[k] ? "Show less" : `Show all ${list.length}`}</button>}
+            {list.length > 10 && <button onClick={() => setMore({ ...more, [k]: !more[k] })} class="w-full h-9 border-t border-line text-meta font-semibold text-c3 hover:bg-c1/60 cursor-pointer">{more[k] ? "Show less" : `Show all ${list.length}`}</button>}
           </div>)] as [number, preact.ComponentChildren];
       })} />
     </Page>
@@ -95,23 +95,23 @@ export function Bin() {
     <Page title="Bin" sub="Recoverable for 7 days · grouped by type" actions={items.length ? <Button variant="outline" onClick={() => { const r = items.filter(canRestore); r.forEach(restoreBin); log("Restored from Bin", `${r.length} items`); setMsg(`Restored ${r.length} items.`); }}>Restore all</Button> : undefined}
       detail={open && <Inspect title={open.label} row={{ kind: open.kind, deleted: shortDate(open.deletedAt), by: open.by, daysLeft: left(open.deletedAt), ...(open.data && typeof open.data === "object" ? open.data as Record<string, unknown> : {}) }} onClose={() => setOpen(null)}>
       <Actions>{canRestore(open) && <Button onClick={() => restore(open)}>Restore</Button>}<Button variant="ghost" icon="bin" onClick={() => purge(open)}>Delete forever</Button></Actions></Inspect>}>
-      {msg && <p role="status" class="rounded-xl px-4 py-2.5 text-[14px] font-semibold bg-acc-bg text-acc">{msg}</p>}
+      {msg && <p role="status" class="rounded-xl px-4 py-2.5 text-body font-semibold bg-acc-bg text-acc">{msg}</p>}
       {!items.length && <Card><Empty title="The Bin is empty" /></Card>}
-      <Waterfall min={320} max={4} items={kinds.map((k) => {
+      <Waterfall min={270} max={4} items={kinds.map((k) => {
         const list = items.filter((b) => b.kind === k), [icon] = BIN_ICON[k] ?? ["bin", "#8A93A3"];
         return [2 + list.length * 0.8, (
           <div key={k} class="rounded-[var(--radius-card)] bg-c0 border border-line overflow-hidden">
-            <div class="flex items-center gap-2.5 px-4 h-12 border-b border-line">
+            <div class="flex items-center gap-2 px-3 h-10 bg-panel border-b border-line">
               <span class="text-c2 shrink-0"><Icon name={icon} size={14} /></span>
-              <span class="text-[16px] font-bold text-c4 flex-1">{k === "Accessory / part" ? "Accessories & parts" : k + "s"}</span><span class="num text-[12px] font-semibold text-c3">{list.length}</span>
+              <span class="text-head font-semibold text-c4 flex-1">{k === "Accessory / part" ? "Accessories & parts" : k + "s"}</span><span class="num text-meta font-semibold text-c3">{list.length}</span>
             </div>
             <ul>{list.map((b) => { const d = left(b.deletedAt); return (
-              <li key={b.id} class="flex items-center gap-2 px-4 py-2.5 border-t border-line first:border-0">
+              <li key={b.id} class="flex items-center gap-2 px-3 py-1.5 border-t border-line first:border-0">
                 <button onClick={() => setOpen(b)} class="min-w-0 flex-1 text-left cursor-pointer !min-h-0">
-                  <span class="block text-[14px] font-semibold text-c4 truncate">{b.label}</span>
-                  <span class="block text-[12px] text-c3">{shortDate(b.deletedAt)} · by {b.by} · <b style={{ color: d <= 2 ? "#B97468" : "inherit" }}>{d}d left</b></span>
+                  <span class="block text-body font-semibold text-c4 truncate">{b.label}</span>
+                  <span class="block text-meta text-c3">{shortDate(b.deletedAt)} · by {b.by} · <b style={{ color: d <= 2 ? "#B97468" : "inherit" }}>{d}d left</b></span>
                 </button>
-                {canRestore(b) ? <Button variant="outline" onClick={() => restore(b)}>Restore</Button> : <span class="text-[12px] text-c3">Needs server</span>}
+                {canRestore(b) ? <Button variant="outline" class="pointer-fine:h-7" onClick={() => restore(b)}>Restore</Button> : <span class="text-meta text-c3">Needs server</span>}
                 <button aria-label={`Delete ${b.label} forever`} onClick={() => purge(b)} class="w-8 h-8 !min-h-0 grid place-items-center rounded-lg text-c2 hover:bg-c1 hover:text-warn cursor-pointer"><Icon name="close" size={14} /></button>
               </li>); })}
             </ul>
@@ -126,18 +126,15 @@ export function Alerts() {
   const groups = Object.entries(attention(vOrders(), spoolsSig.value, packSig.value, batchesSig.value));
   return (
     <Page title="Attention" sub="What needs action — escalates on age, every row links to its record">
-      <div class="flex flex-col gap-2">
-        {groups.map(([g, list]) => (
+      <Waterfall min={400} max={3} items={groups.map(([g, list]) => [1.2 + list.length, (
           <Disclosure key={g} open={list.length > 0} title={<span class="inline-flex items-center gap-2">{g}{list.some((a) => a.t === "danger") && <span class="w-1.5 h-1.5 rounded-full bg-warn" />}</span>} meta={`${list.length} · ${list.filter((a) => a.t === "danger").length} critical`}>
-            <ul class="-mx-3 border-t border-line">
+            <ul class="-mx-4 -mb-4 border-t border-line">
               {[...list].sort((a, b) => ["danger", "warn", "info"].indexOf(a.t) - ["danger", "warn", "info"].indexOf(b.t)).map((a, i) => (
-                <li key={i} class="border-t border-line first:border-0"><a href={a.href} class="flex items-center gap-3 min-h-9 py-1.5 px-3 hover:bg-c1/60 min-w-0"><span class={`w-1.5 h-1.5 rounded-full shrink-0 ${a.t === "danger" ? "bg-warn" : a.t === "warn" ? "bg-c4" : "bg-c2"}`} /><span class="text-[14px] min-w-0 truncate flex-1">{a.text}</span><span class="t-meta whitespace-nowrap">{tone[a.t] === "blocked" ? "Critical" : tone[a.t] === "waiting" ? "Action" : "Upcoming"}</span></a></li>
+                <li key={i} class="border-t border-line first:border-0"><a href={a.href} class="flex items-center gap-2.5 min-h-9 py-1.5 px-4 hover:bg-c1/60 min-w-0"><span class={`w-1.5 h-1.5 rounded-full shrink-0 ${a.t === "danger" ? "bg-warn" : a.t === "warn" ? "bg-c4" : "bg-c2"}`} /><span class="text-body min-w-0 truncate flex-1">{a.text}</span><span class="t-meta whitespace-nowrap">{tone[a.t] === "blocked" ? "Critical" : tone[a.t] === "waiting" ? "Action" : "Upcoming"}</span></a></li>
               ))}
               {!list.length && <li class="t-meta px-3 py-2">All clear.</li>}
             </ul>
-          </Disclosure>
-        ))}
-      </div>
+          </Disclosure>)] as [number, preact.ComponentChildren])} />
     </Page>
   );
 }
@@ -153,9 +150,9 @@ function CloudCard() {
   if (!cloudEnabled || !u) return null;
   return (
     <>
-      <Card class="flex flex-wrap items-center justify-between gap-2"><span class="text-[14px]">Signed in as <b>{u.username}</b> · changes appear on every device instantly.</span><Button variant="outline" onClick={() => cloudSignOut()}>Sign out</Button></Card>
+      <Card class="flex flex-wrap items-center justify-between gap-2"><span class="text-body">Signed in as <b>{u.username}</b> · changes appear on every device instantly.</span><Button variant="outline" onClick={() => cloudSignOut()}>Sign out</Button></Card>
       <Card class="flex flex-wrap items-center justify-between gap-2">
-        <span class="text-[14px]">Devices showing different data? Pick the device that is right and make every device match it.</span>
+        <span class="text-body">Devices showing different data? Pick the device that is right and make every device match it.</span>
         <span class="flex flex-wrap gap-2">
           {u.role === "owner" && <Button variant="outline" onClick={async () => { { const plan = await deviceSyncPlan().catch(() => null); if (!plan) return; const gone = plan.reduce((a, x) => a + x.n, 0);
             const list = plan.length ? ` This will hide ${gone} record${gone === 1 ? "" : "s"} that exist only in the cloud: ${plan.map((x) => `${x.n} ${x.kind}`).join(", ")}.` : "";
@@ -190,8 +187,8 @@ function Accounts() {
         {!editId && f.role === "shop" && <Field label="Which shop"><select class={inputCls} value={f.shop_id} onChange={set("shop_id")}><option value="">Choose…</option>{rtShopsSig.value.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>}
         <div class="flex gap-2"><Button disabled={busy} onClick={save}>{editId ? "Save changes" : "Create login"}</Button>{editId && <Button variant="ghost" onClick={() => { setF(blank); setEditId(""); }}>Cancel</Button>}</div>
       </Card>
-      {msg && <p class="text-[14px] font-medium px-1" role="status">{msg}</p>}
-      <Card class="!py-1">
+      {msg && <p class="text-body font-medium px-1" role="status">{msg}</p>}
+      <Card class="tbl">
         <Table rows={logins} rowKey={(m) => m.id} cols={[
           { key: "n", label: "Name", render: (m) => <b>{m.name}</b> },
           { key: "u", label: "Username", render: (m) => m.email },
@@ -223,7 +220,7 @@ function BooksModeCard() {
             <button key={k} role="radio" aria-checked={m === k} onClick={() => { booksModeSig.value = k; log("Switched books view", MODE_LABEL[k]); }}
               class={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-left cursor-pointer border ${m === k ? "border-acc bg-acc-bg" : "border-line hover:bg-c1/50"}`}>
               <span class={`w-4 h-4 rounded-full border-2 grid place-items-center ${m === k ? "border-acc" : "border-c2"}`}>{m === k && <span class="w-2 h-2 rounded-full bg-c4" />}</span>
-              <span><span class="block text-[14px] font-bold">{l}</span><span class="block text-[12px] text-c3">{d}</span></span>
+              <span><span class="block text-body font-bold">{l}</span><span class="block text-meta text-c3">{d}</span></span>
             </button>
           ))}
         </div>
@@ -237,9 +234,9 @@ function AccountBody() {
   const u = me.value!;
   return (
     <>
-      <Card class="!py-1"><KV label="Name" value={u.name} /><KV label="Username" value={u.email} /><KV label="Access role" value={ROLE_LABEL[u.role]} /></Card>
+      <Card class="tbl"><KV label="Name" value={u.name} /><KV label="Username" value={u.email} /><KV label="Access role" value={ROLE_LABEL[u.role]} /></Card>
       {cloudEnabled ? (
-        <Card class="text-[14px]">{u.role === "owner" ? <>Your password: use <b>Reset password</b> on your own row in Team &amp; logins below.</> : "Forgot or want a new password? Ask the owner to reset it. Only the owner can do this."}</Card>
+        <Card class="text-body">{u.role === "owner" ? <>Your password: use <b>Reset password</b> on your own row in Team &amp; logins below.</> : "Forgot or want a new password? Ask the owner to reset it. Only the owner can do this."}</Card>
       ) : (
         <Disclosure title="Password & passkey">
           <div class="grid sm:grid-cols-2 gap-3">
@@ -250,7 +247,7 @@ function AccountBody() {
             <Button onClick={() => { const e = changePassword(cur, nx); setMsg(e ?? "Password changed"); if (!e) { setCur(""); setNx(""); } }}>Change password</Button>
           </div>
           <div class="h-3" />
-          {msg && <p class="text-[14px] font-medium mt-2" role="status">{msg}</p>}
+          {msg && <p class="text-body font-medium mt-2" role="status">{msg}</p>}
         </Disclosure>
       )}
     </>
@@ -278,12 +275,12 @@ function UsersBody() {
             <Field label="Name"><input class={inputCls} value={edit.name} onInput={(e) => setEdit({ ...edit, name: (e.target as HTMLInputElement).value })} /></Field>
             <Field label="Email"><input class={inputCls} value={edit.email} onInput={(e) => setEdit({ ...edit, email: (e.target as HTMLInputElement).value })} /></Field>
             <Field label="Job title"><input class={inputCls} value={edit.job} onInput={(e) => setEdit({ ...edit, job: (e.target as HTMLInputElement).value })} /></Field>
-            <label class="flex items-center gap-2 text-[14px] h-8"><input type="checkbox" checked={edit.login} onChange={() => setEdit({ ...edit, login: !edit.login })} /> Can log in</label>
+            <label class="flex items-center gap-2 text-body h-8"><input type="checkbox" checked={edit.login} onChange={() => setEdit({ ...edit, login: !edit.login })} /> Can log in</label>
             <Field label="Access role"><select class={inputCls} value={edit.role} onChange={(e) => setEdit({ ...edit, role: (e.target as HTMLSelectElement).value as Role })}>{Object.keys(MATRIX).map((r) => <option key={r} value={r}>{ROLE_LABEL[r as Role]}</option>)}</select></Field>
             <div class="flex gap-2"><Button onClick={async () => { if (!saveUser(edit)) { await ask("This is the only active owner — make someone else an owner first.", { ok: "OK" }); return; } setEdit(null); }}>Save</Button><Button variant="ghost" onClick={() => setEdit(null)}>Cancel</Button></div>
           </Card>
         )}
-        <Card class="!py-1">
+        <Card class="tbl">
           <Table rows={sortAbc(usersSig.value, (u) => u.name)} rowKey={(m) => m.id} onRow={owner ? setEdit : undefined} cols={[
             { key: "n", label: "Name", render: (m) => <b class="whitespace-nowrap">{m.name}</b> },
             { key: "j", label: "Job", render: (m) => m.job || "—" },
@@ -355,7 +352,7 @@ function IntegrationsBody() {
   return (
     <>
       <ImportE1 />
-      <Card class="!py-1">
+      <Card class="tbl">
         <Table rows={rows} rowKey={(r) => r.id} cols={[
           { key: "n", label: "Service", render: (r) => <b>{r.n}</b> }, { key: "d", label: "What it does", render: (r) => r.d },
           { key: "s", label: "Status", render: (r) => <Status tone={r.s ? "done" : "waiting"}>{r.s ? "Connected" : "Not set"}</Status> },
@@ -388,7 +385,7 @@ function Panel({ id, icon, title, note, action, children }: { id: string; icon: 
     <section id={`set-${id}`} class="scroll-mt-16 flex flex-col gap-3 min-w-0">
       <header class="flex items-center gap-3 px-1">
         <span class="w-9 h-9 rounded-xl bg-c1 text-c4 grid place-items-center shrink-0"><Icon name={icon} size={18} /></span>
-        <div class="min-w-0 flex-1"><h2 class="text-[16px] font-bold text-c4 leading-tight">{title}</h2><p class="t-meta truncate">{note}</p></div>
+        <div class="min-w-0 flex-1"><h2 class="text-head font-bold text-c4 leading-tight">{title}</h2><p class="t-meta truncate">{note}</p></div>
         {action}
       </header>
       {children}
@@ -406,7 +403,7 @@ export function SettingsPage() {
   const pane = (id: string) => {
     const x = PANELS.find((q) => q.id === id)!;
     const body = id === "account" ? <AccountBody /> : id === "books" ? <BooksModeCard /> : id === "cloud" ? <CloudCard /> : id === "team" ? <UsersBody /> : id === "business" ? <BusinessBody /> : id === "rates" ? <RatesEditor /> : id === "integrations" ? <IntegrationsBody /> :
-      <Card class="flex flex-wrap items-center justify-between gap-2"><span class="text-[14px]">Prototype data is saved on this device.</span><span class="flex gap-2"><Button variant="outline" onClick={() => import("../data/backup").then((b) => b.exportBackup())}>Export backup</Button><Button variant="outline" onClick={() => ask("Erase all local data and reload the sample data?").then((ok) => ok && resetAll())}>Reset sample data</Button></span></Card>;
+      <Card class="flex flex-wrap items-center justify-between gap-2"><span class="text-body">Prototype data is saved on this device.</span><span class="flex gap-2"><Button variant="outline" onClick={() => import("../data/backup").then((b) => b.exportBackup())}>Export backup</Button><Button variant="outline" onClick={() => ask("Erase all local data and reload the sample data?").then((ok) => ok && resetAll())}>Reset sample data</Button></span></Card>;
     return <Panel key={id} id={id} icon={x.icon} title={x.label} note={x.note} action={id === "cloud" ? <CloudStatus /> : undefined}>{body}</Panel>;
   };
   return (
@@ -414,7 +411,7 @@ export function SettingsPage() {
       <div class="@container"><div class="grid grid-cols-[minmax(0,1fr)] gap-5 @4xl:grid-cols-[208px_minmax(0,1fr)] @4xl:gap-8 items-start pb-8">
         <label class="@4xl:hidden"><span class="sr-only">Settings section</span><select class={inputCls} value={sec} onChange={(e) => setSec((e.target as HTMLSelectElement).value)}>{panels.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</select></label>
         <nav aria-label="Settings sections" class="hidden @4xl:flex flex-col gap-1 sticky top-0">
-          {panels.map((x) => { const on = x.id === sec; return <button key={x.id} type="button" aria-current={on ? "page" : undefined} onClick={() => setSec(x.id)} class={`inline-flex items-center gap-2.5 h-10 px-3 rounded-[10px] text-[14px] whitespace-nowrap text-left cursor-pointer ${on ? "bg-acc-bg text-acc font-semibold" : "text-c3 font-medium hover:bg-c1"}`}><Icon name={x.icon} size={17} />{x.label}</button>; })}
+          {panels.map((x) => { const on = x.id === sec; return <button key={x.id} type="button" aria-current={on ? "page" : undefined} onClick={() => setSec(x.id)} class={`inline-flex items-center gap-2.5 h-10 px-3 rounded-lg text-body whitespace-nowrap text-left cursor-pointer ${on ? "bg-acc-bg text-acc font-semibold" : "text-c3 font-medium hover:bg-c1"}`}><Icon name={x.icon} size={17} />{x.label}</button>; })}
         </nav>
         <div class="min-w-0">{pane(panels.some((x) => x.id === sec) ? sec : "account")}</div>
       </div></div>
@@ -429,7 +426,7 @@ export function Search() {
   const groups = searchGroups(searchQ.value).map(([g, l]) => [g, l.filter((h) => can(moduleOf(h.href)))] as const).filter(([, l]) => l.length);
   return (
     <Page title="Search" narrow>
-      <input type="search" autofocus aria-label="Search" placeholder="Order, client, filament, page" class={`${inputCls} !h-11 !text-[16px]`} value={searchQ.value} onInput={(e) => (searchQ.value = (e.target as HTMLInputElement).value)} />
+      <input type="search" autofocus aria-label="Search" placeholder="Order, client, filament, page" class={`${inputCls} !h-11 !text-head`} value={searchQ.value} onInput={(e) => (searchQ.value = (e.target as HTMLInputElement).value)} />
       {!!searchQ.value.trim() && !groups.length && <Empty title={`Nothing matches “${searchQ.value}”`} />}
       {groups.map(([g, l]) => <Section key={g} title={g} note={String(l.length)}><div class="listbox">{l.slice(0, 20).map((r) => (
         <a key={r.k} href={r.href} onClick={(e) => { e.preventDefault(); r.on?.(); navigate(r.href); }} class="flex items-center gap-3 min-h-11 py-1.5 px-4 hover:bg-c1/60 min-w-0"><span class="text-c2"><Icon name={r.icon} size={17} /></span><span class="font-medium flex-1 min-w-0">{r.t}</span><span class="t-meta whitespace-nowrap capitalize">{r.d}</span></a>))}</div></Section>)}

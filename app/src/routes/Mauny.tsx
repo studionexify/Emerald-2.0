@@ -25,7 +25,7 @@ function Shell({ title, sub, actions, toolbar, detail, children }: { title: stri
   useEffect(() => () => { inspectSig.value = null; }, []);
   return <Page title={title} sub={sub} actions={actions} toolbar={toolbar} detail={detail || (inspectSig.value ? <Peeked /> : null)} tabs={isExternal() ? undefined : MAUNY_TABS.filter((t) => can(moduleOf(t.href)))}>{children}</Page>;
 }
-const sm = "h-7 px-2.5 rounded-md bg-c0 border border-line text-[12px] font-medium";
+const sm = "h-7 px-2.5 rounded-md bg-c0 border border-line text-meta font-medium";
 const FY = ({ v, on }: { v: string; on: (v: string) => void }) => <select aria-label="Financial year" class={sm} value={v} onChange={(e) => on((e.target as HTMLSelectElement).value)}>{FYS.map((f) => <option key={f} value={f}>FY {f}</option>)}</select>;
 /** A figure with its rule always visible (tap ⓘ to expand formula + inputs). */
 function Fig({ label, value, note, dark, rule, inputs }: { label: string; value: string; note?: string; dark?: boolean; rule: string; inputs?: [string, string][] }) {
@@ -33,10 +33,10 @@ function Fig({ label, value, note, dark, rule, inputs }: { label: string; value:
   return (
     <div class="bg-c0 px-3 py-2 min-w-0">
       <button class="t-meta flex items-center gap-1 cursor-pointer" onClick={() => setO(!o)} aria-expanded={o} title={rule}>{label} <span aria-hidden="true" class="text-c2">ⓘ</span></button>
-      <div class={`num text-[16px] font-semibold leading-tight mt-0.5 ${dark ? "" : ""}`}>{value}</div>
+      <div class={`num text-head font-semibold leading-tight mt-0.5 ${dark ? "" : ""}`}>{value}</div>
       {note && <div class="t-meta">{note}</div>}
       {o && <div class="t-meta mt-1 leading-snug">{rule}</div>}
-      {o && inputs && <ul class="text-[12px] mt-1 border-t border-line pt-1">{inputs.map(([a, b]) => <li key={a} class="flex justify-between gap-2"><span class="text-c3">{a}</span><span class="num">{b}</span></li>)}</ul>}
+      {o && inputs && <ul class="text-meta mt-1 border-t border-line pt-1">{inputs.map(([a, b]) => <li key={a} class="flex justify-between gap-2"><span class="text-c3">{a}</span><span class="num">{b}</span></li>)}</ul>}
     </div>
   );
 }
@@ -72,7 +72,7 @@ export function DayBook() {
       <Section title="Day book" note={`${accs.length} accounts`} action={<span class="flex items-center gap-1"><button class={`${sm} min-w-10`} onClick={() => shift(-1)} aria-label="Previous day">‹</button><input type="date" class={sm} value={day} onInput={(e) => setDay((e.target as HTMLInputElement).value)} /><button class={`${sm} min-w-10`} onClick={() => shift(1)} aria-label="Next day">›</button></span>}>
         <div class="rounded-[var(--radius-card)] bg-c0 border border-line overflow-hidden">
           <div class="grid grid-cols-2 border-b border-line divide-x divide-line">
-            {([["In", d.in], ["Out", -d.out]] as const).map(([l, v]) => <div key={l} class="px-3 py-1.5 min-w-0"><div class="t-meta">{l}</div><div class="num text-[14px] font-semibold truncate">{inr(v)}</div></div>)}
+            {([["In", d.in], ["Out", -d.out]] as const).map(([l, v]) => <div key={l} class="px-3 py-1.5 min-w-0"><div class="t-meta">{l}</div><div class="num text-body font-semibold truncate">{inr(v)}</div></div>)}
           </div>
           {full && (form ? (
             <div class="grid gap-2 grid-cols-2 md:grid-cols-[150px_150px_minmax(0,1fr)_120px_auto] items-end p-2 bg-c1/50 border-b border-line">
@@ -85,9 +85,9 @@ export function DayBook() {
             </div>
           ) : (
             <div class="flex items-center gap-1 px-2 h-9 border-b border-line">
-              <button class="h-7 px-2 rounded-md text-[14px] font-medium text-c3 hover:bg-c1 hover:text-c4 cursor-pointer inline-flex items-center gap-1" onClick={() => { setForm("in"); setF({ ...f, kind: "receipt" }); }}><Icon name="plus" size={12} />Money in</button>
-              <button class="h-7 px-2 rounded-md text-[14px] font-medium text-c3 hover:bg-c1 hover:text-c4 cursor-pointer" onClick={() => { setForm("out"); setF({ ...f, kind: "expense" }); }}>Money out</button>
-              <button class="h-7 px-2 rounded-md text-[14px] font-medium text-c3 hover:bg-c1 hover:text-c4 cursor-pointer" onClick={() => setForm("transfer")}>Transfer</button>
+              <button class="h-7 px-2 rounded-md text-body font-medium text-c3 hover:bg-c1 hover:text-c4 cursor-pointer inline-flex items-center gap-1" onClick={() => { setForm("in"); setF({ ...f, kind: "receipt" }); }}><Icon name="plus" size={12} />Money in</button>
+              <button class="h-7 px-2 rounded-md text-body font-medium text-c3 hover:bg-c1 hover:text-c4 cursor-pointer" onClick={() => { setForm("out"); setF({ ...f, kind: "expense" }); }}>Money out</button>
+              <button class="h-7 px-2 rounded-md text-body font-medium text-c3 hover:bg-c1 hover:text-c4 cursor-pointer" onClick={() => setForm("transfer")}>Transfer</button>
             </div>
           ))}
           <Ledger acc={acc} upto={day} />
@@ -107,7 +107,7 @@ function Ledger({ acc, upto }: { acc: string; upto: string }) {
   if (!rows.length) return <p class="t-meta px-3 py-3">No entries on or before {shortDate(upto)}.</p>;
   let last = "";
   return (
-    <div class="text-[14px]">
+    <div class="text-body">
       <div class={`${cols} h-7 t-meta`}><span>Entry</span><span class="hidden md:block">Kind</span><span class="text-right">Out <span class="max-md:hidden">(Cr)</span></span><span class="text-right">In <span class="max-md:hidden">(Dr)</span></span></div>
       {withBal.map(({ m }) => {
         const div = m.date !== last ? (last = m.date, <div key={`d${m.date}`} class="px-3 h-6 flex items-center bg-c1/50 border-t border-line t-meta font-semibold">{new Date(m.date).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}</div>) : null;
@@ -143,7 +143,7 @@ export function Purchases() {
       detail={open && chk && (
         <div>
           <DetailHead title={`Review · ${open.vendor || "new bill"}`} onClose={() => setOpen(null)} />
-          <div class="rounded-xl bg-c1 h-44 flex items-center justify-center text-[12px] text-c3 mb-3 overflow-hidden"><MediaFile v={open.file} alt="Bill" class="h-full object-contain" fallback="Document preview" /></div>
+          <div class="rounded-xl bg-c1 h-44 flex items-center justify-center text-meta text-c3 mb-3 overflow-hidden"><MediaFile v={open.file} alt="Bill" class="h-full object-contain" fallback="Document preview" /></div>
           <div class="grid grid-cols-2 gap-2">
             <Field label="Vendor"><input {...txt("vendor")} list="mem-vendors" onChange={(e) => { const v = (e.target as HTMLInputElement).value; const last = recall(billsSig.value, { vendor: v }, open.id); if (last) upd({ vendor: v, ...(open.gstin ? {} : { gstin: last.gstin }), cat: last.cat }); }} /><VendorList /></Field><Field label="GSTIN"><input {...txt("gstin")} placeholder="24AAA…" /></Field>
             <Field label="Bill no."><input {...txt("no")} /></Field><Field label="Date"><input {...txt("date")} type="date" /></Field>
@@ -152,7 +152,7 @@ export function Purchases() {
             <Field label="Category"><select class={inputCls} value={open.cat} onChange={(e) => upd({ cat: (e.target as HTMLSelectElement).value })}>{sortAbc(["Filament", "Resin", "Packing", "Accessories", "Spares", "Courier", "Electricity", "Utilities", "Rent", "Software", "Marketing", "Tools", "Other"]).map((c) => <option key={c}>{c}</option>)}</select></Field>
           </div>
           <div class="mt-2">
-            <div class="text-[12px] font-semibold mb-1">Lines {/filament|packing/i.test(open.cat) && <span class="font-normal text-c3">· lines with a quantity come into stock on confirm{open.stockApplied ? ` (applied ${open.stockApplied})` : ""}</span>}</div>
+            <div class="text-meta font-semibold mb-1">Lines {/filament|packing/i.test(open.cat) && <span class="font-normal text-c3">· lines with a quantity come into stock on confirm{open.stockApplied ? ` (applied ${open.stockApplied})` : ""}</span>}</div>
             {(open.lines ?? []).map((l, i) => (
               <div key={i} class="grid grid-cols-[1fr_60px_60px_90px_28px] gap-1 mb-1">
                 <input class={inputCls} value={l.desc} onInput={(e) => upd({ lines: open.lines!.map((x, k) => (k === i ? { ...x, desc: (e.target as HTMLInputElement).value } : x)) })} />
@@ -164,13 +164,13 @@ export function Purchases() {
             ))}
             <Button variant="outline" onClick={() => upd({ lines: [...(open.lines ?? []), { desc: "", amount: 0 }] })}>Add line</Button>
           </div>
-          <div class="text-[12px] text-c3 mt-2">Filed in Drive → “Emerald — Purchase Documents / FY {fyOf(open.date || today())}”</div>
-          {[...chk.block.map((t) => ["Blocks", t]), ...chk.warn.map((t) => ["Check", t])].map(([k, t]) => <div key={t} class={`mt-2 rounded-xl p-2 text-[12px] ${k === "Blocks" ? "bg-acc text-on-acc" : "bg-c1"}`}><b>{k}:</b> {t}</div>)}
+          <div class="text-meta text-c3 mt-2">Filed in Drive → “Emerald — Purchase Documents / FY {fyOf(open.date || today())}”</div>
+          {[...chk.block.map((t) => ["Blocks", t]), ...chk.warn.map((t) => ["Check", t])].map(([k, t]) => <div key={t} class={`mt-2 rounded-xl p-2 text-meta ${k === "Blocks" ? "bg-acc text-on-acc" : "bg-c1"}`}><b>{k}:</b> {t}</div>)}
           {open.status !== "logged" && <>
             <Field label="Paid from"><select class={`${inputCls} mt-2`} value={paidFrom} onChange={(e) => setPaidFrom((e.target as HTMLSelectElement).value)}><option value="">Not paid yet</option>{modeAccounts().map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></Field>
             <div class="flex gap-2 mt-3"><Button variant="outline" onClick={() => { upd({ status: "rejected" }); setOpen(null); }}>Reject</Button><Button disabled={chk.block.length > 0} onClick={() => { confirmBill(open, paidFrom); setOpen(null); }}>Log expense</Button></div>
           </>}
-          {open.status === "logged" && <p class="text-[12px] mt-3">Logged. Deleting this document would bin the file but leave its expense alone.</p>}
+          {open.status === "logged" && <p class="text-meta mt-3">Logged. Deleting this document would bin the file but leave its expense alone.</p>}
         </div>
       )}>
       <label class="rounded-[var(--radius-card)] border border-dashed border-c2 px-3 py-2.5 text-center t-meta cursor-pointer block hover:bg-c0">
@@ -179,7 +179,7 @@ export function Purchases() {
       </label>
       <div class="listbox">
         {rows.map((b) => (
-          <button key={b.id} onClick={() => setOpen(b)} class="w-full text-left grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_120px_100px] gap-x-3 items-center px-3 py-2 md:py-0 md:h-9 hover:bg-c1/60 cursor-pointer text-[14px]">
+          <button key={b.id} onClick={() => setOpen(b)} class="w-full text-left grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_120px_100px] gap-x-3 items-center px-3 py-2 md:py-0 md:h-9 hover:bg-c1/60 cursor-pointer text-body">
             <span class="min-w-0 truncate font-medium">{b.vendor || "Unnamed bill"}{b.note && <span class="t-meta ml-1.5">{b.note}</span>}</span>
             <span class="hidden md:block t-meta truncate">{b.no || "—"} · {shortDate(b.date)} · {b.cat}</span>
             <Status tone={tone(b.status)}>{b.status.replace("_", " ")}</Status>
@@ -224,7 +224,7 @@ export function Finance() {
           <Button onClick={() => { if (!e.amount) return; addExpense({ date: today(), head: e.head, vendor: e.vendor || e.head, amount: e.amount, tax: e.tax, paid: !!e.account, account: e.account || undefined }); setAdd(false); }}>Save</Button>
         </Card>
       )}
-      <div class="strip grid grid-cols-2 xl:grid-cols-5">
+      <div class="strip grid grid-cols-2 lg:grid-cols-5">
         <Fig dark label="Earned" value={inr(f.earned)} note={delta(f.earned, ly.earned)} rule="Paid invoices + closed orders never invoiced" inputs={[["Paid invoices", inr(f.collected)], ["Closed, never invoiced", inr(f.closedNoInv)]]} />
         <Fig label="Collected" value={inr(f.collected)} rule="Paid invoices only" />
         <Fig label="Outstanding" value={inr(f.outstanding)} note={`${inr(f.outstandingAll)} all-time`} rule="Issued and unsettled" />
@@ -237,7 +237,7 @@ export function Finance() {
       </div>
       <SubTabs value={tab} onChange={setTab} items={[["today", `Do today (${doToday.length})`], ["expenses", "Expenses"], ["outstanding", "Outstanding by age"], ["receipts", "Receipts"]]} />
       <Card>
-        {tab === "today" && (doToday.length ? <ul class="text-[14px] -my-1">{doToday.map((t) => <li key={t} class="min-h-9 py-1.5 flex items-center border-t border-line first:border-0 truncate">{t}</li>)}</ul> : <Empty title="Nothing to do" />)}
+        {tab === "today" && (doToday.length ? <ul class="text-body -my-1">{doToday.map((t) => <li key={t} class="min-h-9 py-1.5 flex items-center border-t border-line first:border-0 truncate">{t}</li>)}</ul> : <Empty title="Nothing to do" />)}
         {tab === "expenses" && <Table rows={[...vExpenses()].filter((x) => x.date >= win[0] && x.date <= win[1]).sort((a, b) => b.date.localeCompare(a.date))} rowKey={(x) => x.id} onRow={peek} cols={[
           { key: "h", label: "Head", render: (x) => <b>{x.head}</b> }, { key: "d", label: "Date", render: (x) => shortDate(x.date) }, { key: "v", label: "Vendor", render: (x) => x.vendor },
           { key: "p", label: "Paid", card: "status", render: (x) => <Status tone={x.paid ? "done" : "waiting"}>{x.paid ? "Paid" : "Unpaid"}</Status> },
@@ -284,14 +284,14 @@ export function Goals() {
             const p = goalProgress(g, vOrders());
             const fmt = (n: number) => (money(g.metric) ? inr(n) : g.metric === "margin_pct" ? `${n}%` : String(n));
             return (
-              <div key={g.id} class="grid grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1.4fr)_minmax(140px,1fr)_minmax(0,170px)_110px_auto] gap-x-4 gap-y-1 items-center px-3 py-2 text-[14px]">
+              <div key={g.id} class="grid grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1.4fr)_minmax(140px,1fr)_minmax(0,170px)_110px_auto] gap-x-4 gap-y-1 items-center px-3 py-2 text-body">
                 <span class="min-w-0"><span class="block font-medium truncate">{g.title}</span><span class="block t-meta truncate">{GOAL_LABEL[g.metric]} · {g.period}{g.metric === "custom" ? " · by hand" : ""}{g.note ? ` · “${g.note}”` : ""}</span></span>
                 <span class="relative block col-span-2 lg:col-span-1 order-last lg:order-none">
                   <span class="block h-1 rounded-full bg-c1 overflow-hidden"><span class={`block h-full rounded-full ${p.behind ? "bg-warn" : "bg-c4"}`} style={{ width: `${Math.min(100, p.pct)}%` }} /></span>
                   <span class="absolute -top-1 h-3 w-px bg-c3" style={{ left: `${Math.min(100, p.pace)}%` }} title="Where today sits in the window" />
                 </span>
                 <span class="hidden lg:block num text-right">{fmt(p.value)} <span class="t-meta">of {fmt(g.target)} · {p.pct}%</span></span>
-                <span class="text-[12px] font-semibold whitespace-nowrap">{p.behind ? <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-warn" />{g.metric === "expense_cap" ? "Over pace" : "Behind pace"}</span> : <span class="text-c3">On track</span>}</span>
+                <span class="text-meta font-semibold whitespace-nowrap">{p.behind ? <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-warn" />{g.metric === "expense_cap" ? "Over pace" : "Behind pace"}</span> : <span class="text-c3">On track</span>}</span>
                 <span class="hidden lg:flex gap-1 justify-end"><Button variant="ghost" class="!h-7 !px-2" onClick={() => setEdit(g)}>Edit</Button><Button variant="ghost" class="!h-7 !px-2" onClick={() => save({ ...g, archived: !g.archived })}>{g.archived ? "Restore" : "Archive"}</Button></span>
               </div>
             );
@@ -320,13 +320,13 @@ export function Accounts() {
   return (
     <Shell title="Statements & wallets" sub="Upload CSV, Excel or PDF from net banking — columns are found by name. Matching: unpaid invoice by exact amount or net of 1%/2% TDS, then customer name, then unpaid expense."
       actions={<><Button variant="outline" onClick={async () => { const name = (await askText("Account name"))?.trim(); if (!name) return; const op = await askText("Opening balance ₹", { value: "0" }); if (op === null) return; accountsSig.value = [...accountsSig.value, { id: uid(), name, opening: Number(op) || 0 }]; }}>Add account</Button>
-        <label class="inline-flex items-center justify-center h-9 md:h-10 px-4 rounded-[10px] bg-acc text-on-acc text-[14px] font-medium cursor-pointer">Upload statement<input id="mauny-statement" type="file" accept=".csv,.tsv,.txt,.xlsx,.xlsm,.pdf" class="sr-only" onChange={(e) => onFile((e.target as HTMLInputElement).files)} /></label></>}
+        <label class="inline-flex items-center justify-center h-9 md:h-10 px-4 rounded-lg bg-acc text-on-acc text-body font-medium cursor-pointer">Upload statement<input id="mauny-statement" type="file" accept=".csv,.tsv,.txt,.xlsx,.xlsm,.pdf" class="sr-only" onChange={(e) => onFile((e.target as HTMLInputElement).files)} /></label></>}
       toolbar={<div class="flex flex-wrap gap-2 items-center"><SubTabs value={acc} onChange={setAcc} items={modeAccounts().map((a) => [a.id, a.name] as [string, string])} /><Pick title="Lines" value={f} on={setF} items={["review", "confirmed", "rejected", "all"]} label={(s) => s} /></div>}>
-      {msg && <p class="text-[14px] font-medium" role="status">{msg}</p>}
+      {msg && <p class="text-body font-medium" role="status">{msg}</p>}
       <div class="grid gap-2 grid-cols-1 sm:grid-cols-3">
         {modeAccounts().map((a) => <button key={a.id} onClick={() => setAcc(a.id)} aria-pressed={a.id === acc} class={`text-left rounded-2xl px-3 py-2 cursor-pointer bg-c0 border ${a.id === acc ? "border-acc" : "border-line hover:bg-c1/40"}`}><div class="t-meta">{a.name}</div><div class="t-meta num">{statementSig.value.filter((l) => l.account === a.id && l.state === "review").length} lines to review</div></button>)}
       </div>
-      <Card class="!py-1">
+      <Card class="tbl">
         {lines.length ? <Table rows={lines} rowKey={(l) => l.id} onRow={peek} cols={[
           { key: "t", label: "Narration", render: (l) => <b>{l.text}</b> }, { key: "d", label: "Date", render: (l) => shortDate(l.date) },
           { key: "a", label: "Amount", align: "right", render: (l) => inr(l.amount) }, { key: "g", label: "Suggested", render: (l) => l.match ?? suggest(l) },
@@ -349,7 +349,7 @@ export function Books() {
     { key: "t", label: "Taxable", align: "right" as const, render: (r: any) => inr(r.taxable) }, { key: "c", label: "CGST", align: "right" as const, render: (r: any) => inr(r.cgst), hideTablet: true },
     { key: "s", label: "SGST", align: "right" as const, render: (r: any) => inr(r.sgst), hideTablet: true }, { key: "i", label: "IGST", align: "right" as const, render: (r: any) => inr(r.igst), hideTablet: true },
     { key: "v", label: "Total", align: "right" as const, render: (r: any) => inr(r.total) }];
-  const Row = ({ l, v, b }: { l: string; v: number; b?: boolean }) => <div class={`flex justify-between py-1.5 border-t border-line text-[14px] ${b ? "font-semibold" : ""}`}><span>{l}</span><span class="num">{inr(v)}</span></div>;
+  const Row = ({ l, v, b }: { l: string; v: number; b?: boolean }) => <div class={`flex justify-between py-1.5 border-t border-line text-body ${b ? "font-semibold" : ""}`}><span>{l}</span><span class="num">{inr(v)}</span></div>;
   let running = modeAccounts().find((a) => a.id === acc)?.opening ?? 0;
   const bank = [...vMoney()].filter((m) => m.account === acc).sort((a, b) => a.date.localeCompare(b.date)).map((m) => ({ ...m, bal: (running += m.amount) }));
   const pack = () => {
@@ -362,21 +362,21 @@ export function Books() {
     <Shell title="Books" sub="Double-entry view derived from invoices, bills and Mauny — never retyped"
       actions={<><Button variant="outline" onClick={() => download(`Emerald-FY${fy}-tally.xml`, tallyXml(fy), "application/xml")}>Tally XML</Button><Button variant="outline" onClick={() => window.print()}>Print</Button><Button onClick={pack}>Year-end pack</Button></>}
       toolbar={<div class="flex flex-wrap items-center gap-2"><FY v={fy} on={setFy} /><SubTabs value={t} onChange={setT} items={BOOK_TABS} /></div>}>
-      {B.bs.suspense !== 0 && t === "bs" && <div class="rounded-xl bg-c1 p-2.5 text-[12px]">Suspense {inr(B.bs.suspense)} — opening balances not fully compiled; visible and wrong in a way somebody will fix, never hidden.</div>}
-      <Card>
+      {B.bs.suspense !== 0 && t === "bs" && <div class="rounded-xl bg-c1 p-2.5 text-meta">Suspense {inr(B.bs.suspense)} — opening balances not fully compiled; visible and wrong in a way somebody will fix, never hidden.</div>}
+      <Card class="tbl tbl-mix">
         {t === "sales" && <Table rows={B.sales} rowKey={(r) => r.id} onRow={peek} cols={tax} />}
         {t === "purchase" && <Table rows={B.purchase} rowKey={(r) => r.id} onRow={peek} cols={tax} />}
         {t === "debtors" && <Table rows={B.debtors} rowKey={(r) => r.id} onRow={peek} cols={[{ key: "p", label: "Party", render: (r) => <b>{r.party}</b> }, { key: "a", label: "0–30", align: "right", render: (r) => inr(r.b0) }, { key: "b", label: "31–60", align: "right", render: (r) => inr(r.b30) }, { key: "c", label: "61–90", align: "right", render: (r) => inr(r.b60) }, { key: "d", label: "90+", align: "right", render: (r) => inr(r.b90) }, { key: "t", label: "Total", align: "right", render: (r) => inr(r.total) }]} />}
         {t === "creditors" && <Table rows={B.creditors} rowKey={(r) => r.id} onRow={peek} cols={[{ key: "p", label: "Party", render: (r) => <b>{r.party}</b> }, { key: "m", label: "MSME", render: (r) => r.msme }, { key: "d", label: "Pay by", render: (r) => (r.due ? shortDate(r.due) : "—") }, { key: "h", label: "43B(h)", render: (r) => (r.h ? <Status tone="blocked">Disallowed if unpaid</Status> : r.msme !== "—" ? <Status tone="waiting">Watch</Status> : "—") }, { key: "t", label: "Owed", align: "right", render: (r) => inr(r.total) }]} />}
         {t === "bank" && <><div class="mb-2"><SubTabs value={acc} onChange={setAcc} items={modeAccounts().map((a) => [a.id, a.name] as [string, string])} /></div><Table rows={bank} rowKey={(r) => r.id} onRow={peek} cols={[{ key: "t", label: "Particulars", render: (r) => <b>{r.note}</b> }, { key: "d", label: "Date", render: (r) => shortDate(r.date) }, { key: "r", label: "Receipt", align: "right", render: (r) => (r.amount > 0 ? inr(r.amount) : "—") }, { key: "p", label: "Payment", align: "right", render: (r) => (r.amount < 0 ? inr(-r.amount) : "—") }]} /></>}
         {t === "expense" && <><Table rows={B.heads} rowKey={(r) => r.id} onRow={peek} cols={[{ key: "h", label: "Head", render: (r) => <b>{r.head}</b> }, { key: "a", label: "FY", align: "right", render: (r) => inr(r.amount) }]} />
-          <h3 class="font-semibold text-[14px] mt-4 mb-1">Wastage log</h3><Table rows={consSig.value.filter((c) => c.kind === "scrap")} rowKey={(c) => c.id} onRow={peek} cols={[{ key: "i", label: "Scrap", render: (c) => <b>{c.item}</b> }, { key: "o", label: "Order", render: (c) => c.orderNo ?? "—" }, { key: "q", label: "Grams", align: "right", render: (c) => c.qty }, { key: "v", label: "Cost", align: "right", render: (c) => inr(c.cost) }]} /></>}
+          <h3 class="font-semibold text-body mt-4 mb-1">Wastage log</h3><Table rows={consSig.value.filter((c) => c.kind === "scrap")} rowKey={(c) => c.id} onRow={peek} cols={[{ key: "i", label: "Scrap", render: (c) => <b>{c.item}</b> }, { key: "o", label: "Order", render: (c) => c.orderNo ?? "—" }, { key: "q", label: "Grams", align: "right", render: (c) => c.qty }, { key: "v", label: "Cost", align: "right", render: (c) => inr(c.cost) }]} /></>}
         {t === "capital" && <><Table rows={vMoney().filter((m) => ["capital_in", "drawings"].includes(m.kind))} rowKey={(r) => r.id} onRow={peek} cols={[{ key: "t", label: "Entry", render: (r) => <b>{r.note}</b> }, { key: "d", label: "Date", render: (r) => shortDate(r.date) }, { key: "a", label: "Amount", align: "right", render: (r) => inr(r.amount) }]} />
-          <h3 class="font-semibold text-[14px] mt-4 mb-1">Loans</h3>{loansSig.value.length ? <Table rows={loansSig.value} rowKey={(l) => l.id} onRow={peek} cols={[{ key: "l", label: "Lender", render: (l) => <b>{l.lender}</b> }, { key: "p", label: "Principal", align: "right", render: (l) => inr(l.principal) }, { key: "o", label: "Outstanding", align: "right", render: (l) => inr(l.principal - l.repaid) }, { key: "i", label: "Interest/yr", align: "right", render: (l) => inr((l.principal - l.repaid) * l.rate / 100) }]} /> : <p class="text-[12px] text-c3">No loans — printers were bought outright. A "Loan taken" entry in Mauny creates one here.</p>}</>}
+          <h3 class="font-semibold text-body mt-4 mb-1">Loans</h3>{loansSig.value.length ? <Table rows={loansSig.value} rowKey={(l) => l.id} onRow={peek} cols={[{ key: "l", label: "Lender", render: (l) => <b>{l.lender}</b> }, { key: "p", label: "Principal", align: "right", render: (l) => inr(l.principal) }, { key: "o", label: "Outstanding", align: "right", render: (l) => inr(l.principal - l.repaid) }, { key: "i", label: "Interest/yr", align: "right", render: (l) => inr((l.principal - l.repaid) * l.rate / 100) }]} /> : <p class="text-meta text-c3">No loans — printers were bought outright. A "Loan taken" entry in Mauny creates one here.</p>}</>}
         {t === "assets" && <Table rows={B.deps} rowKey={(r) => r.id} onRow={peek} cols={[{ key: "n", label: "Asset", render: (r) => <b>{r.name}</b> }, { key: "m", label: "Machine", render: (r) => r.machine }, { key: "b", label: "IT block", render: (r) => `${r.block} ${r.blockRate}%`, hideTablet: true }, { key: "c", label: "Cost", align: "right", render: (r) => inr(r.cost) }, { key: "o", label: "Opening WDV", align: "right", render: (r) => inr(r.open), hideTablet: true }, { key: "d", label: "Dep. FY", align: "right", render: (r) => inr(r.dep) }, { key: "w", label: "Closing WDV", align: "right", render: (r) => inr(r.wdv) }]} />}
-        {t === "pl" && <div class="grid gap-x-8 md:grid-cols-2"><div><div class="text-[12px] font-semibold text-c3 mb-1">Trading account</div><Row l="Sales (net of credit notes)" v={B.pl.salesTot} /><Row l="Opening stock" v={-B.pl.opening} /><Row l="Direct purchases" v={-B.pl.direct} /><Row l="Closing stock" v={B.pl.closing} /><Row l="Gross profit" v={B.pl.gross} b /></div><div><div class="text-[12px] font-semibold text-c3 mb-1">Profit & loss</div><Row l="Gross profit" v={B.pl.gross} /><Row l="Indirect expenses" v={-B.pl.indirect} /><Row l="Depreciation" v={-B.pl.depTot} /><Row l="Interest" v={-B.pl.interest} /><Row l="Net profit" v={B.pl.net} b /></div></div>}
-        {t === "bs" && <div class="grid gap-x-8 md:grid-cols-2"><div><div class="text-[12px] font-semibold text-c3 mb-1">Liabilities</div><Row l="Capital (incl. profit)" v={B.bs.capital} /><Row l="Loans" v={B.bs.loansOut} /><Row l="Creditors" v={B.bs.creditorsTot} /><Row l="Suspense" v={B.bs.suspense} /><Row l="Total" v={B.bs.total} b /></div><div><div class="text-[12px] font-semibold text-c3 mb-1">Assets</div><Row l="Fixed assets (WDV)" v={B.bs.fixed} /><Row l="Closing stock" v={B.bs.stock} /><Row l="Debtors" v={B.bs.debtorsTot} /><Row l="Bank + cash" v={B.bs.cash} /><Row l="Total" v={B.bs.total} b /></div></div>}
-        {t === "cf" && <div class="max-w-lg"><Row l="Operating (receipts − expenses)" v={B.cashflow.operating} /><Row l="Investing (assets)" v={B.cashflow.investing} /><Row l="Financing (capital, drawings, loans)" v={B.cashflow.financing} /><Row l="Net change in cash" v={B.cashflow.operating + B.cashflow.investing + B.cashflow.financing} b /><p class="text-[12px] text-c3 mt-2">Direct method from Mauny entries. Transfers between own accounts cancel out.</p></div>}
+        {t === "pl" && <div class="grid gap-x-8 md:grid-cols-2"><div><div class="text-meta font-semibold text-c3 mb-1">Trading account</div><Row l="Sales (net of credit notes)" v={B.pl.salesTot} /><Row l="Opening stock" v={-B.pl.opening} /><Row l="Direct purchases" v={-B.pl.direct} /><Row l="Closing stock" v={B.pl.closing} /><Row l="Gross profit" v={B.pl.gross} b /></div><div><div class="text-meta font-semibold text-c3 mb-1">Profit & loss</div><Row l="Gross profit" v={B.pl.gross} /><Row l="Indirect expenses" v={-B.pl.indirect} /><Row l="Depreciation" v={-B.pl.depTot} /><Row l="Interest" v={-B.pl.interest} /><Row l="Net profit" v={B.pl.net} b /></div></div>}
+        {t === "bs" && <div class="grid gap-x-8 md:grid-cols-2"><div><div class="text-meta font-semibold text-c3 mb-1">Liabilities</div><Row l="Capital (incl. profit)" v={B.bs.capital} /><Row l="Loans" v={B.bs.loansOut} /><Row l="Creditors" v={B.bs.creditorsTot} /><Row l="Suspense" v={B.bs.suspense} /><Row l="Total" v={B.bs.total} b /></div><div><div class="text-meta font-semibold text-c3 mb-1">Assets</div><Row l="Fixed assets (WDV)" v={B.bs.fixed} /><Row l="Closing stock" v={B.bs.stock} /><Row l="Debtors" v={B.bs.debtorsTot} /><Row l="Bank + cash" v={B.bs.cash} /><Row l="Total" v={B.bs.total} b /></div></div>}
+        {t === "cf" && <div class="max-w-lg"><Row l="Operating (receipts − expenses)" v={B.cashflow.operating} /><Row l="Investing (assets)" v={B.cashflow.investing} /><Row l="Financing (capital, drawings, loans)" v={B.cashflow.financing} /><Row l="Net change in cash" v={B.cashflow.operating + B.cashflow.investing + B.cashflow.financing} b /><p class="text-meta text-c3 mt-2">Direct method from Mauny entries. Transfers between own accounts cancel out.</p></div>}
         {t === "msme" && <Table rows={B.creditors.filter((c) => c.msme !== "—")} rowKey={(r) => r.id} onRow={peek} cols={[{ key: "p", label: "Supplier", render: (r) => <b>{r.party}</b> }, { key: "c", label: "Class", render: (r) => r.msme }, { key: "d", label: "Bill date", render: (r) => shortDate(r.date) }, { key: "x", label: "S.15 deadline (45 d)", render: (r) => shortDate(r.due) }, { key: "l", label: "Days left", align: "right", render: (r) => r.left }, { key: "a", label: "Owed", align: "right", render: (r) => inr(r.total) }]} />}
         {t === "parties" && <><Table rows={parties()} rowKey={(r) => r.id} onRow={peek} cols={[{ key: "n", label: "Party", render: (r) => <b>{r.name}</b> }, { key: "t", label: "Type", render: (r) => r.type }, { key: "g", label: "GSTIN", render: (r) => r.gstin || "—" }, { key: "b", label: "Balance", align: "right", render: (r) => inr(r.bal) }]} /></>}
         {t === "opening" && <div class="grid gap-3 sm:grid-cols-3">
@@ -404,9 +404,9 @@ export function Gst() {
       detail={m && (
         <div>
           <DetailHead title={`GST · ${m.label}`} onClose={() => setOpen(null)} />
-          <div class="grid grid-cols-2 gap-2 text-[14px] mb-3"><Fact label="Taxable" value={inr(m.taxable)} /><Fact label="Output tax" value={inr(m.cgst + m.sgst + m.igst)} /><Fact label="ITC" value={inr(m.itc)} /><Fact label="Net payable" value={inr(m.net)} />{m.carry > 0 && <Fact label="ITC brought forward" value={inr(m.carry)} />}{m.noGstin > 0 && <Fact label="Bills without vendor GSTIN (no ITC)" value={String(m.noGstin)} />}</div>
+          <div class="grid grid-cols-2 gap-2 text-body mb-3"><Fact label="Taxable" value={inr(m.taxable)} /><Fact label="Output tax" value={inr(m.cgst + m.sgst + m.igst)} /><Fact label="ITC" value={inr(m.itc)} /><Fact label="Net payable" value={inr(m.net)} />{m.carry > 0 && <Fact label="ITC brought forward" value={inr(m.carry)} />}{m.noGstin > 0 && <Fact label="Bills without vendor GSTIN (no ITC)" value={String(m.noGstin)} />}</div>
           <SubTabs value={tab} onChange={setTab} items={[["b2b", `B2B (${m.b2b})`], ["b2c", `B2C (${m.b2c})`], ["cn", `Credit notes (${m.credits})`], ["purch", `Purchases (${m.purch.length})`]]} />
-          <ul class="text-[12px] mt-2">
+          <ul class="text-meta mt-2">
             {(tab === "purch" ? m.purch.map((b) => ({ k: b.id, a: `${b.vendor} · ${b.no}`, b: inr(b.tax), c: inr(b.total) }))
               : m.inv.filter((i) => (tab === "cn" ? i.kind === "credit" : i.kind === "invoice" && (tab === "b2b" ? !!i.gstin : !i.gstin))).map((i) => ({ k: i.id, a: `${i.no} · ${i.customer}${i.gstin ? " · " + i.gstin : ""}${i.status === "cancelled" ? " (cancelled)" : ""}`, b: inr(invTax(i).cgst + invTax(i).sgst + invTax(i).igst), c: inr(invTax(i).total) })))
               .map((r) => <li key={r.k} class="flex justify-between gap-2 py-1.5 border-t border-line"><span>{r.a}</span><span class="num whitespace-nowrap">{r.b} · {r.c}</span></li>)}
@@ -424,7 +424,7 @@ export function Gst() {
         <Stat value={inr(months.reduce((s, x) => s + x.itc, 0))} label="Input credit" />
         <Stat value={inr(months.reduce((s, x) => s + x.net, 0))} label="Net payable" />
       </div>
-      <Card class="!py-1">
+      <Card class="tbl">
         <Table rows={months} rowKey={(r) => r.k} onRow={(r) => setOpen(r.k)} cols={[
           { key: "m", label: "Month", render: (r) => <b>{r.label}</b> },
           { key: "s", label: "Taxable", align: "right", render: (r) => inr(r.taxable) },
@@ -441,7 +441,7 @@ export function Gst() {
 /* ======================================================= Reports */
 /** Blueprint 14: where work comes from and what keeps going wrong. Everything derived on view; every row links to its record. */
 const med = (xs: number[]) => { if (!xs.length) return 0; const v = [...xs].sort((a, b) => a - b), m = Math.floor(v.length / 2); return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
-const NoData = ({ what }: { what: string }) => <p class="text-[14px] text-c3 py-2">{what}</p>;
+const NoData = ({ what }: { what: string }) => <p class="text-body text-c3 py-2">{what}</p>;
 export function Reports() {
   const [fy, setFy] = useState(fyOf(today()));
   const [tab, setTab] = useState("funnel");
@@ -504,7 +504,7 @@ export function Reports() {
       toolbar={<div class="flex flex-wrap items-center gap-2"><FY v={fy} on={setFy} /><SubTabs value={tab} onChange={setTab} items={[["funnel", "Funnel"], ["channels", "Channels"], ["quality", "Quality"], ["costs", "Costs"], ["cycle", "Cycle time"]]} /></div>}>
       {tab === "funnel" && <Card><CardTitle>Quotation funnel · {fyLabel}</CardTitle>
         {!quotes.length ? <NoData what={`No quotations in ${fyLabel} yet.`} /> : <>
-          <ul class="text-[14px] flex flex-col gap-2">{funnel.map(([l, n, v, href]) => <li key={l}>{link(href, <><div class="flex justify-between gap-2"><span>{l}</span><span class="num">{n}{v != null ? ` · ${inr(v)}` : ""}</span></div><Progress value={(n / Math.max(1, quotes.length)) * 100} /></>)}</li>)}</ul>
+          <ul class="text-body flex flex-col gap-2">{funnel.map(([l, n, v, href]) => <li key={l}>{link(href, <><div class="flex justify-between gap-2"><span>{l}</span><span class="num">{n}{v != null ? ` · ${inr(v)}` : ""}</span></div><Progress value={(n / Math.max(1, quotes.length)) * 100} /></>)}</li>)}</ul>
           <div class="grid grid-cols-2 gap-2 mt-3"><Fact label="Conversion by count" value={`${Math.round((approved.length / quotes.length) * 100)}%`} /><Fact label="Conversion by value" value={`${qTot ? Math.round((aTot / qTot) * 100) : 0}%`} /></div>
         </>}</Card>}
       {tab === "channels" && <Card><CardTitle>Channel attribution · sorted by rate, then margin</CardTitle>
@@ -517,7 +517,7 @@ export function Reports() {
         <Card><CardTitle>Defects · by count</CardTitle>{!defects.length ? <NoData what={`No rework, scrap or tagged defects in ${fyLabel} — every QC passed clean.`} /> : <Bars data={[...defects].sort((a, b) => b.n - a.n).map((r) => r.n)} labels={[...defects].sort((a, b) => b.n - a.n).map((r) => r.d)} />}</Card>
         <Card><CardTitle>Defects · by cost (₹ wasted)</CardTitle>{!defects.length ? <NoData what="Nothing wasted yet." /> : <Bars data={[...defects].sort((a, b) => b.cost - a.cost).map((r) => r.cost)} labels={[...defects].sort((a, b) => b.cost - a.cost).map((r) => r.d)} />}</Card>
         <Card class="lg:col-span-2"><CardTitle>Improvement notes · by defect</CardTitle>{!notes.length ? <NoData what="No improvement notes written at QC yet." /> :
-          <ul class="text-[14px]">{notes.map((x) => <li key={x.id} class="border-t border-line py-1.5">{link("/work/qc", <><b>{x.defect || "Untagged"}</b> · {x.orderNo} — {x.note}{x.cause ? <span class="text-c3"> (cause: {x.cause})</span> : null}</>)}</li>)}</ul>}</Card>
+          <ul class="text-body">{notes.map((x) => <li key={x.id} class="border-t border-line py-1.5">{link("/work/qc", <><b>{x.defect || "Untagged"}</b> · {x.orderNo} — {x.note}{x.cause ? <span class="text-c3"> (cause: {x.cause})</span> : null}</>)}</li>)}</ul>}</Card>
       </div>}
       {tab === "costs" && <div class="grid gap-2 lg:grid-cols-2">
         {!logged.length ? <Card class="lg:col-span-2"><NoData what={`No archived orders in ${fyLabel} have logged consumption yet — estimate vs actual needs both.`} /></Card> : <>
