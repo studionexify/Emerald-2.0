@@ -78,13 +78,13 @@ export function QuoteWindow({ order, quote, seed, onClose, onSaved }: { order?: 
     try { const r = save(); await quotePdf(r.quote, r.order.customer); } catch (e) { setMsg(`Could not make the PDF: ${(e as Error).message}`); }
     setBusy(false);
   };
-  const t = "grid grid-cols-2 gap-2.5";
+  const t = "grid grid-cols-1 min-[340px]:grid-cols-2 gap-2.5";
 
   return (
     <Sheet flush guard onClose={onClose} title={<span>{order && quote ? `Edit quotation · ${quote.no}` : "New quotation"}</span>}
       footer={<>
         <p class="text-body font-medium min-w-0 mr-auto max-md:!basis-full break-words" role="status">{msg || `Total ${inr(total)} incl. ${gst}% GST`}</p>
-        <Button variant="outline" onClick={onClose}>Cancel</Button>
+        <Button variant="outline" class="max-[339px]:hidden" onClick={onClose}>Cancel</Button>
         <Button variant="outline" disabled={!ok || busy} onClick={saveAndPdf}>{busy ? "Making PDF…" : "Save & download PDF"}</Button>
         <Button icon="check" disabled={!ok} onClick={save}>{order ? "Save changes" : "Create quotation"}</Button>
       </>}>
@@ -119,7 +119,7 @@ export function QuoteWindow({ order, quote, seed, onClose, onSaved }: { order?: 
             <div class="flex items-center gap-2"><h3 class="text-body font-semibold flex-1">Items · {d.items.length}</h3><Button variant="outline" icon="plus" onClick={addItem}>Add item</Button></div>
             <p class="t-meta">Pictures and print details are internal: they are not printed on the client's PDF, and they become the order's line pictures when the quote is approved. Prices here are before GST.</p>
             {d.items.map((i, k) => (
-              <div key={k} class={`rounded-2xl border p-2.5 flex gap-3 ${k === cur ? "border-acc" : "border-line"}`} onFocusIn={() => setCur(k)}>
+              <div key={k} class={`rounded-2xl border p-2.5 flex max-[399px]:flex-col gap-3 ${k === cur ? "border-acc" : "border-line"}`} onFocusIn={() => setCur(k)}>
                 <ImageSlot item={i} label={`${i.name || `Item ${k + 1}`}`} onPut={(p) => putItem(k, p)} />
                 <div class="min-w-0 flex-1 grid gap-2">
                   <input class={inputCls} placeholder="Item name" aria-label="Item name" value={i.name} onInput={(e) => putItem(k, { name: (e.target as HTMLInputElement).value })} />

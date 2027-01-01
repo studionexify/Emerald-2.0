@@ -181,13 +181,13 @@ export function MaunyHome() {
     <Page title="Mauny" tabs={isExternal() ? undefined : MAUNY_TABS.filter((t) => can(moduleOf(t.href)))} detail={inspectSig.value ? <Peeked /> : null}>
       <div class="@container flex flex-col gap-4">
       <section aria-label="Money at a glance" class="flex flex-col gap-3">
-        <div class="grid grid-cols-2 @3xl:grid-cols-4 gap-3">
+        <div class="grid grid-cols-[repeat(auto-fit,minmax(138px,1fr))] @3xl:grid-cols-4 gap-3">
           <BigCard href="/mauny/daybook" icon="wallet" label="Cash & bank now" value={inr(cashNow)} tone={cashNow < 0 ? RED : undefined} lines={accs.slice(0, 3).map((a) => [a.name, inr(balanceOf(a.id))])} more={accs.length > 3 ? `+${accs.length - 3} more wallets` : ""} />
           <BigCard href="/work/invoice" icon="receipt" label="To collect" value={inr(toCollect)} tone={oldest > 75 ? RED : undefined} lines={[[`${invDues.length} unpaid invoice${invDues.length === 1 ? "" : "s"}`, ""], oldest ? [`Oldest ${oldest} days`, ""] : ["All settled", ""]]} />
           <BigCard href="/mauny/finance" icon="cash" label="To pay" value={inr(toPay)} tone={lateExp ? RED : undefined} lines={[[`${unpaidExp.length} unpaid bill${unpaidExp.length === 1 ? "" : "s"}`, ""], lateExp ? [`${lateExp} overdue`, ""] : ["None overdue", ""]]} />
           <BigCard href="/mauny/finance" icon="trend" label="This month" value={`${inNow - outNow >= 0 ? "+" : "−"}${inr(Math.abs(inNow - outNow))}`} tone={inNow - outNow >= 0 ? GREEN : RED} lines={[["In", inr(inNow)], ["Out", inr(outNow)]]} />
         </div>
-        <div class="grid grid-cols-2 @3xl:grid-cols-4 gap-3">
+        <div class="grid grid-cols-[repeat(auto-fit,minmax(138px,1fr))] @3xl:grid-cols-4 gap-3">
           <MiniCard href="/mauny/accounts" icon="doc" label="Bank statements" value={stmtReview ? `${stmtReview} to review` : "All reviewed"} sub="Upload a CSV · match to invoices" tone={stmtReview ? undefined : GREEN} />
           {gstOn && gPrev && <MiniCard href="/mauny/gst" icon="stamp" label={`GST · ${gPrev.label} return`} value={gstState} sub={`GSTR-1 ${dd(due1)} · 3B ${dd(due3b)} · ${!gPrev.inv.length && !gPrev.purch.length ? "nil return" : `est. ${net(gPrev) >= 0 ? "payable" : "credit"} ${inr(Math.abs(net(gPrev)))}`}`} tone={gstTone} />}
           <MiniCard href="/mauny/purchases" icon="box" label="Purchase bills" value={billsReview ? `${billsReview} to review` : "All logged"} sub="Bills become expenses and stock" tone={billsReview ? undefined : GREEN} />

@@ -87,7 +87,7 @@ export function QuoteFlow({ order, onClose, start }: { order: Order; onClose: ()
 
           <Block n={1} title="Client" state={named ? <Chip tone="grn">Ready</Chip> : <Chip tone="amb">Name needed</Chip>}>
             <Field label="Name"><input class={inputCls} value={name} placeholder="Client name" onInput={(e) => setName((e.target as HTMLInputElement).value)} onBlur={commitClient} /></Field>
-            <div class="grid grid-cols-2 gap-2.5">
+            <div class="grid grid-cols-1 min-[340px]:grid-cols-2 gap-2.5">
               <Field label="Phone (for WhatsApp)"><input class={inputCls} inputMode="tel" value={phone} placeholder="98765 43210" onInput={(e) => setPhone((e.target as HTMLInputElement).value)} onBlur={commitClient} /></Field>
               <Field label="Email"><input class={inputCls} type="email" value={email} placeholder="client@email.com" onInput={(e) => setEmail((e.target as HTMLInputElement).value)} onBlur={commitClient} /></Field>
             </div>
@@ -97,10 +97,10 @@ export function QuoteFlow({ order, onClose, start }: { order: Order; onClose: ()
           <Block n={2} title="Quotation" state={q ? <span class="num text-body font-semibold">{q.no}</span> : undefined}>
             {!q ? <><p class="t-meta">Made from the order's lines and prices. You can still edit it before sending.</p><Button icon="doc" disabled={!named} onClick={create}>Create quotation</Button>{!named && <p class="t-meta">Enter the client's name first.</p>}</>
               : <>
-                <div class="grid grid-cols-2 gap-2.5"><Field label="Valid until"><input class={inputCls} type="date" value={q.valid} onInput={(e) => upd({ valid: (e.target as HTMLInputElement).value })} /></Field>
+                <div class="grid grid-cols-1 min-[340px]:grid-cols-2 gap-2.5"><Field label="Valid until"><input class={inputCls} type="date" value={q.valid} onInput={(e) => upd({ valid: (e.target as HTMLInputElement).value })} /></Field>
                   <label class="flex items-end gap-2 text-meta pb-1.5 cursor-pointer"><input type="checkbox" checked={!!q.inclGst} onChange={(e) => setGst((e.target as HTMLInputElement).checked)} /><span>Order prices already include {q.gstRate}% GST</span></label></div>
                 <div class="grid gap-1.5">{q.lines.map((l, k) => (
-                  <div key={k} class="grid grid-cols-[minmax(0,1fr)_4.5rem_6rem] gap-1.5 items-end">
+                  <div key={k} class="grid grid-cols-2 max-sm:[&>:first-child]:col-span-2 max-sm:pb-1.5 sm:grid-cols-[minmax(0,1fr)_4.5rem_6rem] gap-1.5 items-end">
                     <Field label={k === 0 ? "Item" : ""}><input class={inputCls} value={l.desc} onInput={(e) => upd({ lines: q.lines.map((x, j) => (j === k ? { ...x, desc: (e.target as HTMLInputElement).value } : x)) })} /></Field>
                     <Field label={k === 0 ? "Qty" : ""}><input class={`${inputCls} num`} type="number" min={1} value={l.qty} onInput={(e) => upd({ lines: q.lines.map((x, j) => (j === k ? { ...x, qty: Number((e.target as HTMLInputElement).value) || 0 } : x)) })} /></Field>
                     <Field label={k === 0 ? "Price ex-GST" : ""}><input class={`${inputCls} num`} type="number" step="any" value={l.rate} onInput={(e) => upd({ lines: q.lines.map((x, j) => (j === k ? { ...x, rate: Number((e.target as HTMLInputElement).value) || 0 } : x)) })} /></Field>
@@ -130,7 +130,7 @@ export function QuoteFlow({ order, onClose, start }: { order: Order; onClose: ()
           <Block n={4} title="Client's answer" state={outcome === "approved" ? <Chip tone="grn">Approved</Chip> : outcome === "lost" ? <Chip tone="red">Declined</Chip> : undefined}>
             {done ? <p class="t-meta">Recorded. The order is in {stage === "production" ? "Production" : stage}.</p> : !ready ? <p class="t-meta">Available once the quotation exists.</p> : mode === "approve" ? <>
               <p class="text-body font-medium">Approve and send to Production</p>
-              <div class="grid grid-cols-2 gap-2.5">
+              <div class="grid grid-cols-1 min-[340px]:grid-cols-2 gap-2.5">
                 <Field label="How was it approved? (optional)"><input class={inputCls} value={note} placeholder="e.g. WhatsApp OK" onInput={(e) => setNote((e.target as HTMLInputElement).value)} /></Field>
                 <Field label="PO number (optional)"><input class={inputCls} value={po} onInput={(e) => setPo((e.target as HTMLInputElement).value)} /></Field>
               </div>

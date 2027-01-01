@@ -104,7 +104,7 @@ function Ledger({ acc, upto }: { acc: string; upto: string }) {
   const rows = vMoney().filter((m) => m.account === acc && m.date <= upto).sort((a, b) => b.date.localeCompare(a.date));
   let bal = balanceOf(acc, upto);
   const withBal = rows.slice(0, n).map((m) => { const r = { m, bal }; bal -= m.amount; return r; });
-  const cols = "grid grid-cols-[minmax(0,1fr)_88px_88px] md:grid-cols-[minmax(0,1fr)_110px_96px_96px] gap-x-3 items-center px-3";
+  const cols = "grid grid-cols-[minmax(0,1fr)_minmax(56px,22%)_minmax(56px,22%)] md:grid-cols-[minmax(0,1fr)_110px_96px_96px] gap-x-3 items-center px-3";
   if (!rows.length) return <p class="t-meta px-3 py-3">No entries on or before {shortDate(upto)}.</p>;
   let last = "";
   return (
@@ -319,7 +319,7 @@ export function Accounts() {
     } catch (e) { setMsg("Could not read this file: " + (e as Error).message); }
   };
   return (
-    <Shell title="Statements & wallets" sub="Upload CSV, Excel or PDF from net banking — columns are found by name. Matching: unpaid invoice by exact amount or net of 1%/2% TDS, then customer name, then unpaid expense."
+    <Shell title="Wallets" sub="Upload CSV, Excel or PDF from net banking — columns are found by name. Matching: unpaid invoice by exact amount or net of 1%/2% TDS, then customer name, then unpaid expense."
       actions={<><Button variant="outline" onClick={async () => { const name = (await askText("Account name"))?.trim(); if (!name) return; const op = await askText("Opening balance ₹", { value: "0" }); if (op === null) return; accountsSig.value = [...accountsSig.value, { id: uid(), name, opening: Number(op) || 0 }]; }}>Add account</Button>
         <label class="inline-flex items-center justify-center h-9 md:h-10 px-4 rounded-lg bg-acc text-on-acc text-body font-medium cursor-pointer">Upload statement<input id="mauny-statement" type="file" accept=".csv,.tsv,.txt,.xlsx,.xlsm,.pdf" class="sr-only" onChange={(e) => onFile((e.target as HTMLInputElement).files)} /></label></>}
       toolbar={<div class="flex flex-wrap gap-2 items-center"><SubTabs value={acc} onChange={setAcc} items={modeAccounts().map((a) => [a.id, a.name] as [string, string])} /><Pick title="Lines" value={f} on={setF} items={["review", "confirmed", "rejected", "all"]} label={(s) => s} /></div>}>
@@ -500,7 +500,7 @@ export function Reports() {
   const exportCsv = () => download(`Emerald-reports-FY${fy}-${tab}.csv`, csv(tab === "funnel" ? funnel.map(([l, n, v]) => ({ band: l, count: n, value: v ?? "" })) : tab === "channels" ? channels : tab === "quality" ? [...byMachine.map((r) => ({ by: "machine", ...r })), ...byMaterial.map((r) => ({ by: "material", ...r })), ...defects.map((r) => ({ by: "defect", ...r }))] : tab === "costs" ? byKind : cycle.map(({ out: _o, ...r }) => r)), "text/csv");
   const link = (href: string, children: ComponentChildren) => <a href={href} class="block pointer-coarse:py-2 hover:underline">{children}</a>;
   return (
-    <Shell title="Reports & analytics" sub="Where work comes from and what keeps going wrong · derived on view, never stored"
+    <Shell title="Reports" sub="Where work comes from and what keeps going wrong · derived on view, never stored"
       actions={<Button variant="outline" onClick={exportCsv}>Export CSV</Button>}
       toolbar={<div class="flex flex-wrap items-center gap-2"><FY v={fy} on={setFy} /><SubTabs value={tab} onChange={setTab} items={[["funnel", "Funnel"], ["channels", "Channels"], ["quality", "Quality"], ["costs", "Costs"], ["cycle", "Cycle time"]]} /></div>}>
       {tab === "funnel" && <Card><CardTitle>Quotation funnel · {fyLabel}</CardTitle>

@@ -58,7 +58,7 @@ export function Clients() {
   const rows = [...clientsSig.value.filter((c) => c.active !== false), ...extra].filter((c) => !q || `${c.name} ${c.city} ${c.phone} ${c.gstin}`.toLowerCase().includes(q.toLowerCase()));
   return (
     <WorkShell tabs={SALES_TABS} title="Clients" sub="Every customer — contact, GSTIN, orders, value and what they owe" detail={r.detail} actions={<Button icon="plus" onClick={() => r.add()}>Add client</Button>}
-      toolbar={<input class={`${inputCls} md:!w-72`} placeholder="Search name, city, phone, GSTIN" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} aria-label="Search clients" />}>
+      toolbar={<input class={`${inputCls} md:!w-72`} placeholder="Name, city, phone, GSTIN" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} aria-label="Search clients" />}>
       <Card class="tbl">
         <Table rows={rows} rowKey={(c) => c.id} onRow={open} cols={[
           { key: "n", label: "Client", render: (c) => c.name },

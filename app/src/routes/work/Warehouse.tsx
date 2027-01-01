@@ -58,17 +58,17 @@ export function FinishedStock() {
   const kpi = (l: string, v: number, c = "") => <div><div class="text-meta text-c2">{l}</div><div class={`num text-fig font-semibold leading-tight ${c}`}>{v}</div></div>;
   return <>
     <div class="strip grid grid-cols-3 [&>*]:px-3 [&>*]:py-3">{kpi("Pieces on hand", sum("onHand"))}{kpi("Reserved", sum("reserved"))}{kpi("Free", sum("free"), "text-grn")}</div>
-    <div class="flex flex-wrap items-center gap-2 mb-3"><Pick value={view} on={setView} items={["All", "Free", "Reserved"] as View[]} />
-      <input type="search" value={q} placeholder="Find item, order, colour" aria-label="Find stock" onInput={(e) => setQ((e.target as HTMLInputElement).value)} class="h-9 w-[18rem] max-w-full px-3 rounded-lg border border-line bg-c0 text-body" /></div>
+    <div class="flex flex-wrap items-center gap-2"><Pick value={view} on={setView} items={["All", "Free", "Reserved"] as View[]} />
+      <input type="search" value={q} placeholder="Find item, order, colour" aria-label="Find stock" onInput={(e) => setQ((e.target as HTMLInputElement).value)} class="h-9 w-[18rem] max-md:w-full px-3 rounded-lg border border-line bg-c0 text-body" /></div>
     <Section title="Stock" note={String(rows.length)}>
       {!rows.length ? <p class="t-meta px-1">{all.length ? "Nothing matches." : "No finished pieces in stock. Good pieces appear here as runs come off the printers."}</p>
-        : <div class="overflow-x-auto"><table class="w-auto border-collapse text-body">
-          <thead><tr class="text-meta text-c2 text-left"><th class="px-1.5 py-1" /><th class="px-1.5">Item</th><th class="px-1.5 text-right max-md:hidden">On hand</th><th class="px-1.5 max-md:hidden">Reserved · free</th><th class="px-1.5 max-md:hidden" /></tr></thead>
-          <tbody>{rows.map((l) => <tr key={`${l.orderNo}:${l.item}`} class="border-t border-line align-middle">
-            <td class="px-1.5 py-1"><Thumb thumb={l.thumb} alt={l.item} /></td>
-            <td class="px-1.5 max-w-[22rem]"><b class="block break-words">{l.item}</b><span class="t-meta block break-words">{l.orderNo} · {l.customer || "—"} · {TYPE_LABEL[l.type]} · {[l.material, l.colour].filter(Boolean).join(" · ")}</span>
+        : <div class="overflow-x-auto max-md:rounded-[var(--radius-card)] max-md:bg-c0 max-md:border max-md:border-line"><table class="w-auto max-md:w-full border-collapse text-body">
+          <thead class="max-md:hidden"><tr class="text-meta text-c2 text-left"><th class="px-1.5 py-1" /><th class="px-1.5">Item</th><th class="px-1.5 text-right max-md:hidden">On hand</th><th class="px-1.5 max-md:hidden">Reserved · free</th><th class="px-1.5 max-md:hidden" /></tr></thead>
+          <tbody>{rows.map((l) => <tr key={`${l.orderNo}:${l.item}`} class="border-t border-line max-md:first:border-0 align-middle">
+            <td class="px-1.5 max-md:pl-3 py-1 max-md:py-2.5 max-md:align-top w-14"><Thumb thumb={l.thumb} alt={l.item} /></td>
+            <td class="px-1.5 max-md:pr-3 max-md:py-2.5 md:max-w-[22rem]"><b class="block break-words">{l.item}</b><span class="t-meta block break-words">{l.orderNo} · {l.customer || "—"} · {TYPE_LABEL[l.type]} · {[l.material, l.colour].filter(Boolean).join(" · ")}</span>
               {/* phone: counts and Move sit under the item instead of in their own columns */}
-              <span class="md:hidden mt-1 flex flex-wrap items-center gap-1.5"><b class="num">{l.onHand} on hand</b>{split(l)}<Button variant="outline" onClick={() => setMv(l)}>Move</Button></span></td>
+              <span class="md:hidden mt-1 flex flex-wrap items-center gap-1.5"><b class="num">{l.onHand} on hand</b>{split(l)}<Button variant="outline" class="ml-auto" onClick={() => setMv(l)}>Move</Button></span></td>
             <td class="px-1.5 num font-semibold text-right max-md:hidden">{l.onHand}</td>
             <td class="px-1.5 max-md:hidden">{split(l)}</td>
             <td class="px-1.5 max-md:hidden"><Button variant="outline" onClick={() => setMv(l)}>Move</Button></td></tr>)}</tbody></table></div>}

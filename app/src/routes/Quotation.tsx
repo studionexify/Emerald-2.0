@@ -83,7 +83,7 @@ export function Quotation() {
       actions={<Button icon="plus" onClick={() => setWin({})}>New quotation</Button>}
       toolbar={<div class="flex flex-wrap items-center gap-2">
         <Pick value={f} on={setF} items={FILTERS} label={(s) => (s === "all" ? "All" : s === "lost" ? "Rejected" : s[0].toUpperCase() + s.slice(1))} />
-        <input type="search" value={qs} onInput={(e) => setQs((e.target as HTMLInputElement).value)} placeholder="Search quote, client or order" aria-label="Search quotations" class="h-9 px-3 rounded-lg border border-line bg-c0 text-body w-full md:w-64" />
+        <input type="search" value={qs} onInput={(e) => setQs((e.target as HTMLInputElement).value)} placeholder="Quote, client or order" aria-label="Search quotations" class="h-9 px-3 rounded-lg border border-line bg-c0 text-body w-full md:w-64" />
       </div>}>
       {win && <QuoteWindow {...win} onClose={() => setWin(null)} onSaved={saved} />}
       {flow && <QuoteFlow order={flow.order} start={flow.start} onClose={() => setFlow(null)} />}

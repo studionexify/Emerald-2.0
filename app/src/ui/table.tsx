@@ -43,14 +43,14 @@ export function Table<T>({ cols: all, rows, rowKey, onRow, act, expand }: { cols
                 {onRow && !act && <span class="shrink-0 text-c2 mt-0.5"><Icon name="right" size={14} /></span>}
               </div>
               {body.length > 0 && (
-                /* one wrapped line of "label value" pairs, like a chat list's second line, not a row per field */
-                <dl class="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 min-w-0">
+                /* three equal columns, label over value: the same field sits in the same place on every card */
+                <dl class="mt-2 grid grid-cols-3 grid-flow-dense gap-x-2.5 gap-y-2 min-w-0">
                   {body.map((c) => ({ c, v: c.render(r) })).filter(({ v }) => v !== "—" && v !== "" && v != null && v !== "₹0").map(({ c, v }) => c.label ? (
-                    <div key={c.key} class="flex items-baseline gap-1 min-w-0">
-                      <dt class="text-c2 text-body shrink-0">{c.label}</dt>
-                      <dd class={`min-w-0 break-words ${c.align === "right" ? "num" : ""}`}>{v}</dd>
+                    <div key={c.key} class={`min-w-0 ${typeof v === "object" || String(v).length > 9 ? "col-span-2" : ""}`}>
+                      <dt class="t-meta">{c.label}</dt>
+                      <dd class={`font-medium break-words ${c.align === "right" ? "num" : ""}`}>{v}</dd>
                     </div>
-                  ) : <dd key={c.key} class="basis-full break-words">{v}</dd>)}
+                  ) : <dd key={c.key} class="col-span-full break-words">{v}</dd>)}
                 </dl>
               )}
               {foot.length > 0 && <div class="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 t-meta">{foot.map((c) => <span key={c.key}>{c.label && `${c.label} `}{c.render(r)}</span>)}</div>}

@@ -358,7 +358,7 @@ export function Filament() {
         <Pick title="Material" value={mat} on={setMat} items={["all", ...mats]} label={(m) => m === "all" ? "All materials" : m} />
         <Pick title="Status" value={st} on={setSt} items={["in stock", "sealed", "open", "loaded", "empty", "retired", "all"]} label={(x) => x[0].toUpperCase() + x.slice(1)} />
       </div>} detail={r.detail}>
-      {isPhone.value && <SearchBar q={q} setQ={setQ} ph="Search colour, brand, spool no." />}
+      {isPhone.value && <SearchBar q={q} setQ={setQ} ph="Colour, brand, spool no." />}
       <div class="strip grid grid-cols-2 md:grid-cols-4">
         <Stat value={`${(tot.reduce((s, x) => s + x.grams, 0) / 1000).toFixed(2)} kg`} label="on shelf" />
         <Stat value={inr(tot.reduce((s, x) => s + spoolValue(x), 0))} label="value" />
@@ -558,7 +558,7 @@ export function Parts() {
   return (
     <Shell sub="Magnets, NFC tags, inserts and machine spares · tap a row to adjust stock" toolbar={<div class="flex flex-wrap items-center gap-2">{!isPhone.value && <SearchBar q={q} setQ={setQ} ph="Search parts…" />}<ActiveChips v={f} on={setF} /></div>} detail={r.detail}
       actions={<><Button variant="outline" icon="plus" onClick={() => r.add({ cat: "Part" })}>Add part</Button><Button icon="plus" onClick={() => r.add({ cat: "Accessory" })}>Add accessory</Button></>}>
-      {isPhone.value && <SearchBar q={q} setQ={setQ} ph="Search parts, spares, vendor" />}
+      {isPhone.value && <SearchBar q={q} setQ={setQ} ph="Search parts, vendor" />}
       <Section title="Accessories" note={String(rows.filter((a) => a.cat !== "Part").length)}><Card class="tbl"><Table rows={rows.filter((a) => a.cat !== "Part")} rowKey={(a) => a.id} onRow={r.open} cols={iCols()} /></Card></Section>
       <Section title="Parts & spares" note={String(rows.filter((a) => a.cat === "Part").length)}><Card class="tbl"><Table rows={rows.filter((a) => a.cat === "Part")} rowKey={(a) => a.id} onRow={r.open} cols={[...iCols().slice(0, 1), { key: "m", label: "Machine", render: (p) => p.machine || "Any" }, ...iCols().slice(1)]} /></Card></Section>
     </Shell>

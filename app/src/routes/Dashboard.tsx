@@ -1,6 +1,6 @@
 import { useState } from "preact/hooks";
 import type { ComponentChildren } from "preact";
-import { Card, Empty, Icon, Page, Pick, Section, Waterfall } from "../ui";
+import { Card, Empty, Icon, isPhone, Page, Pick, Section, Waterfall } from "../ui";
 import { StepStrip } from "../ui/stage-strip";
 import { InOut } from "../charts";
 import { navigate } from "../router";
@@ -20,7 +20,7 @@ export default function Dashboard() {
   const busy = machines.filter((p) => machineLive(p) === "printing").length;
   const due = open.filter((o) => o.due).sort((a, b) => a.due.localeCompare(b.due)).slice(0, 5);
   return (
-    <Page title={new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}>
+    <Page title={new Date().toLocaleDateString("en-IN", isPhone.value ? { weekday: "short", day: "numeric", month: "short" } : { weekday: "long", day: "numeric", month: "long" })}>
       <Section title="Orders in progress" note={String(open.length)} action={<All href="/work">See all</All>}><StepStrip orders={vOrders()} showValue={money} /></Section>
       {/* fixed weights: a card never changes column (and loses focus) while you work in it */}
       <Waterfall min={290} max={4} items={[

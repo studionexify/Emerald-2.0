@@ -134,7 +134,7 @@ export function FilterSheet({ children, label = "Filter & sort", compact }: { ch
   return (
     <>
       {compact
-        ? <button onClick={() => setOpen(true)} aria-label={label} class="shrink-0 h-10 px-3 rounded-lg border border-line bg-c0 text-c4 text-body font-semibold inline-flex items-center gap-1.5 cursor-pointer"><Icon name="rows" size={14} /> Filter</button>
+        ? <button onClick={() => setOpen(true)} aria-label={label} class="shrink-0 w-10 h-10 my-1 rounded-lg border border-line bg-c0 text-c4 grid place-items-center cursor-pointer"><Icon name="filter" size={18} /></button>
         : <button onClick={() => setOpen(true)} class="h-11 w-full px-3 rounded-lg border border-line bg-c0 text-c4 text-body font-semibold inline-flex items-center justify-center gap-2 cursor-pointer">
           <Icon name="rows" size={15} /> {label}
         </button>}

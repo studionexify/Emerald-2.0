@@ -1,6 +1,6 @@
 /** Progressive-disclosure primitives: animated collapse, inline meta row, contextual "…" menu. */
 import type { ComponentChildren } from "preact";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { Icon } from "./icon";
 import { Collapse } from "./index";
 
@@ -30,10 +30,17 @@ export type MenuItem = { label: string; on: () => void; danger?: boolean; hidden
 /** Contextual "…" menu for non-primary actions. A small list beside its button (arrow keys, Esc). */
 export function Menu({ items, label = "More actions" }: { items: MenuItem[]; label?: string }) {
   const [open, setOpen] = useState(false);
-  const [pos, setPos] = useState<{ top?: number; bottom?: number; left?: number; right?: number }>({ right: 0 });
   const box = useRef<HTMLDivElement>(null);
   const btn = useRef<HTMLButtonElement>(null);
+  const pop = useRef<HTMLDivElement>(null);
   const xs = items.filter((i) => !i.hidden);
+  /* placed once its size is known: right edges line up, and it never leaves the screen */
+  useLayoutEffect(() => {
+    const m = pop.current, b = btn.current; if (!open || !m || !b) return;
+    const r = b.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+    m.style.left = `${Math.max(8, Math.min(r.right - w, innerWidth - w - 8))}px`;
+    m.style.top = `${r.bottom + 4 + h > innerHeight - 8 ? Math.max(8, r.top - h - 4) : r.bottom + 4}px`;
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     const els = () => [...(box.current?.querySelectorAll<HTMLButtonElement>("[role=menuitem]") ?? [])];
@@ -60,11 +67,11 @@ export function Menu({ items, label = "More actions" }: { items: MenuItem[]; lab
   );
   return (
     <div ref={box} class="relative inline-block" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-      <button ref={btn} aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => { const r = btn.current!.getBoundingClientRect(); const up = innerHeight - r.bottom < 48 * xs.length + 24; setPos({ ...(r.right < innerWidth / 2 ? { left: Math.max(8, r.left) } : { right: Math.max(8, innerWidth - r.right) }), ...(up ? { bottom: innerHeight - r.top + 4 } : { top: r.bottom + 4 }) }); setOpen(!open); }}
+      <button ref={btn} aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}
         class="w-11 h-11 md:w-7 md:h-7 rounded-md inline-flex items-center justify-center text-c3 hover:bg-c1 hover:text-c4 cursor-pointer">
         <span class="text-fig leading-none tracking-tighter" aria-hidden="true">···</span>
       </button>
-      {open && <div role="menu" style={{ right: `${pos.right}px`, top: pos.top === undefined ? undefined : `${pos.top}px`, bottom: pos.bottom === undefined ? undefined : `${pos.bottom}px` }} class="fixed z-[60] flex flex-col whitespace-nowrap text-left min-w-44 max-w-[calc(100vw-16px)] p-1 rounded-lg bg-c0 border border-line shadow-xl pop-in">{xs.map(row)}</div>}
+      {open && <div role="menu" ref={pop} class="fixed z-[60] flex flex-col whitespace-nowrap text-left min-w-44 max-w-[calc(100vw-16px)] p-1 rounded-lg bg-c0 border border-line shadow-xl pop-in">{xs.map(row)}</div>}
     </div>
   );
 }

@@ -39,6 +39,7 @@ const P: Record<string, string> = {
   out: "M12 20V8M6 14l6-6 6 6M4 4h16",
   more: "M5 12h.01M12 12h.01M19 12h.01",
   grid: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+  filter: "M4 6h16M7 12h10M10 18h4",
   rows: "M4 5h16M4 12h16M4 19h16",
   printer: "M7 3h10v5H7zM4 8h16v9H4zM7 14h10v7H7z",
   doc: "M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5",
