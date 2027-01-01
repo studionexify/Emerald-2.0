@@ -18,7 +18,7 @@ export function Reveal({ label, children, open: init = false, meta }: { label: s
   return (
     <div class="min-w-0">
       <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}
-        class="w-full h-11 md:h-8 flex items-center gap-2 text-[13px] font-semibold text-c4 cursor-pointer">
+        class="w-full h-11 md:h-8 flex items-center gap-2 text-body font-semibold text-c4 cursor-pointer">
         <span class={`text-c2 inline-flex transition-transform ${open ? "rotate-90" : ""}`}><Icon name="right" size={12} /></span>
         {label}{meta !== undefined && <span class="ml-auto t-meta num">{meta}</span>}
       </button>
@@ -58,15 +58,15 @@ export function Menu({ items, label = "More actions" }: { items: MenuItem[]; lab
   const run = (i: MenuItem) => { setOpen(false); i.on(); };
   const row = (i: MenuItem) => (
     <button key={i.label} role="menuitem" onClick={() => run(i)}
-      class={`w-full text-left px-3 h-12 md:h-8 rounded-md text-[15px] md:text-[13px] cursor-pointer hover:bg-c1 focus:bg-c1 outline-none ${i.danger ? "font-semibold" : ""}`}>{i.label}</button>
+      class={`w-full text-left px-3 h-12 md:h-8 rounded-md text-head md:text-body cursor-pointer hover:bg-c1 focus:bg-c1 outline-none ${i.danger ? "font-semibold" : ""}`}>{i.label}</button>
   );
   return (
     <div ref={box} class="relative inline-block" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
       <button ref={btn} aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => { const r = btn.current!.getBoundingClientRect(); const up = innerHeight - r.bottom < 40 * xs.length + 24; setPos({ right: Math.max(8, innerWidth - r.right), ...(up ? { bottom: innerHeight - r.top + 4 } : { top: r.bottom + 4 }) }); setOpen(!open); }}
         class="w-11 h-11 md:w-7 md:h-7 rounded-md inline-flex items-center justify-center text-c3 hover:bg-c1 hover:text-c4 cursor-pointer">
-        <span class="text-lg leading-none tracking-tighter" aria-hidden="true">···</span>
+        <span class="text-fig leading-none tracking-tighter" aria-hidden="true">···</span>
       </button>
-      {open && !phone && <div role="menu" style={pos} class="fixed z-[60] flex flex-col whitespace-nowrap text-left min-w-44 max-w-[calc(100vw-16px)] p-1 rounded-lg bg-c0 border border-line shadow-xl pop-in">{xs.map(row)}</div>}
+      {open && !phone && <div role="menu" style={{ right: `${pos.right}px`, top: pos.top === undefined ? undefined : `${pos.top}px`, bottom: pos.bottom === undefined ? undefined : `${pos.bottom}px` }} class="fixed z-[60] flex flex-col whitespace-nowrap text-left min-w-44 max-w-[calc(100vw-16px)] p-1 rounded-lg bg-c0 border border-line shadow-xl pop-in">{xs.map(row)}</div>}
       {phone && <Sheet open={open} onClose={() => setOpen(false)} title={label}><div role="menu" class="flex flex-col divide-y divide-line">{xs.map(row)}</div></Sheet>}
     </div>
   );
@@ -96,7 +96,7 @@ export function Stepper({ value, onCommit, step = 1, min = 0, label, delay = 500
     clearTimeout(t.current);
     t.current = setTimeout(() => n !== value && onCommit(n), delay);
   };
-  const b = "w-11 h-11 md:w-8 md:h-8 rounded-lg bg-c1 text-c4 text-lg font-semibold flex items-center justify-center cursor-pointer select-none";
+  const b = "w-11 h-11 md:w-8 md:h-8 rounded-lg bg-c1 text-c4 text-fig font-semibold flex items-center justify-center cursor-pointer select-none";
   return (
     <div class="inline-flex items-center gap-1" role="group" aria-label={label}>
       <button class={b} onClick={() => bump(-step)} disabled={v <= min} aria-label={`Decrease ${label}`}>−</button>

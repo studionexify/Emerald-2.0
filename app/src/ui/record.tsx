@@ -26,8 +26,8 @@ export function Facts({ items }: { items: [string, ComponentChildren][] }) {
     <dl class="grid grid-cols-2 gap-x-4 gap-y-3">
       {items.map(([l, v]) => (
         <div key={l} class="min-w-0">
-          <dt class="text-[11px] uppercase tracking-[0.08em] font-medium text-c3">{l}</dt>
-          <dd class="text-sm font-semibold mt-0.5 break-words">{v === "" || v === undefined || v === null ? <span class="text-c2 font-normal">—</span> : v}</dd>
+          <dt class="text-meta font-medium text-c3">{l}</dt>
+          <dd class="text-body font-semibold mt-0.5 break-words">{v === "" || v === undefined || v === null ? <span class="text-c2 font-normal">—</span> : v}</dd>
         </div>
       ))}
     </dl>
@@ -37,7 +37,7 @@ export function Facts({ items }: { items: [string, ComponentChildren][] }) {
 /** Pane sub-heading. */
 export const PaneSection = ({ title, children }: { title: string; children: ComponentChildren }) => (
   <section class="flex flex-col gap-2 pt-4 mt-4 border-t border-line">
-    <h3 class="text-[11px] font-extrabold uppercase tracking-[0.14em]">{title}</h3>
+    <h3 class="text-meta font-extrabold">{title}</h3>
     {children}
   </section>
 );
@@ -48,7 +48,7 @@ function DotSelect({ value, opts, dot, on }: { value: string; opts: string[]; do
   return <div class="relative" onBlur={(e) => { if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node)) setOpen(false); }}>
     <button type="button" class={`${inputCls} flex items-center gap-2 text-left`} onClick={() => setOpen(!open)}>{value && D(value)}<span class="flex-1 truncate">{value || "—"}</span><span aria-hidden="true">▾</span></button>
     {open && <div class="absolute z-30 left-0 right-0 mt-1 max-h-72 overflow-y-auto rounded-xl border border-line bg-c0 shadow-lg p-1 flex flex-col">
-      {opts.map((o) => <button type="button" key={o} class={`flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-[13px] text-left hover:bg-c1 ${o === value ? "bg-c1 font-semibold" : ""}`} onClick={() => { on(o); setOpen(false); }}>{D(o)}{o || "—"}</button>)}
+      {opts.map((o) => <button type="button" key={o} class={`flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-body text-left hover:bg-c1 ${o === value ? "bg-c1 font-semibold" : ""}`} onClick={() => { on(o); setOpen(false); }}>{D(o)}{o || "—"}</button>)}
     </div>}
   </div>;
 }
@@ -63,7 +63,7 @@ export function Input<T>({ f, value, on, row, memo }: { f: FDef<T>; value: unkno
   }
   if (t === "textarea") return <textarea class={`${inputCls} h-20 py-2`} value={String(v)} onInput={(e) => on((e.target as HTMLTextAreaElement).value)} />;
   if (t === "count") { const n = Number(v) || 1; return <div class="flex items-center gap-3 min-h-10">
-    <button type="button" role="switch" aria-checked={n > 1} aria-label={f.label} onClick={() => on(n > 1 ? 1 : 2)} class={`relative shrink-0 !w-10 !min-w-10 !p-0 h-6 !min-h-0 rounded-full transition-colors ${n > 1 ? "bg-c4" : "bg-c2/40"}`}><span class={`absolute top-0.5 w-5 h-5 rounded-full bg-c0 shadow transition-all ${n > 1 ? "left-[18px]" : "left-0.5"}`} /></button>
+    <button type="button" role="switch" aria-checked={n > 1} aria-label={f.label} onClick={() => on(n > 1 ? 1 : 2)} class={`relative shrink-0 !w-10 !min-w-10 !p-0 !h-6 !min-h-0 rounded-full before:absolute before:-inset-2.5 before:content-[''] transition-colors ${n > 1 ? "bg-c4" : "bg-c2/40"}`}><span class={`absolute top-0.5 w-5 h-5 rounded-full bg-c0 shadow transition-all ${n > 1 ? "right-0.5" : "left-0.5"}`} /></button>
     {n > 1 ? <span class="flex items-center gap-1.5"><button type="button" class="w-8 h-8 !min-h-0 rounded-lg border border-line" onClick={() => on(Math.max(2, n - 1))}>−</button><input class={`${inputCls} !w-16 text-center`} inputMode="numeric" value={n} onInput={(e) => on(Math.min(50, Math.max(2, Number((e.target as HTMLInputElement).value) || 2)))} /><button type="button" class="w-8 h-8 !min-h-0 rounded-lg border border-line" onClick={() => on(Math.min(50, n + 1))}>+</button><span class="t-meta">spools</span></span> : <span class="t-meta">One spool</span>}
   </div>; }
   if (t === "color") return <div class="flex items-center gap-2"><input type="color" class="h-10 w-12 rounded-lg border border-c3 bg-c0 shrink-0 cursor-pointer" value={String(v) || "#000000"} onInput={(e) => on((e.target as HTMLInputElement).value)} aria-label={f.label} /><input class={inputCls} value={String(v)} onInput={(e) => on((e.target as HTMLInputElement).value)} /></div>;
@@ -150,7 +150,7 @@ export function useRecord<T extends { id: string; active?: boolean }>(c: Cfg<T>)
     detail = (
       <div>
         <DetailHead title={isNew ? `New ${c.kind.toLowerCase()}` : `Edit · ${c.title(draft)}`} onClose={close} />
-        {hint && <p class="rounded-lg bg-c1 px-3 py-2 text-[12px] mb-3">{hint}</p>}
+        {hint && <p class="rounded-lg bg-c1 px-3 py-2 text-meta mb-3">{hint}</p>}
         <FormGrid fields={c.fields} draft={draft} set={set} memo={memo} />
         <div class="mt-4"><Actions><Button icon="check" onClick={save}>Save</Button><Button variant="outline" onClick={() => (isNew ? close() : setDraft(null))}>Cancel</Button></Actions></div>
       </div>
@@ -161,7 +161,7 @@ export function useRecord<T extends { id: string; active?: boolean }>(c: Cfg<T>)
     detail = (
       <div>
         <DetailHead title={c.title(cur)} onClose={close} />
-        {retired && <p class="text-xs font-semibold bg-c1 rounded-lg px-3 py-2 mb-3">Retired — off every picker. Old records keep the name.</p>}
+        {retired && <p class="text-meta font-semibold bg-c1 rounded-lg px-3 py-2 mb-3">Retired — off every picker. Old records keep the name.</p>}
         <div class="mb-4 flex flex-wrap items-center gap-2">
           <Button icon="edit" onClick={() => setDraft({ ...cur })}>Edit</Button>
           {c.actions?.(cur, p)}

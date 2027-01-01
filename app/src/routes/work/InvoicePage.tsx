@@ -3,7 +3,8 @@ import { sortAbc } from "../../mock/types";
 import {ordersSig} from "../../data";
 import {vOrders} from "../../data";
 import { useEffect, useState } from "preact/hooks";
-import { ask, askText, Pick, Button, Card, CardTitle, Field, Icon, inputCls, Section, Sheet, Status, Table } from "../../ui";
+import { ask, askText, Pick, Button, Card, CardTitle, Field, Icon, inputCls, Section, Sheet, Status } from "../../ui";
+import { Table } from "../../ui/table";
 import { Menu } from "../../ui/disclose";
 import { downloadInvoicePdf, FitA4 } from "./pdf";
 import { navigate } from "../../router";
@@ -27,7 +28,7 @@ function PartyForm({ p, on, title }: { p: Party; on: (p: Party) => void; title: 
   const id = "parties-" + title.replace(/\W/g, "");
   return (
     <fieldset class="rounded-xl border border-line p-2.5 grid grid-cols-2 gap-2">
-      <legend class="px-1 text-[12px] font-semibold">{title}</legend>
+      <legend class="px-1 text-meta font-semibold">{title}</legend>
       <div class="col-span-2"><Field label="Name (pick a saved client to fill everything)">
         <input class={inputCls} list={id} value={p.name} onInput={(e) => on({ ...p, name: val(e) })} onChange={(e) => fill({ name: val(e) }, { ...p, name: val(e) })} />
         <datalist id={id}>{sortAbc([...new Set([...clientsSig.value.map((c) => c.name), ...invoicesSig.value.map((i) => i.billTo?.name ?? "")].filter(Boolean))]).map((n) => <option key={n} value={n} />)}</datalist>
@@ -44,10 +45,10 @@ function PartyForm({ p, on, title }: { p: Party; on: (p: Party) => void; title: 
 /** Line items with the HSN / SAC chosen from the saved list. */
 function ItemsForm({ lines, on }: { lines: InvLine[]; on: (l: InvLine[]) => void }) {
   const set = (k: number, p: Partial<InvLine>) => on(lines.map((l, i) => (i === k ? { ...l, ...p } : l)));
-  const c = "h-9 px-2 rounded-lg border border-c3 bg-c0 text-[13px] min-w-0 w-full";
+  const c = "h-9 px-2 rounded-lg border border-line bg-c0 text-body min-w-0 w-full";
   return (
     <div class="flex flex-col gap-2">
-      <div class="text-[13px] font-semibold">Items</div>
+      <div class="text-body font-semibold">Items</div>
       {lines.map((l, k) => (
         <div key={k} class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_20px] gap-1.5 items-center rounded-xl border border-line p-2">
           <input class={`${c} col-span-3`} placeholder={`Item ${k + 1} description`} value={l.desc} onInput={(e) => set(k, { desc: val(e) })} aria-label="Description" />
@@ -56,10 +57,10 @@ function ItemsForm({ lines, on }: { lines: InvLine[]; on: (l: InvLine[]) => void
           </select>
           <input class={c} type="number" min="0" step="any" placeholder="Qty" value={l.qty || ""} onInput={(e) => set(k, { qty: num(e) })} aria-label="Qty" />
           <input class={c} type="number" min="0" step="0.01" placeholder="Unit ₹" value={l.rate || ""} onInput={(e) => set(k, { rate: num(e) })} aria-label="Unit price" />
-          <span class="num text-right text-[13px] font-semibold col-span-2">{inr(l.qty * l.rate)}</span>
+          <span class="num text-right text-body font-semibold col-span-2">{inr(l.qty * l.rate)}</span>
         </div>
       ))}
-      <button class="text-xs underline self-start cursor-pointer" onClick={() => on([...lines, { desc: "", hsn: hsnSig.value[0]?.code ?? "", qty: 1, rate: 0 }])}>+ Add item</button>
+      <button class="text-meta underline self-start cursor-pointer" onClick={() => on([...lines, { desc: "", hsn: hsnSig.value[0]?.code ?? "", qty: 1, rate: 0 }])}>+ Add item</button>
     </div>
   );
 }
@@ -68,7 +69,7 @@ function Totals({ i }: { i: Invoice }) {
   const t = invTax({ ...i, status: "issued", kind: "invoice" });
   const row = (k: string, v: number, b = false) => <div class={`flex justify-between ${b ? "font-semibold border-t border-line pt-1" : ""}`}><span>{k}</span><span class="num">{inr2(v)}</span></div>;
   return (
-    <div class="rounded-xl bg-c1 p-3 text-[13px] flex flex-col gap-0.5">
+    <div class="rounded-xl bg-c1 p-3 text-body flex flex-col gap-0.5">
       <div class="t-meta mb-1">{i.billTo?.state ? (i.interstate ? `${i.billTo.state} is outside ${i.seller?.biz.state ?? "Gujarat"} → IGST ${i.gstRate}%` : `${i.billTo.state} party → CGST ${i.gstRate / 2}% + SGST ${i.gstRate / 2}%`) : "Choose the Bill-to state to set the tax"}</div>
       {row("Sub total", t.taxable)}
       {i.interstate ? row(`IGST (${i.gstRate}%)`, t.igst) : <>{row(`CGST (${i.gstRate / 2}%)`, t.cgst)}{row(`SGST (${i.gstRate / 2}%)`, t.sgst)}</>}
@@ -85,7 +86,7 @@ function DraftForm({ d }: { d: Invoice }) {
   const errs = problems(d);
   return (
     <div class="flex flex-col gap-3">
-      {draftOutdated(d) && <div class="rounded-xl bg-warn/15 p-2.5 text-[12px] flex flex-wrap items-center gap-2"><span class="flex-1 min-w-[180px]">Invoice settings changed since this draft was started.</span>
+      {draftOutdated(d) && <div class="rounded-xl bg-warn/15 p-2.5 text-meta flex flex-wrap items-center gap-2"><span class="flex-1 min-w-[180px]">Invoice settings changed since this draft was started.</span>
         <Button variant="outline" class="!h-7" onClick={() => up({ seller: sellerNow() })}>Use new details</Button><span class="t-meta">or keep the old ones (asked when you issue)</span></div>}
       <div class="grid grid-cols-2 gap-2 md:max-w-[520px]">
         <Field label="Invoice date"><input class={inputCls} type="date" max={today()} value={d.date} onInput={(e) => up({ date: val(e) })} /></Field>
@@ -95,7 +96,7 @@ function DraftForm({ d }: { d: Invoice }) {
       <div class="grid gap-3 md:grid-cols-2 items-start">
         <PartyForm title="Bill to" p={d.billTo ?? blankParty()} on={(billTo) => up({ billTo })} />
         <div class="flex flex-col gap-2">
-          <label class="flex items-center gap-2 text-[13px] min-h-10"><input type="checkbox" checked={!!d.sameShip} onChange={() => up({ sameShip: !d.sameShip, shipToParty: d.shipToParty?.name ? d.shipToParty : { ...(d.billTo ?? blankParty()) } })} /> Ship to the same party &amp; address</label>
+          <label class="flex items-center gap-2 text-body min-h-10"><input type="checkbox" checked={!!d.sameShip} onChange={() => up({ sameShip: !d.sameShip, shipToParty: d.shipToParty?.name ? d.shipToParty : { ...(d.billTo ?? blankParty()) } })} /> Ship to the same party &amp; address</label>
           {!d.sameShip && <PartyForm title="Ship to" p={d.shipToParty ?? blankParty()} on={(shipToParty) => up({ shipToParty })} />}
         </div>
       </div>
@@ -104,7 +105,7 @@ function DraftForm({ d }: { d: Invoice }) {
         <Field label="Shipping ₹ (blank = no shipping line on the invoice)"><input class={inputCls} type="number" min="0" step="0.01" value={d.shipping || ""} onInput={(e) => up({ shipping: num(e) || undefined })} /></Field>
         <Totals i={d} />
       </div>
-      {errs.length > 0 && <ul class="rounded-xl border border-red/40 p-2.5 text-[12px] text-red list-disc pl-6">{errs.map((x) => <li key={x}>{x}</li>)}</ul>}
+      {errs.length > 0 && <ul class="rounded-xl border border-red/40 p-2.5 text-meta text-red list-disc pl-6">{errs.map((x) => <li key={x}>{x}</li>)}</ul>}
     </div>
   );
 }
@@ -142,7 +143,7 @@ function DraftWindow({ d, onClose, onIssued }: { d: Invoice; onClose: () => void
     <Sheet huge open onClose={onClose} title={step === "edit" ? (d.customer ? `Invoice · ${d.customer}` : "New invoice") : `Review · ${next}`} footer={footer}>
       <div class="w-full md:w-[min(980px,86vw)]">
         {step === "edit" ? <DraftForm d={d} /> : <>
-          <p class="rounded-xl bg-c1 p-2.5 text-[12px] mb-3">Check every detail. Issuing gives it number <b>{next}</b>, locks it and downloads the PDF to this device.</p>
+          <p class="rounded-xl bg-c1 p-2.5 text-meta mb-3">Check every detail. Issuing gives it number <b>{next}</b>, locks it and downloads the PDF to this device.</p>
           <FitA4><DocSheet d={{ ...fromInvoice(d), no: next, draft: false }} /></FitA4>
         </>}
       </div>
@@ -165,7 +166,7 @@ function FromOrder({ pre, onMade }: { pre?: Order; onMade: (d: Invoice) => void 
     <div class="flex flex-col gap-2">
       <Field label="Running order"><select class={inputCls} value={no} onChange={(e) => { setNo((e.target as HTMLSelectElement).value); setSel(new Set()); }}><option value="">Choose an order…</option>{open.map((x) => <option key={x.id} value={x.no}>{x.no} · {x.customer} · {x.items.length} item{x.items.length === 1 ? "" : "s"}</option>)}</select></Field>
       {o && <>
-        <div class="listbox">{lines.map((l, k) => <label key={k} class="flex items-center gap-2 px-3 py-2 text-[13px] cursor-pointer"><input type="checkbox" checked={sel.has(k)} onChange={() => toggle(k)} /><span class="flex-1 min-w-0 truncate">{l.desc}</span><span class="num t-meta">{l.qty} × {inr(l.rate)}</span></label>)}</div>
+        <div class="listbox">{lines.map((l, k) => <label key={k} class="flex items-center gap-2 px-3 py-2 text-body cursor-pointer"><input type="checkbox" checked={sel.has(k)} onChange={() => toggle(k)} /><span class="flex-1 min-w-0 truncate">{l.desc}</span><span class="num t-meta">{l.qty} × {inr(l.rate)}</span></label>)}</div>
         <div class="flex flex-wrap gap-2"><Button onClick={() => make(true)}>Add all line items</Button><Button variant="outline" disabled={!sel.size} onClick={() => make(false)}>Add selected ({sel.size})</Button></div>
         <p class="t-meta">Quantities and prices can be changed in the draft (e.g. part billing).</p>
       </>}
@@ -186,11 +187,11 @@ function BookImport() {
     setBusy(false);
   };
   return <div class="rounded-xl border border-line p-2.5 flex flex-col gap-2">
-    <div class="text-[13px] font-semibold">Import from your Excel invoice book</div>
+    <div class="text-body font-semibold">Import from your Excel invoice book</div>
     <p class="t-meta">Choose the .xlsx with one sheet per invoice (B-001, B-002 …). Invoices not yet in Emerald are added with their date, items and client details (place of supply = client state, e.g. Gujarat (24)). Invoices already here only get missing client details — their numbers, dates, items and amounts never change. Clients are saved for autofill.</p>
-    <label class="inline-flex"><span class={`inline-flex items-center h-8 px-3.5 rounded-full border border-c3 text-[13px] font-semibold cursor-pointer ${busy ? "opacity-50" : ""}`}>{busy ? "Reading…" : "Choose Excel file"}</span>
+    <label class="inline-flex"><span class={`inline-flex items-center h-8 px-3.5 rounded-full border border-c3 text-body font-semibold cursor-pointer ${busy ? "opacity-50" : ""}`}>{busy ? "Reading…" : "Choose Excel file"}</span>
       <input type="file" accept=".xlsx" class="sr-only" disabled={busy} onChange={(e) => { pick((e.target as HTMLInputElement).files?.[0]); (e.target as HTMLInputElement).value = ""; }} /></label>
-    {msg && <p class="text-[12px]" role="status">{msg}</p>}
+    {msg && <p class="text-meta" role="status">{msg}</p>}
   </div>;
 }
 
@@ -198,13 +199,13 @@ function BookImport() {
 function InvoiceSettings() {
   const b = invoiceBiz.value;
   const set = (p: Partial<Biz>) => (bizSig.value = { ...bizSig.value, ...p });
-  const f = (k: keyof Biz, l: string, wide = false) => <div class={wide ? "col-span-2" : ""}><Field label={l}><input class={inputCls} value={(b[k] as string) ?? ""} onInput={(e) => set({ [k]: val(e) } as Partial<Biz>)} /></Field></div>;
+  const f = (k: keyof Biz, l: string, wide = false) => <div class={wide ? "sm:col-span-2" : ""}><Field label={l}><input class={inputCls} value={(b[k] as string) ?? ""} onInput={(e) => set({ [k]: val(e) } as Partial<Biz>)} /></Field></div>;
   const prefix = seriesPrefix("invoice");
   const [h, setH] = useState({ code: "", desc: "" });
   return (
     <div class="flex flex-col gap-3">
-      <p class="rounded-xl bg-c1 p-2.5 text-[12px]">Changes here apply to invoices issued from now on. Invoices already issued never change. Drafts started earlier ask which details to use.</p>
-      <div class="grid grid-cols-2 gap-2">
+      <p class="rounded-xl bg-c1 p-2.5 text-meta">Changes here apply to invoices issued from now on. Invoices already issued never change. Drafts started earlier ask which details to use.</p>
+      <div class="grid sm:grid-cols-2 gap-2">
         {f("name", "Company name")}{f("gstin", "GSTIN")}
         {f("address", "Address (header)", true)}{f("addressShort", "Address (footer)", true)}
         <Field label="Company state"><select class={inputCls} value={b.state} onChange={(e) => set({ state: (e.target as HTMLSelectElement).value })}>{STATES.map(([n, c]) => <option key={c} value={n}>{n} ({c})</option>)}</select></Field>
@@ -217,8 +218,8 @@ function InvoiceSettings() {
       <Field label={`Last invoice number already used in ${prefix} (issued outside Emerald)`}><input class={inputCls} type="number" min="0" value={b.seriesFloor?.[prefix] ?? 0} onInput={(e) => set({ seriesFloor: { ...(b.seriesFloor ?? {}), [prefix]: num(e) } })} /></Field>
       <p class="t-meta -mt-2">Next invoice will be <b>{nextNo("invoice")}</b>.</p>
       <div>
-        <div class="text-[13px] font-semibold mb-1">HSN / SAC codes</div>
-        <div class="listbox">{hsnSig.value.map((x) => <div key={x.id} class="flex items-center gap-2 px-3 py-2 text-[13px]"><b class="font-mono w-16">{x.code}</b><span class="flex-1 min-w-0">{x.desc}</span><button class="text-xs cursor-pointer" aria-label={`Remove ${x.code}`} onClick={() => ask(`Remove HSN ${x.code} from the list? Existing invoices keep it.`).then((ok) => ok && (hsnSig.value = hsnSig.value.filter((y) => y.id !== x.id)))}>✕</button></div>)}</div>
+        <div class="text-body font-semibold mb-1">HSN / SAC codes</div>
+        <div class="listbox">{hsnSig.value.map((x) => <div key={x.id} class="flex items-center gap-2 px-3 py-2 text-body"><b class="font-mono w-16">{x.code}</b><span class="flex-1 min-w-0">{x.desc}</span><button class="text-meta cursor-pointer" aria-label={`Remove ${x.code}`} onClick={() => ask(`Remove HSN ${x.code} from the list? Existing invoices keep it.`).then((ok) => ok && (hsnSig.value = hsnSig.value.filter((y) => y.id !== x.id)))}>✕</button></div>)}</div>
         <div class="grid grid-cols-[110px_1fr_auto] gap-2 mt-2 items-end">
           <Field label="Code"><input class={inputCls} value={h.code} onInput={(e) => setH({ ...h, code: val(e).replace(/\D/g, "") })} /></Field>
           <Field label="Description"><input class={inputCls} value={h.desc} onInput={(e) => setH({ ...h, desc: val(e) })} /></Field>
@@ -233,7 +234,7 @@ function InvoiceSettings() {
 function MissingAddress({ i }: { i: Invoice }) {
   const [a, setA] = useState("");
   return <div class="rounded-xl border border-warn p-2.5 flex flex-col gap-2">
-    <p class="text-[12px]">This invoice has no billing address, and none is saved for {i.customer}. Add it once — it is also saved to the client for next time.</p>
+    <p class="text-meta">This invoice has no billing address, and none is saved for {i.customer}. Add it once — it is also saved to the client for next time.</p>
     <textarea class={inputCls} rows={3} value={a} placeholder="Billing address" onInput={(e) => setA((e.target as HTMLTextAreaElement).value)} />
     <Button disabled={!a.trim()} onClick={() => setMissingAddress(i, a.trim())}>Save address</Button>
   </div>;
@@ -249,14 +250,14 @@ function ViewWindow({ cur, onClose, onOpen }: { cur: Invoice; onClose: () => voi
       footer={<><Button variant="outline" onClick={onClose}>Close</Button><Button disabled={!!busy} onClick={() => run("dl")}>{busy === "dl" ? "Preparing PDF…" : "Download PDF"}</Button></>}>
       <div class="w-full md:w-[min(860px,86vw)] flex flex-col gap-3">
         {allowed && missingAddress(cur) && <MissingAddress i={cur} />}
-        <div class="rounded-xl bg-c1 p-2 text-xs">{cur.status === "cancelled" ? "Cancelled — the number stays used in the series." : "Issued — locked. Correct mistakes by cancelling or with a credit note."}</div>
+        <div class="rounded-xl bg-c1 p-2 text-meta">{cur.status === "cancelled" ? "Cancelled — the number stays used in the series." : "Issued — locked. Correct mistakes by cancelling or with a credit note."}</div>
         <div class="flex flex-wrap gap-2">
           {cur.billTo && <Button variant="outline" disabled={!!busy} onClick={() => run("tr", COPIES[1])}>{busy === "tr" ? "Preparing…" : "Create copy for transporter"}</Button>}
           {cur.orderNo && <Button variant="outline" onClick={() => { onClose(); goOrder(cur.orderNo); }}>Go to order {cur.orderNo}</Button>}
         </div>
         <FitA4><DocSheet d={fromInvoice(cur)} copy={cur.billTo ? COPIES[0] : undefined} /></FitA4>
         {cur.kind === "invoice" && cur.status === "issued" && (cur.paidOn
-          ? <div class="flex items-center justify-between text-sm"><Status tone="done">Paid {shortDate(cur.paidOn)}</Status><Button variant="ghost" onClick={() => markUnpaid(cur)}>Mark unpaid</Button></div>
+          ? <div class="flex items-center justify-between text-body"><Status tone="done">Paid {shortDate(cur.paidOn)}</Status><Button variant="ghost" onClick={() => markUnpaid(cur)}>Mark unpaid</Button></div>
           : <div class="flex flex-wrap items-center gap-2">{accountsSig.value.map((a) => <Button key={a.id} variant="outline" onClick={() => markPaid(cur, a.id)}>Paid → {a.name.split(" ")[0]}</Button>)}</div>)}
         {allowed && cur.kind === "invoice" && cur.status === "issued" && (
           <div class="flex flex-wrap items-end gap-2 border-t border-line pt-2">
@@ -305,23 +306,23 @@ export function Invoice() {
       {draft && <DraftWindow key={draft.id} d={draft} onClose={close} onIssued={(i) => setWin({ k: "view", id: i.id })} />}
       {viewed && <ViewWindow key={viewed.id} cur={viewed} onClose={close} onOpen={(i) => setWin({ k: "view", id: i.id })} />}
       {draftsSig.value.length > 0 && <Section title="Drafts" note={`${draftsSig.value.length} · not numbered yet`}>
-        <div class="listbox">{draftsSig.value.map((d) => <button key={d.id} class="w-full flex items-center justify-between gap-3 px-3 h-10 text-[13px] text-left cursor-pointer" onClick={() => setWin({ k: "draft", id: d.id })}>
+        <div class="listbox">{draftsSig.value.map((d) => <button key={d.id} class="w-full flex items-center justify-between gap-3 px-3 h-10 text-body text-left cursor-pointer" onClick={() => setWin({ k: "draft", id: d.id })}>
           <span class="min-w-0 truncate"><b>{d.customer || "New invoice"}</b>{d.orderNo && <span class="t-meta"> · {d.orderNo}{d.batch ? " · " + d.batch : ""}</span>}</span><span class="num">{inr(invTax({ ...d, status: "issued" }).total)}</span></button>)}</div>
       </Section>}
       <Section title="Awaiting invoice" note={`${waiting.length + bw.length} · orders + batch dispatches`}>
-        {waiting.length + bw.length === 0 ? <p class="text-sm text-c3">Nothing waiting.</p> : (
+        {waiting.length + bw.length === 0 ? <p class="text-body text-c3">Nothing waiting.</p> : (
           <div class="listbox">
             {waiting.map((o) => (
-              <div key={o.id} class="w-full grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.6fr)_100px_auto] gap-x-3 items-center px-3 py-2 md:py-0 md:h-10 text-[13px]">
-                <span class="min-w-0 truncate"><span class="font-mono text-[12px] font-bold mr-2">{o.no}</span><span class="font-medium">{o.customer}</span></span>
+              <div key={o.id} class="w-full grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.6fr)_100px_auto] gap-x-3 items-center px-3 py-2 md:py-0 md:h-10 text-body">
+                <span class="min-w-0 truncate"><span class="font-mono text-meta font-bold mr-2">{o.no}</span><span class="font-medium">{o.customer}</span></span>
                 <span class="hidden md:block t-meta truncate">{o.items.map((i) => `${i.name} ×${i.qty}`).join(", ")}</span>
                 <span class="hidden md:block num text-right">{inr(o.items.reduce((s, i) => s + i.qty * i.price, 0))}</span>
                 {allowed ? <Button variant="outline" class="!h-7" onClick={() => setWin({ k: "new", order: o })}>Draft invoice</Button> : <span />}
               </div>
             ))}
             {bw.map((b) => { const o = vOrders().find((x) => x.no === b.orderNo); return o && (
-              <div key={b.id} class="w-full grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.6fr)_100px_auto] gap-x-3 items-center px-3 py-2 md:py-0 md:h-10 text-[13px]">
-                <span class="min-w-0 truncate"><span class="font-mono text-[12px] font-bold mr-2">{b.orderNo}</span><span class="font-medium">{b.name}</span></span>
+              <div key={b.id} class="w-full grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.6fr)_100px_auto] gap-x-3 items-center px-3 py-2 md:py-0 md:h-10 text-body">
+                <span class="min-w-0 truncate"><span class="font-mono text-meta font-bold mr-2">{b.orderNo}</span><span class="font-medium">{b.name}</span></span>
                 <span class="hidden md:block t-meta truncate">Batch dispatch · {b.customer} · {b.units} units</span>
                 <span class="hidden md:block" />
                 {allowed ? <Button variant="outline" class="!h-7" onClick={() => draftFor(o, b)}>Draft dispatch invoice</Button> : <span />}
@@ -330,8 +331,8 @@ export function Invoice() {
         )}
       </Section>
       <Section title="Register" note={`${reg.length}`}>
-        {dup.size > 0 && <div class="rounded-xl border border-red/40 p-2.5 text-[12px] text-red mb-2">Duplicate invoice number{dup.size > 1 ? "s" : ""}: {[...dup].join(", ")} — two devices issued at the same moment. Cancel one and re-issue it.</div>}
-        <Card class="!py-1">
+        {dup.size > 0 && <div class="rounded-xl border border-red/40 p-2.5 text-meta text-red mb-2">Duplicate invoice number{dup.size > 1 ? "s" : ""}: {[...dup].join(", ")} — two devices issued at the same moment. Cancel one and re-issue it.</div>}
+        <Card class="tbl">
           <Table rows={reg} rowKey={(i) => i.id} onRow={(i) => setWin({ k: "view", id: i.id })} cols={[
             { key: "n", label: "No.", render: (i) => <b>{i.no}</b> },
             { key: "d", label: "Date", render: (i) => shortDate(i.date) },

@@ -29,13 +29,13 @@ export function AssignCats({ ds, onClose }: { ds: NxDesign[]; onClose: (done?: b
       <div class="grid gap-1.5">{cats.map((c) => (
         <button type="button" key={c.id} role="checkbox" aria-checked={st[c.id] === 1 ? "true" : st[c.id] === 2 ? "mixed" : "false"} onClick={() => flip(c.id)}
           class="flex items-center gap-3 rounded-xl border border-line bg-c0 px-3 py-2.5 text-left cursor-pointer !min-h-0">
-          <span class={`w-5 h-5 rounded-md border flex items-center justify-center text-[13px] font-bold shrink-0 ${st[c.id] ? "bg-c4 border-c4 text-c0" : "border-c2/60"}`}>{st[c.id] === 1 ? "✓" : st[c.id] === 2 ? "–" : ""}</span>
-          <span class="min-w-0 flex-1 text-[14px] font-medium break-words">{c.name}</span>
+          <span class={`w-5 h-5 rounded-md border flex items-center justify-center text-body font-bold shrink-0 ${st[c.id] ? "bg-acc border-acc text-on-acc" : "border-c2/60"}`}>{st[c.id] === 1 ? "✓" : st[c.id] === 2 ? "–" : ""}</span>
+          <span class="min-w-0 flex-1 text-body font-medium break-words">{c.name}</span>
           <span class="t-meta whitespace-nowrap">{have(c.id)} of {ds.length}</span></button>))}
         {!cats.length && <p class="t-meta">No category yet. Add some below.</p>}</div>
-      <label class="block mt-4"><span class="text-[11px] font-medium text-c3">New categories (one per line or separated by commas). Chosen designs are added to them.</span>
+      <label class="block mt-4"><span class="text-meta font-medium text-c3">New categories (one per line or separated by commas). Chosen designs are added to them.</span>
         <textarea value={fresh} rows={3} placeholder={"Desk\nWall art\nGifts"} onInput={(e) => { setFresh((e.target as HTMLTextAreaElement).value); setMsg(""); }} class={`${inputCls} !h-auto py-2 mt-1`} /></label>
-      {msg && <p role="alert" class="text-[13px] text-red mt-1">{msg}</p>}
+      {msg && <p role="alert" class="text-body text-red mt-1">{msg}</p>}
     </Sheet>
   );
 }
@@ -43,22 +43,22 @@ export function AssignCats({ ds, onClose }: { ds: NxDesign[]; onClose: (done?: b
 /** Add many categories at once, rename them, delete the empty ones. */
 export function ManageCats({ onClose }: { onClose: () => void }) {
   const cats = nexderCatsSig.value, [text, setText] = useState(""), [note, setNote] = useState(""), [edit, setEdit] = useState<{ id: string; v: string } | null>(null), [merge, setMerge] = useState("");
-  const lnk = "text-[12px] font-semibold underline underline-offset-2 cursor-pointer !min-h-0";
+  const lnk = "text-meta font-semibold underline underline-offset-2 cursor-pointer !min-h-0";
   const count = (id: string) => nexderDesignsSig.value.filter((d) => catsOf(d).includes(id)).length;
   const add = () => { const r = addCategories(text); setNote(r.error ?? `${r.added} added${r.existing ? `, ${r.existing} already existed` : ""}`); if (!r.error) setText(""); };
   const save = () => { if (!edit) return; const e = renameCategory(edit.id, edit.v); if (e) setNote(e); else { setNote(""); setEdit(null); } };
   return (
     <Sheet onClose={onClose} title="Categories" footer={<Button onClick={onClose}>Done</Button>}>
-      <label class="block"><span class="text-[11px] font-medium text-c3">Add categories (one per line or separated by commas)</span>
+      <label class="block"><span class="text-meta font-medium text-c3">Add categories (one per line or separated by commas)</span>
         <textarea value={text} rows={3} placeholder={"Desk\nWall art\nGifts"} onInput={(e) => { setText((e.target as HTMLTextAreaElement).value); setNote(""); }} class={`${inputCls} !h-auto py-2 mt-1`} /></label>
-      <div class="flex items-center gap-3 mt-2"><Button icon="plus" disabled={!text.trim()} onClick={add}>Add</Button>{note && <span role="status" class="text-[13px] text-c3 break-words min-w-0">{note}</span>}</div>
+      <div class="flex items-center gap-3 mt-2"><Button icon="plus" disabled={!text.trim()} onClick={add}>Add</Button>{note && <span role="status" class="text-body text-c3 break-words min-w-0">{note}</span>}</div>
       <div class="t-section mt-5 mb-1.5">{cats.length} categor{cats.length === 1 ? "y" : "ies"}</div>
       <div class="grid gap-1.5">{cats.map((c) => (
         <div key={c.id} class={`rounded-xl border border-line bg-c0 px-3 py-2 ${c.archived ? "opacity-70" : ""}`}>
           <div class="flex items-center gap-2 flex-wrap">
             {edit?.id === c.id
               ? <input autofocus value={edit.v} aria-label="Category name" onInput={(e) => setEdit({ id: c.id, v: (e.target as HTMLInputElement).value })} onKeyDown={(e) => { if (e.key === "Enter") save(); if (e.key === "Escape") setEdit(null); }} class={`${inputCls} flex-1 min-w-0`} />
-              : <span class="min-w-0 flex-1 text-[14px] font-medium break-words">{c.name}<span class="t-meta font-normal"> · {count(c.id)} design{count(c.id) === 1 ? "" : "s"}{c.archived ? " · archived" : ""}</span></span>}
+              : <span class="min-w-0 flex-1 text-body font-medium break-words">{c.name}<span class="t-meta font-normal"> · {count(c.id)} design{count(c.id) === 1 ? "" : "s"}{c.archived ? " · archived" : ""}</span></span>}
             {edit?.id === c.id
               ? <><button type="button" onClick={save} class={lnk}>Save</button><button type="button" onClick={() => setEdit(null)} class={`${lnk} !text-c3 !font-normal`}>Cancel</button></>
               : <><button type="button" onClick={() => { setEdit({ id: c.id, v: c.name }); setNote(""); }} class={lnk}>Rename</button>
@@ -95,17 +95,17 @@ export function BulkDialog({ kind, ds, onClose }: { kind: "price" | "dup" | "del
     <Sheet onClose={() => !busy && onClose()} title={title} footer={<><Button variant="outline" disabled={busy} onClick={() => onClose(out.length > 0)}>{out.length ? "Close" : "Cancel"}</Button>
       {!out.length && <Button icon={kind === "del" ? "bin" : "check"} disabled={busy || (kind === "price" && !okV)} onClick={run}>{busy ? "Working…" : kind === "price" ? "Apply" : kind === "dup" ? "Duplicate" : "Delete"}</Button>}</>}>
       {kind === "price" && <>
-        <div class="inline-flex rounded-full bg-c1 p-0.5 flex-wrap">{MODES.map(([k, l]) => <button type="button" key={k} aria-pressed={mode === k} onClick={() => setMode(k)} class={`h-7 px-3 !min-h-0 rounded-full text-[12px] cursor-pointer ${mode === k ? "bg-c4 text-c0 font-semibold" : "text-c3 font-medium"}`}>{l}</button>)}</div>
-        <label class="block mt-3"><span class="text-[11px] font-medium text-c3">{MODES.find(([k]) => k === mode)![1]}{mode === "pct" || mode === "add" ? " (negative to reduce)" : ""}</span>
+        <div class="inline-flex rounded-full bg-c1 p-0.5 flex-wrap">{MODES.map(([k, l]) => <button type="button" key={k} aria-pressed={mode === k} onClick={() => setMode(k)} class={`h-7 px-3 !min-h-0 rounded-full text-meta cursor-pointer ${mode === k ? "bg-acc text-on-acc font-semibold" : "text-c3 font-medium"}`}>{l}</button>)}</div>
+        <label class="block mt-3"><span class="text-meta font-medium text-c3">{MODES.find(([k]) => k === mode)![1]}{mode === "pct" || mode === "add" ? " (negative to reduce)" : ""}</span>
           <input autofocus inputMode="decimal" value={v} onInput={(e) => setV((e.target as HTMLInputElement).value)} class={`${inputCls} mt-1`} /></label>
-        <div class="grid gap-1 mt-3 text-[13px]">{ds.slice(0, 8).map((d) => <div key={d.id} class="flex justify-between gap-3"><span class="min-w-0 break-words">{d.name}</span><span class="num whitespace-nowrap text-c3">{d.price ? inr(d.price) : "no price"} → <b class="text-c4">{okV ? (newPrice(d.price, mode, n) ? inr(newPrice(d.price, mode, n)!) : "no price") : "…"}</b></span></div>)}
+        <div class="grid gap-1 mt-3 text-body">{ds.slice(0, 8).map((d) => <div key={d.id} class="flex justify-between gap-3"><span class="min-w-0 break-words">{d.name}</span><span class="num whitespace-nowrap text-c3">{d.price ? inr(d.price) : "no price"} → <b class="text-c4">{okV ? (newPrice(d.price, mode, n) ? inr(newPrice(d.price, mode, n)!) : "no price") : "…"}</b></span></div>)}
           {ds.length > 8 && <span class="t-meta">and {ds.length - 8} more</span>}</div></>}
-      {kind === "dup" && <p class="text-[14px] leading-snug">Makes a copy of each design called “… copy”, in the same categories, with its price, sizes and description. Each copy gets its own new number and its own Google Drive folder. <b>Photos and design files are not copied</b>; add them to each copy afterwards.</p>}
-      {kind === "del" && <div class="grid gap-2 text-[14px] leading-snug">
+      {kind === "dup" && <p class="text-body leading-snug">Makes a copy of each design called “… copy”, in the same categories, with its price, sizes and description. Each copy gets its own new number and its own Google Drive folder. <b>Photos and design files are not copied</b>; add them to each copy afterwards.</p>}
+      {kind === "del" && <div class="grid gap-2 text-body leading-snug">
         <p>All {ds.length} go to the Bin, and their files to Google Drive's trash until the Bin is emptied.</p>
         <p><b>{plan.unused.length}</b> not used in any order: their numbers go to the next designs added.</p>
         <p><b>{plan.used.length}</b> used in an order: their numbers are retired, left blank for good so old orders never point at a different product.{plan.used.length ? <span class="block t-meta mt-0.5 break-words">{plan.used.map((d) => d.no).join(", ")}</span> : null}</p></div>}
-      {out.length > 0 && <div role="alert" class="mt-3 rounded-xl bg-amb-bg text-amb px-3 py-2 text-[13px]">{out.map((e) => <p key={e} class="break-words">{e}</p>)}</div>}
+      {out.length > 0 && <div role="alert" class="mt-3 rounded-xl bg-amb-bg text-amb px-3 py-2 text-body">{out.map((e) => <p key={e} class="break-words">{e}</p>)}</div>}
     </Sheet>
   );
 }
@@ -120,12 +120,12 @@ export function StorageSheet({ writable, onClose }: { writable: boolean; onClose
   return (
     <Sheet onClose={onClose} title="Storage">
       <div class="px-3 pb-3 grid gap-3">
-        <div class="grid gap-1"><div class="flex justify-between gap-3 text-[13px]"><span>Google Drive</span><span class="num">{sp ? `${fmtBytes(sp.usage)}${sp.limit ? ` of ${fmtBytes(sp.limit)}` : ""}` : err ? "unavailable" : "…"}</span></div>
+        <div class="grid gap-1"><div class="flex justify-between gap-3 text-body"><span>Google Drive</span><span class="num">{sp ? `${fmtBytes(sp.usage)}${sp.limit ? ` of ${fmtBytes(sp.limit)}` : ""}` : err ? "unavailable" : "…"}</span></div>
           {sp?.limit ? bar(sp.usage, sp.limit) : null}
           <span class="t-meta">{err || `Shared with Gmail and Docs on the same account. Uploads stop ${fmtBytes(LIMITS.driveReserve)} before it is full.`}</span></div>
-        <div class="grid gap-1"><div class="flex justify-between gap-3 text-[13px]"><span>Previews (Supabase)</span><span class="num">{fmtBytes(pv)} of {fmtBytes(LIMITS.previewBytes)}</span></div>{bar(pv, LIMITS.previewBytes)}</div>
+        <div class="grid gap-1"><div class="flex justify-between gap-3 text-body"><span>Previews (Supabase)</span><span class="num">{fmtBytes(pv)} of {fmtBytes(LIMITS.previewBytes)}</span></div>{bar(pv, LIMITS.previewBytes)}</div>
         {writable && <div class="grid gap-2"><div><Button variant="outline" disabled={busy} onClick={async () => { setBusy(true); setRes(null); setRes(await checkDrive().catch((e) => [{ step: "Check", ok: false, note: (e as Error).message }])); setBusy(false); load(); }}>{busy ? "Checking…" : "Check Google Drive"}</Button></div>
-          {res && <ul class="grid gap-1">{res.map((c) => <li key={c.step} class="text-[12.5px] break-words"><b class={c.ok ? "text-grn" : "text-red"}>{c.ok ? "OK" : "Failed"}</b> · {c.step}{c.note ? <span class="text-c3"> · {c.note}</span> : null}</li>)}</ul>}</div>}
+          {res && <ul class="grid gap-1">{res.map((c) => <li key={c.step} class="text-meta break-words"><b class={c.ok ? "text-grn" : "text-red"}>{c.ok ? "OK" : "Failed"}</b> · {c.step}{c.note ? <span class="text-c3"> · {c.note}</span> : null}</li>)}</ul>}</div>}
       </div>
     </Sheet>
   );
@@ -140,8 +140,8 @@ export function ShareModal({ ds, onClose }: { ds: NxDesign[]; onClose: (done?: b
       <p class="t-meta mb-2">They see the cards under “Shared with me”. Nothing is copied.</p>
       <div class="grid gap-1">{people.map((u) => { const on = to.includes(u.id);
         return <button type="button" key={u.id} aria-pressed={on} onClick={() => setTo(on ? to.filter((x) => x !== u.id) : [...to, u.id])} class={`flex items-center gap-3 rounded-xl px-2 py-2 text-left cursor-pointer !min-h-0 ${on ? "bg-c1" : ""}`}>
-          <span class="w-8 h-8 rounded-full bg-avatar flex items-center justify-center text-[13px] font-semibold shrink-0">{u.name[0]}</span><span class="min-w-0 flex-1"><b class="block text-[13px] break-words">{u.name}</b><span class="t-meta">{u.job || u.role}</span></span>
-          <span class={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${on ? "bg-c4 text-c0" : "border border-c2/50"}`}>{on && <Icon name="check" size={12} />}</span></button>; })}
+          <span class="w-8 h-8 rounded-full bg-avatar flex items-center justify-center text-body font-semibold shrink-0">{u.name[0]}</span><span class="min-w-0 flex-1"><b class="block text-body break-words">{u.name}</b><span class="t-meta">{u.job || u.role}</span></span>
+          <span class={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${on ? "bg-acc text-on-acc" : "border border-c2/50"}`}>{on && <Icon name="check" size={12} />}</span></button>; })}
         {!people.length && <p class="t-meta">There is nobody else on the team yet. Add people in Settings → Team.</p>}</div>
       <div class="mt-3"><Field label="Note"><input value={note} placeholder="Optional" onInput={(e) => setNote((e.target as HTMLInputElement).value)} class={inputCls} /></Field></div>
     </Sheet>
@@ -157,11 +157,11 @@ export function RecoverSheet({ onClose }: { onClose: () => void }) {
     <Sheet onClose={onClose} title="Recover from Google Drive" footer={<><Button variant="outline" onClick={onClose}>Close</Button><Button disabled={busy || !ok.length} onClick={async () => { setBusy(true); const r = await importFound(ok, (n, t) => setPg(`${n} of ${t}`)); setBusy(false); setDone(`${r.restored} design${r.restored === 1 ? "" : "s"} restored.${r.failed.length ? " Not restored: " + r.failed.join("; ") : ""}`); setList((l) => (l ?? []).filter((x) => x.problem)); }}>{busy ? `Restoring… ${pg}` : `Restore ${ok.length} design${ok.length === 1 ? "" : "s"}`}</Button></>}>
       <div class="px-3 pb-3 grid gap-2">
         <p class="t-meta">These design folders are still in Google Drive, but no design in Nexder points at them. Restoring brings back the name, number, category, photos and files. Price, sizes, description, designer and source link were only in the lost records, so they come back empty. Nothing is deleted or changed in Drive.</p>
-        {err && <p class="text-[13px] text-red break-words">{err}</p>}
+        {err && <p class="text-body text-red break-words">{err}</p>}
         {!list && !err && <p class="t-meta">Looking in Google Drive…</p>}
-        {done && <p role="status" class="text-[13px] font-semibold break-words">{done}</p>}
+        {done && <p role="status" class="text-body font-semibold break-words">{done}</p>}
         {list && !list.length && !done && <p class="t-meta">Nothing to recover: every design folder in Drive already has a design.</p>}
-        <ul class="grid gap-1">{(list ?? []).map((x) => <li key={x.folder} class="rounded-xl bg-c1 px-3 py-2 text-[13px] break-words"><b>{x.no || "—"} · {x.name}</b> <span class="t-meta">· {x.cat} · {x.photos.length} photo{x.photos.length === 1 ? "" : "s"}, {x.files.length} file{x.files.length === 1 ? "" : "s"}</span>{x.problem && <span class="block text-amb">{x.problem}. Not restored.</span>}</li>)}</ul>
+        <ul class="grid gap-1">{(list ?? []).map((x) => <li key={x.folder} class="rounded-xl bg-c1 px-3 py-2 text-body break-words"><b>{x.no || "—"} · {x.name}</b> <span class="t-meta">· {x.cat} · {x.photos.length} photo{x.photos.length === 1 ? "" : "s"}, {x.files.length} file{x.files.length === 1 ? "" : "s"}</span>{x.problem && <span class="block text-amb">{x.problem}. Not restored.</span>}</li>)}</ul>
       </div>
     </Sheet>
   );

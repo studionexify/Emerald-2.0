@@ -26,7 +26,7 @@ export function usePreview(id?: string, ref?: { current: Element | null }): stri
 export const mb = (n: number) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 export const kind = (name: string) => (/\.([A-Za-z0-9]{1,5})$/.exec(name)?.[1] ?? "file").toUpperCase();
 export const g = (n: number) => (Math.abs(n) >= 1000 ? `${(n / 1000).toFixed(2)} kg` : `${Math.round(n)} g`);
-export const chipCls = "inline-flex items-center rounded-full px-2 h-5 text-[11px] font-semibold whitespace-nowrap";
+export const chipCls = "inline-flex items-center rounded-full px-2 h-5 text-meta font-semibold whitespace-nowrap";
 export const Ph = () => <span class="w-full h-full flex items-center justify-center text-c2"><Icon name="image" size={22} /></span>;
 
 /** A stored photo's small preview, or a placeholder. */

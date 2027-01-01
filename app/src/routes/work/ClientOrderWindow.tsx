@@ -66,8 +66,8 @@ export function ClientOrderWindow({ order, onClose, onOpen, onEdit }: { order: O
   const n = need[cur];
   const pay = order.paid ? "Paid" : `Unpaid · ${inr(Math.max(0, total - adv))} due`;
 
-  const Row = ({ k, v }: { k: string; v?: preact.ComponentChildren }) => <div class="flex justify-between gap-3 py-1.5 border-t border-line first:border-0 text-[13px]"><span class="text-c3 shrink-0">{k}</span><span class="text-right min-w-0 break-words">{v || "—"}</span></div>;
-  const Box = ({ title, children }: { title: string; children: preact.ComponentChildren }) => <section class="rounded-xl border border-line bg-c0 p-3 grid gap-2"><h3 class="text-[13px] font-semibold">{title}</h3>{children}</section>;
+  const Row = ({ k, v }: { k: string; v?: preact.ComponentChildren }) => <div class="flex justify-between gap-3 py-1.5 border-t border-line first:border-0 text-body"><span class="text-c3 shrink-0">{k}</span><span class="text-right min-w-0 break-words">{v || "—"}</span></div>;
+  const Box = ({ title, children }: { title: string; children: preact.ComponentChildren }) => <section class="rounded-xl border border-line bg-c0 p-3 grid gap-2"><h3 class="text-body font-semibold">{title}</h3>{children}</section>;
 
   const stepBody = () => {
     const isCur = shown === cur, at = flow.indexOf(shown), done = at >= 0 && at < curAt;
@@ -83,7 +83,7 @@ export function ClientOrderWindow({ order, onClose, onOpen, onEdit }: { order: O
     } as Record<string, preact.ComponentChildren>)[shown];
     return <div class="grid gap-3">
       <Box title={`${STAGE_LABEL[shown]} · ${status}`}>
-        <p class="text-[13px] text-c3">{SAY[shown]}</p>
+        <p class="text-body text-c3">{SAY[shown]}</p>
         <div>{info}</div>
         {isCur && n && <div class="flex flex-wrap gap-2 pt-1">
           <Button variant={n.ok ? "outline" : "primary"} onClick={n.run}>{n.ok && cur === "quotation" ? "Open quotation" : n.ok && cur === "production" ? "Open floor sheet" : n.ok ? `${n.label} (edit)` : n.label}</Button>
@@ -91,11 +91,11 @@ export function ClientOrderWindow({ order, onClose, onOpen, onEdit }: { order: O
           {cur === "packing" && !n.ok && <Button variant="outline" onClick={() => refresh(patchOrder(order, { skipPacking: true }))}>Skip packing</Button>}
           {cur === "shipping" && !order.paid && <Button variant="outline" onClick={() => setRec("paid")}>Record payment</Button>}
         </div>}
-        {isCur && n?.ok && next && <p class="text-[12.5px] font-medium text-grn">Done. Move to {STAGE_LABEL[next]} when you are ready.</p>}
+        {isCur && n?.ok && next && <p class="text-meta font-medium text-grn">Done. Move to {STAGE_LABEL[next]} when you are ready.</p>}
         {!isCur && <Button variant="outline" class="self-start" onClick={() => go(shown)}>Move order to {STAGE_LABEL[shown]}</Button>}
-        {!isCur && at >= 0 && <button class="text-[12px] underline self-start cursor-pointer !min-h-0" onClick={() => setView(null)}>Back to the current step</button>}
+        {!isCur && at >= 0 && <button class="text-meta underline self-start cursor-pointer !min-h-0" onClick={() => setView(null)}>Back to the current step</button>}
       </Box>
-      {gate && cur !== "archived" && isCur && <p class="text-[12px] text-c3" role="note">⚠ {gate}</p>}
+      {gate && cur !== "archived" && isCur && <p class="text-meta text-c3" role="note">{gate}</p>}
     </div>;
   };
 
@@ -104,31 +104,31 @@ export function ClientOrderWindow({ order, onClose, onOpen, onEdit }: { order: O
       return <div key={k} class="rounded-xl border border-line p-2.5 flex items-center gap-3">
         <Thumb thumb={i.thumb} full={i.img} alt={i.name} class="w-12 h-12 shrink-0" />
         <div class="min-w-0 flex-1">
-          <div class="text-[14px] font-semibold truncate">{i.name}</div>
+          <div class="text-body font-semibold truncate">{i.name}</div>
           <div class="t-meta">×{i.qty} · {[i.material, i.colour].filter(Boolean).join(" ") || "material not set"}</div>
           <span class="flex h-1.5 rounded-full bg-c1 overflow-hidden mt-1.5" aria-hidden="true"><span class="bg-grn" style={{ width: `${pct}%` }} /><span class="bg-red" style={{ width: `${wp}%` }} /></span>
-          <div class="text-[11px] font-medium mt-0.5"><span class="text-grn">{p.printed} done</span> · <span class="text-red">{p.failed} failed</span> · <span class="text-c3">{p.pending} left</span>{p.printing > 0 && <b> · {p.printing} printing</b>}</div>
+          <div class="text-meta font-medium mt-0.5"><span class="text-grn">{p.printed} done</span> · <span class="text-red">{p.failed} failed</span> · <span class="text-c3">{p.pending} left</span>{p.printing > 0 && <b> · {p.printing} printing</b>}</div>
         </div>
-        <div class="num text-[14px] font-semibold whitespace-nowrap">{i.price ? inr(i.price * i.qty) : "—"}</div>
+        <div class="num text-body font-semibold whitespace-nowrap">{i.price ? inr(i.price * i.qty) : "—"}</div>
       </div>; })}
-    <div class="flex justify-between text-[13px] pt-1"><span class="text-c3">Total</span><b class="num">{inr(total)}</b></div>
+    <div class="flex justify-between text-body pt-1"><span class="text-c3">Total</span><b class="num">{inr(total)}</b></div>
   </div>;
 
   const clientBody = () => <div class="grid gap-3">
     <Box title="Client">
       <div><Row k="Name" v={order.customer} /><Row k="Phone" v={cl?.phone && <a class="underline" href={`tel:${cl.phone}`}>{cl.phone}</a>} /><Row k="Email" v={cl?.email && <a class="underline" href={`mailto:${cl.email}`}>{cl.email}</a>} />
         <Row k="Address" v={cl?.address} /><Row k="City" v={cl?.city} /><Row k="GSTIN" v={cl?.gstin} /><Row k="Came via" v={order.medium} /></div>
-      <button class="text-xs underline self-start cursor-pointer !min-h-0" onClick={() => { openOrderSig.value = order.no; navigate("/work/clients"); }}>{cl ? "Edit client" : "Add to clients"} →</button>
+      <button class="text-meta underline self-start cursor-pointer !min-h-0" onClick={() => { openOrderSig.value = order.no; navigate("/work/clients"); }}>{cl ? "Edit client" : "Add to clients"}</button>
     </Box>
     <Box title={`Payment · ${pay}`}>
       <AdvanceCard order={order} total={total} />
-      <label class="flex items-center gap-2 text-[13px] pt-1"><input type="checkbox" checked={!!order.paid} onChange={() => refresh(patchOrder(order, { paid: !order.paid }))} /> Payment received in full</label>
+      <label class="flex items-center gap-2 text-body pt-1"><input type="checkbox" checked={!!order.paid} onChange={() => refresh(patchOrder(order, { paid: !order.paid }))} /> Payment received in full</label>
     </Box>
   </div>;
 
   const hist = historySig.value.filter((h) => h.orderNo === order.no);
   const historyBody = () => <Box title={`Stage history · ${hist.length}`}>
-    <ul>{hist.map((h) => <li key={h.id} class="py-1.5 border-t border-line first:border-0 text-[13px]">{h.at} · {h.by}: {STAGE_LABEL[h.from]} → {STAGE_LABEL[h.to]}{h.reason ? ` — “${h.reason}”` : ""}</li>)}{!hist.length && <li class="text-c3 text-[13px]">No moves yet.</li>}</ul>
+    <ul>{hist.map((h) => <li key={h.id} class="py-1.5 border-t border-line first:border-0 text-body">{h.at} · {h.by}: {STAGE_LABEL[h.from]} → {STAGE_LABEL[h.to]}{h.reason ? ` — “${h.reason}”` : ""}</li>)}{!hist.length && <li class="text-c3 text-body">No moves yet.</li>}</ul>
     <p class="t-meta">Created {shortDate(order.created)} · Due {shortDate(order.due)}</p>
   </Box>;
 
@@ -137,28 +137,28 @@ export function ClientOrderWindow({ order, onClose, onOpen, onEdit }: { order: O
     <Sheet win open onClose={onClose}
       title={<span class="flex items-center gap-2.5 flex-wrap min-w-0"><span class="truncate">{order.no} · {order.customer}</span><Status tone={last ? "done" : "active"}>{STAGE_LABEL[cur]}</Status></span>}
       footer={<div class="flex-1 min-w-0 !h-auto flex items-center gap-2 flex-wrap max-md:grid max-md:grid-cols-2 [&_button]:!h-10 max-md:[&_button]:!h-12 [&>*]:!flex-none max-md:[&>*]:!flex-1">
-        <p class="text-[12.5px] min-w-0 flex-1 basis-40 max-md:col-span-2" role="status">{msg || (last ? "Order complete." : next ? `Next: ${STAGE_LABEL[next]}` : "")}</p>
+        <p class="text-meta min-w-0 flex-1 basis-40 max-md:col-span-2" role="status">{msg || (last ? "Order complete." : next ? `Next: ${STAGE_LABEL[next]}` : "")}</p>
         {prev && <Button variant="outline" onClick={() => go(prev)}>← {STAGE_LABEL[prev]}</Button>}
         <Button variant="outline" icon="edit" onClick={() => onEdit(order)}>Edit details</Button>
-        {next && <Button class="max-md:col-span-2" onClick={() => go(next)}>{next === "archived" ? "Complete order" : `Move to ${STAGE_LABEL[next]}`} →</Button>}
+        {next && <Button class="max-md:col-span-2" onClick={() => go(next)}>{next === "archived" ? "Complete order" : `Move to ${STAGE_LABEL[next]}`}</Button>}
       </div>}>
       {qf && <QuoteFlow order={order} start={qf === "approve" ? "approve" : undefined} onClose={() => { setQf(""); refresh(); }} />}
       {fl && <Floor order={order} onClose={() => { setFl(false); refresh(); }} />}
       {rec && <RecordSheet order={order} field={rec} onClose={() => setRec(null)} onDone={(o) => refresh(o)} />}
       <div class="h-full min-h-0 flex max-md:flex-col">
-        <nav aria-label="Order steps" class="shrink-0 md:w-[200px] md:border-r border-line p-3 flex md:flex-col gap-1 overflow-x-auto md:overflow-y-auto">
+        <nav aria-label="Order steps" class="shrink-0 md:w-[200px] md:border-r border-line p-3 flex max-md:justify-between md:flex-col gap-1 md:overflow-y-auto">
           {flow.map((st, i) => { const done = i < curAt, now = st === cur, on = st === shown;
-            return <button key={st} type="button" onClick={() => { setView(st); setTab("step"); }} aria-current={now ? "step" : undefined}
-              class={`flex items-center gap-2.5 h-10 !min-h-0 px-2 rounded-lg text-left cursor-pointer whitespace-nowrap ${on && tab === "step" ? "bg-c1" : "hover:bg-c1/60"}`}>
-              <span class={`w-6 h-6 rounded-full grid place-items-center shrink-0 text-[11px] font-bold ${now ? "bg-c4 text-c0" : done ? "bg-grn-bg text-grn" : "ring-1 ring-inset ring-line text-c3"}`}>{done ? "✓" : i + 1}</span>
-              <span class={`text-[13px] ${now ? "font-bold" : ""}`}>{STAGE_LABEL[st]}</span>
+            return <button key={st} type="button" aria-label={STAGE_LABEL[st]} onClick={() => { setView(st); setTab("step"); }} aria-current={now ? "step" : undefined}
+              class={`flex items-center gap-2.5 h-10 !min-h-0 px-1.5 md:px-2 rounded-lg text-left cursor-pointer whitespace-nowrap ${on && tab === "step" ? "bg-c1" : "hover:bg-c1/60"}`}>
+              <span class={`w-6 h-6 rounded-full grid place-items-center shrink-0 text-meta font-bold ${now ? "bg-acc text-on-acc" : done ? "bg-grn-bg text-grn" : "ring-1 ring-inset ring-line text-c3"}`}>{done ? "✓" : i + 1}</span>
+              <span class={`text-body ${now ? "font-bold" : ""} ${on ? "" : "max-md:hidden"}`}>{STAGE_LABEL[st]}</span>
             </button>; })}
         </nav>
         <div class="flex-1 min-w-0 min-h-0 flex flex-col">
-          <div class="shrink-0 px-4 pt-3 pb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12.5px] border-b border-line">
+          <div class="shrink-0 px-4 pt-3 pb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-meta border-b border-line">
             <span><span class="text-c3">Due</span> <b>{shortDate(order.due)}</b></span><span><span class="text-c3">Total</span> <b class="num">{inr(total)}</b></span>
             <span><span class="text-c3">Printed</span> <b class="num">{prog.printed}/{prog.qty}</b></span><span class={order.paid ? "text-grn font-semibold" : ""}>{pay}</span>
-            <span class="ml-auto flex gap-1" role="tablist">{TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} class={`h-8 !min-h-0 px-3 rounded-full text-[12.5px] font-semibold cursor-pointer ${tab === k ? "bg-c4 text-c0" : "bg-c1"}`}>{l}</button>)}</span>
+            <span class="md:ml-auto flex gap-1" role="tablist">{TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} class={`h-8 !min-h-0 px-3 rounded-full text-meta font-semibold cursor-pointer ${tab === k ? "bg-acc text-on-acc" : "bg-c1"}`}>{l}</button>)}</span>
           </div>
           <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4">{tab === "step" ? <div class="grid gap-4 min-[1400px]:grid-cols-2 items-start"><div>{stepBody()}</div><div class="hidden min-[1400px]:grid gap-4"><Box title={`Items · ${order.items.length}`}>{itemsBody()}</Box>{clientBody()}</div></div> : tab === "items" ? itemsBody() : tab === "client" ? clientBody() : historyBody()}</div>
         </div>

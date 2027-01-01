@@ -3,7 +3,8 @@ import { vOrders, machineLive, machineWork } from "../../data";
 import { useState } from "preact/hooks";
 import { signal } from "@preact/signals";
 import { navigate } from "../../router";
-import { ask, askText, Pick, Button, Card, CardTitle, Chip, Fact, Field, inputCls, Progress, Section, Stat, Status, Table , Disclosure } from "../../ui";
+import { ask, askText, Pick, Button, Card, CardTitle, Chip, Fact, Field, inputCls, Progress, Section, Stat, Status, Disclosure } from "../../ui";
+import { Table } from "../../ui/table";
 import { Menu, MetaRow } from "../../ui/disclose";
 import { toBin, teamNames, inr, orderCost, orderCostParts, orderMargin, orderTotal, orderUnits, shortDate, TYPE_LABEL, jobsSig, qcSig, packRecSig, packSig, printersSig, spoolsSig, consume, jobSpool, spoolLabel, spoolGross, log, me, today, uid, type Job, type QcEntry, type PackRecord, type Order, machineStats } from "../../data";
 import { Actions, PaneSection, useRecord, type FDef } from "../../ui/record";
@@ -64,8 +65,8 @@ function JobRun({ j, put }: { j: Job; put: (p: Partial<Job>, why?: string) => vo
   return (
     <PaneSection title="Run">
       <Field label="Spool used"><select class={inputCls} value={sp} onChange={(e) => setSp((e.target as HTMLSelectElement).value)}><option value="">Choose spool</option>{spoolOpts().map((o) => <option key={o}>{o}</option>)}</select></Field>
-      {js && j.status !== "done" && <div class="rounded-xl bg-c1 px-3 py-2.5 text-sm flex items-center justify-between gap-3"><span>Spool after this job (gross)</span><b class="num">{spoolGross(js).toLocaleString("en-IN")} − {j.grams} = {after.toLocaleString("en-IN")} g</b></div>}
-      {js && j.status !== "done" && after < 250 && <p class="text-xs font-semibold">{after < 0 ? `⚠ Not enough filament — short by ${-after} g. Load another spool.` : "⚠ Spool will be low after this job."}</p>}
+      {js && j.status !== "done" && <div class="rounded-xl bg-c1 px-3 py-2.5 text-body flex items-center justify-between gap-3"><span>Spool after this job (gross)</span><b class="num">{spoolGross(js).toLocaleString("en-IN")} − {j.grams} = {after.toLocaleString("en-IN")} g</b></div>}
+      {js && j.status !== "done" && after < 250 && <p class="text-meta font-semibold">{after < 0 ? `Not enough filament — short by ${-after} g. Load another spool.` : "Spool will be low after this job."}</p>}
       <Actions>
         {j.status === "queued" && <Button onClick={() => startJob(j)}>Start print</Button>}
         {j.status === "printing" && <Button onClick={() => finishJob(j)}>Mark done · draw {j.grams} g</Button>}
@@ -91,7 +92,7 @@ export function Production() {
       actions={<><Button variant="outline" onClick={async () => { const p = await askText("Which printer is blocked, and why? (e.g. A1-02 — nozzle clog)"); if (p?.trim()) log("Logged block", p, "order"); }}>Log block</Button><Button icon="plus" onClick={() => r.add()}>New job</Button></>}
       toolbar={<div class="flex flex-wrap gap-2"><Pick value={f} on={setF} items={["all", "queued", "printing", "done", "failed"]} label={(s) => s === "all" ? "All jobs" : s} /></div>}>
       <Section title="Job queue" note={`${jobs.length} jobs`}>
-        <Card class="!py-1">
+        <Card class="tbl">
           <Table rows={jobs} rowKey={(j) => j.id} onRow={r.open} act={(j) => <JobAct j={j} open={r.open} />} cols={[
             { key: "i", label: "Job", render: (j) => <span class="flex flex-col min-w-0"><b class="font-semibold">{j.item || "Untitled run"}</b><MetaRow items={[j.orderNo, j.printer !== "—" && j.printer, `${j.grams} g`]} /></span> },
             { key: "s", label: "Status", card: "status", render: (j) => <Status tone={jobTone(j.status)}>{j.status}</Status> },
@@ -104,12 +105,12 @@ export function Production() {
       </Section>
       <Section title="Machines" note={`${printersSig.value.filter((p) => p.active !== false).length} printers`}>
         <div class="listbox">
-          <div class="hidden lg:grid grid-cols-[minmax(0,1.4fr)_110px_repeat(4,72px)_minmax(0,1.4fr)] gap-x-3 px-3 h-7 items-center t-meta uppercase tracking-[0.06em]"><span>Printer</span><span>Status</span><span class="text-right">Util</span><span class="text-right">Uptime</span><span class="text-right">Blocked</span><span class="text-right">Fail</span><span>Now</span></div>
+          <div class="hidden lg:grid grid-cols-[minmax(0,1.4fr)_110px_repeat(4,72px)_minmax(0,1.4fr)] gap-x-3 px-3 h-7 items-center t-meta"><span>Printer</span><span>Status</span><span class="text-right">Util</span><span class="text-right">Uptime</span><span class="text-right">Blocked</span><span class="text-right">Fail</span><span>Now</span></div>
           {printersSig.value.filter((p) => p.active !== false).map((p) => {
             const m = machineStats(p.name);
             return (
-              <a key={p.id} href="#workshop" class="grid grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1.4fr)_110px_repeat(4,72px)_minmax(0,1.4fr)] gap-x-3 items-center px-3 py-2 lg:py-1.5 lg:min-h-9 hover:bg-c1/60 text-[13px]">
-                <span class="min-w-0 truncate"><span class="font-mono text-[12px] font-bold mr-2">{p.name}</span><span class="text-c3">{p.model}</span></span>
+              <a key={p.id} href="#workshop" class="grid grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1.4fr)_110px_repeat(4,72px)_minmax(0,1.4fr)] gap-x-3 items-center px-3 py-2 lg:py-1.5 lg:min-h-9 hover:bg-c1/60 text-body">
+                <span class="min-w-0 truncate"><span class="font-mono text-meta font-bold mr-2">{p.name}</span><span class="text-c3">{p.model}</span></span>
                 <span><Status tone={machineLive(p) === "printing" ? "active" : machineLive(p) === "down" ? "blocked" : "idle"}>{machineLive(p)}</Status></span>
                 <span class="hidden lg:block num text-right">{m.util}%</span><span class="hidden lg:block num text-right">{m.uptime}%</span><span class="hidden lg:block num text-right">{m.lost}h</span><span class="hidden lg:block num text-right">{m.fail}%</span>
                 <span class="hidden lg:block t-meta truncate">{(() => { const w = machineWork(p); const t = w.job ? `${w.job.orderNo} · ${w.job.item}` : w.run ? `${w.run.orderNo} · ${w.run.name}` : p.job; return t ? `Printing ${t}` : `${p.hours} lifetime h`; })()}</span>
@@ -184,12 +185,12 @@ export function QC() {
                 <Field label="Photo"><input class={`${inputCls} py-2`} type="file" accept="image/*" /></Field>
               </div>
               <div class="mt-3"><Actions><Button icon="check" onClick={save}>Log check</Button></Actions></div>
-            </> : <p class="text-sm text-c3 py-4 text-center">Nothing waiting — finished jobs appear here.</p>}
+            </> : <p class="text-body text-c3 py-4 text-center">Nothing waiting — finished jobs appear here.</p>}
           </Card>
           <Disclosure title="Log consumption" meta="filament, packing, parts"><ConsumeForm /></Disclosure>
         </Section>
         <Section title="Log" note="newest first">
-          <Card class="!py-1">
+          <Card class="tbl">
             <Table rows={qc} rowKey={(q) => q.id} onRow={r.open} cols={[
               { key: "o", label: "Order", render: (q) => q.orderNo },
               { key: "d", label: "Date", render: (q) => shortDate(q.date) },
@@ -223,7 +224,7 @@ function PackCard({ o }: { o: Order }) {
     setD({ ...d, box: "", weight: "", notes: "", lines: [{ item: packSig.value[0]?.name ?? "", qty: 1 }] });
   };
   return (
-    <Disclosure open title={<span><span class="font-mono text-[12px] font-bold mr-2">{o.no}</span>{o.customer}</span>} meta={`${TYPE_LABEL[o.type]} · ${orderUnits(o)} units`}>
+    <Disclosure open title={<span><span class="font-mono text-meta font-bold mr-2">{o.no}</span>{o.customer}</span>} meta={`${TYPE_LABEL[o.type]} · ${orderUnits(o)} units`}>
       <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
         <Field label="Box size"><input class={inputCls} placeholder="30×20×15" value={d.box} onInput={inp("box")} /></Field>
         <Field label="Gross weight"><input class={inputCls} placeholder="kg" value={d.weight} onInput={inp("weight")} /></Field>
@@ -250,11 +251,11 @@ export function Packing() {
       <div class="grid gap-4 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <Section title="To pack" note={String(list.length)}>
           {list.map((o) => <PackCard key={o.id} o={o} />)}
-          {!list.length && <Card><p class="text-sm text-c3 text-center py-4">Nothing at Packing.</p></Card>}
+          {!list.length && <Card><p class="text-body text-c3 text-center py-4">Nothing at Packing.</p></Card>}
           <Disclosure title="Log consumption" meta="filament, packing, parts"><ConsumeForm /></Disclosure>
         </Section>
         <Section title="Recorded" note={String(packRecSig.value.length)}>
-          <Card class="!py-1">
+          <Card class="tbl">
             <Table rows={packRecSig.value} rowKey={(r) => r.id} onRow={r.open} cols={[
               { key: "o", label: "Order", render: (r) => r.order },
               { key: "b", label: "Box", render: (r) => r.box || "—" },
@@ -264,8 +265,8 @@ export function Packing() {
             ]} />
           </Card>
           <Card>
-            <CardTitle action={<a href="#workshop-packing" class="text-xs font-semibold underline">Stock</a>}>Packing stock</CardTitle>
-            <ul class="flex flex-col gap-2 text-sm">
+            <CardTitle action={<a href="#workshop-packing" class="text-meta font-semibold underline">Stock</a>}>Packing stock</CardTitle>
+            <ul class="flex flex-col gap-2 text-body">
               {packSig.value.filter((p) => p.active !== false).map((p) => (
                 <li key={p.id}><div class="flex justify-between mb-1"><span>{p.name}</span><span class="num font-semibold">{p.qty} {p.unit}</span></div><Progress value={(p.qty / Math.max(1, p.reorderAt * 3)) * 100} /></li>
               ))}
@@ -283,7 +284,7 @@ export function Archive() {
   const cur = open && (vOrders().find((o) => o.id === open.id) ?? open);
   return (
     <WorkShell stage="archived" title="Archive" sub="Final cost rollup · tap an order to see its cost lines or reopen it" detail={cur && <OrderDetail order={cur} onClose={() => setOpen(null)} onOpen={setOpen} />}>
-      <Card class="!py-1">
+      <Card class="tbl">
         <Table rows={list} rowKey={(o) => o.id} onRow={setOpen} cols={[
           { key: "o", label: "Order", render: (o) => `${o.no} · ${o.customer}` },
           { key: "t", label: "Type", render: (o) => TYPE_LABEL[o.type] },
@@ -295,7 +296,7 @@ export function Archive() {
           { key: "m", label: "Margin", align: "right", render: (o) => (o.type === "inhouse" ? "—" : orderMargin(o) === null ? "—" : `${orderMargin(o)}%`) },
         ]} />
       </Card>
-      <Card><div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm"><Fact label="Estimated cost" value={inr(3400)} /><Fact label="Actual cost" value={inr(4120)} /><Fact label="Drift" value="+21%" /><Fact label="Median cycle" value="8 days" /></div></Card>
+      <Card><div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-body"><Fact label="Estimated cost" value={inr(3400)} /><Fact label="Actual cost" value={inr(4120)} /><Fact label="Drift" value="+21%" /><Fact label="Median cycle" value="8 days" /></div></Card>
     </WorkShell>
   );
 }

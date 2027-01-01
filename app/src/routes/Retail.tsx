@@ -37,19 +37,19 @@ export default function Retail() {
   const sheet = edit && <ProfileSheet s={edit} close={(saved) => { setEdit(null); if (saved) { dirty.lib = dirty.visit = false; setId(saved.id); } }} />;
   if (s) return <Page title={s.name} sub={[s.area, `shop keeps ${s.margin}%`, s.phone].filter(Boolean).join(" · ")}
     actions={write && <Button variant="outline" onClick={() => setEdit(s)}>Edit shop</Button>}>
-    <button type="button" onClick={back} class="self-start -ml-2 -my-1 flex items-center gap-1 h-10 pl-2 pr-4 rounded-full text-[15px] font-medium cursor-pointer hover:bg-c1 active:bg-c1"><span aria-hidden="true" class="text-[22px] leading-none">←</span>All shops</button>
+    <button type="button" onClick={back} class="self-start -ml-2 -my-1 flex items-center gap-1 h-10 pl-2 pr-4 rounded-lg text-head font-medium cursor-pointer hover:bg-c1 active:bg-c1"><span aria-hidden="true" class="text-fig leading-none">←</span>All shops</button>
     <ShopView key={s.id} s={s} write={write} />{sheet}</Page>;
   return (
     <Page title="Shop Retail" sub="Tap a shop to update its stock." actions={write && <Button onClick={() => setEdit(newShop())}>+ Add shop</Button>}>
-      {rtShopsSig.value.length > 6 && <input type="search" class={inputCls + " !h-12 !text-[15px]"} placeholder="Search shops" value={q} onInput={(e) => setQ(e.currentTarget.value)} />}
+      {rtShopsSig.value.length > 6 && <input type="search" class={inputCls + " !h-12 !text-head"} placeholder="Search shops" value={q} onInput={(e) => setQ(e.currentTarget.value)} />}
       {!rtShopsSig.value.length ? <Empty title="No shops yet" action={write && <Button onClick={() => setEdit(newShop())}>+ Add shop</Button>} />
         : <div class="listbox flex flex-col">{shops.map((x) => { const due = toCollect(x); return (
           <button key={x.id} type="button" onClick={() => setId(x.id)} class="flex items-center gap-3 px-3 py-2 min-h-[68px] text-left cursor-pointer active:bg-c1 hover:bg-c1">
             <Thumb src={x.logo} name={x.name} size={48} zoom={false} />
-            <span class="flex-1 min-w-0"><b class="block truncate text-[16px] font-semibold">{x.name}</b>
+            <span class="flex-1 min-w-0"><b class="block truncate text-head font-semibold">{x.name}</b>
               <span class="t-meta num block">{[x.area, `${shelfPieces(x)} pcs`, inr(shelfValue(x))].filter(Boolean).join(" · ")}</span></span>
             {due > 0.5 && <span class="text-right shrink-0"><span class="t-meta block">To collect</span><b class="num">{inr(due)}</b></span>}
-            <span aria-hidden="true" class="text-c3 text-[20px]">›</span>
+            <span aria-hidden="true" class="text-c3 text-fig">›</span>
           </button>); })}</div>}
       {sheet}
     </Page>
@@ -71,7 +71,7 @@ function ShopView({ s, write }: { s: RtShop; write: boolean }) {
       <Tile label="Broken / back" value={`${t.dmg} / ${t.back}`} />
       <Tile label="To collect" value={inr(Math.max(0, due))} />
     </div>
-    {write && (tab === "stock" || tab === "visits") && <Button class="!h-12 w-full md:w-auto md:self-start md:!px-8 !text-[16px]" onClick={() => setVisit(true)}>+ Make a visit</Button>}
+    {write && (tab === "stock" || tab === "visits") && <Button class="!h-12 w-full md:w-auto md:self-start md:!px-8 !text-head" onClick={() => setVisit(true)}>+ Make a visit</Button>}
     <Segmented value={tab} on={setTab} items={[["stock", "Library"], ["visits", "Visits"], ["money", "Money"], ["log", "Activity"]]} />
     {tab === "stock" && (write ? <StockLines s={s} /> : <ReadStock s={s} />)}
     {tab === "visits" && (s.visits.length ? s.visits.map((v, i) => <VisitCard key={v.id} s={s} v={v} write={write} latest={i === 0} onEdit={() => setFix(v)} onReport={() => setReport({ v })} />) : <Empty title="No visits yet" />)}
@@ -97,16 +97,16 @@ function ReportView({ s, v, saved, close }: { s: RtShop; v: RtVisit; saved?: boo
   };
   return <Sheet full onClose={close} title={saved ? "Visit saved" : `Visit report · ${shortDate(v.d)}`}
     footer={<div class="flex gap-2 w-full">
-      <Button class="flex-1 !h-12 !text-[16px]" disabled={!r} onClick={download}>Download PDF</Button>
-      {canShare && <Button variant="outline" class="flex-1 !h-12 !text-[16px]" disabled={!r} onClick={share}>Share PDF</Button>}
+      <Button class="flex-1 !h-12 !text-head" disabled={!r} onClick={download}>Download PDF</Button>
+      {canShare && <Button variant="outline" class="flex-1 !h-12 !text-head" disabled={!r} onClick={share}>Share PDF</Button>}
     </div>}>
     <div class="flex flex-col gap-3">
-      {saved && <p class="text-[15px]">Sold <b class="num">{v.rows.reduce((t, x) => t + soldOf(x), 0)}</b> pcs · <b class="num">{inr(soldValue(v))}</b>. Check the report, then download it or share it with the shop so you both keep the same record.</p>}
+      {saved && <p class="text-head">Sold <b class="num">{v.rows.reduce((t, x) => t + soldOf(x), 0)}</b> pcs · <b class="num">{inr(soldValue(v))}</b>. Check the report, then download it or share it with the shop so you both keep the same record.</p>}
       {!r && !note && <p class="t-meta py-8 text-center">Making the report…</p>}
       {r?.pages.map((src, i) => <button key={i} type="button" onClick={() => setBig(src)} class="!min-h-0 p-0 cursor-zoom-in block w-full">
         <img src={src} alt={`Visit report, page ${i + 1}`} class="w-full h-auto rounded-lg border border-line shadow-sm bg-white" /></button>)}
       {r && <p class="t-meta text-center">A4 · {r.pages.length} page{r.pages.length > 1 ? "s" : ""} · tap a page to zoom</p>}
-      {note && <p role="status" class="text-[14px] font-medium">{note}</p>}
+      {note && <p role="status" class="text-body font-medium">{note}</p>}
     </div>
     {big && <Lightbox v={big} alt="Visit report" onClose={() => setBig("")} />}
   </Sheet>;
@@ -116,19 +116,19 @@ function ReportView({ s, v, saved, close }: { s: RtShop; v: RtVisit; saved?: boo
 function Segmented<T extends string>({ value, on, items }: { value: T; on: (v: T) => void; items: [T, string][] }) {
   return <div role="tablist" class="grid rounded-full border border-line overflow-hidden" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
     {items.map(([k, l], i) => <button key={k} type="button" role="tab" aria-selected={k === value} onClick={() => on(k)}
-      class={`h-10 px-1 text-[14px] font-medium truncate cursor-pointer ${i ? "border-l border-line" : ""} ${k === value ? "bg-acc text-on-acc font-semibold" : "text-c4 active:bg-c1"}`}>{k === value ? "✓ " : ""}{l}</button>)}
+      class={`h-10 px-1 text-body font-medium truncate cursor-pointer ${i ? "border-l border-line" : ""} ${k === value ? "bg-acc text-on-acc font-semibold" : "text-c4 active:bg-c1"}`}>{k === value ? "✓ " : ""}{l}</button>)}
   </div>;
 }
 
 /** Material 3 snackbar: short confirmation above the bottom bar, gone after 4 s. */
 function Snackbar({ text, close }: { text: string; close: () => void }) {
   useEffect(() => { const t = setTimeout(close, 4000); return () => clearTimeout(t); }, [text]);
-  return <div role="status" class="fixed z-50 left-3 right-3 md:left-auto md:right-6 md:w-96 bottom-[calc(9rem+env(safe-area-inset-bottom))] md:bottom-6 flex items-center gap-3 px-4 py-3 rounded-xl bg-c4 text-c0 shadow-lg text-[14px]">
+  return <div role="status" class="fixed z-50 left-3 right-3 md:left-auto md:right-6 md:w-96 bottom-[calc(9rem+env(safe-area-inset-bottom))] md:bottom-6 flex items-center gap-3 px-4 py-3 rounded-xl bg-acc text-on-acc shadow-lg text-body">
     <span class="flex-1">{text}</span><button type="button" class="font-semibold underline cursor-pointer" onClick={close}>OK</button></div>;
 }
 
 const Tile = ({ label, value, sub }: { label: string; value: string; sub?: string }) =>
-  <div class="px-2 py-1.5 min-w-0"><span class="t-meta block leading-tight">{label}</span><b class="num text-[15px] block leading-tight break-all">{value}</b>{sub && <span class="t-meta num block leading-tight">{sub}</span>}</div>;
+  <div class="px-2 py-1.5 min-w-0"><span class="t-meta block leading-tight">{label}</span><b class="num text-head block leading-tight break-all">{value}</b>{sub && <span class="t-meta num block leading-tight">{sub}</span>}</div>;
 
 /** View-only staff: what is on the shelf. */
 function ReadStock({ s }: { s: RtShop }) {
@@ -136,7 +136,7 @@ function ReadStock({ s }: { s: RtShop }) {
   return ids.length ? <div class="listbox flex flex-col">{ids.map((id) => { const p = rtProduct(id); return (
     <div key={id} class="flex items-center gap-3 p-3 border-t border-line first:border-0"><Thumb src={p?.photo} name={p?.name ?? "?"} size={48} />
       <span class="flex-1 min-w-0"><b class="block truncate">{p?.name ?? "Removed design"}</b><span class="t-meta">{inr(priceIn(s, id))} each</span></span>
-      <b class="num text-[17px]">{s.shelf[id]}</b></div>); })}</div> : <Empty title="Nothing on the shelf yet" />;
+      <b class="num text-head">{s.shelf[id]}</b></div>); })}</div> : <Empty title="Nothing on the shelf yet" />;
 }
 
 /** One product line. `was` = on the shelf after the last visit; `left` = good pieces staying; sold = was − left − broken − taken back. */
@@ -196,7 +196,7 @@ function StockLines({ s, edit, done, flow }: { s: RtShop; edit?: RtVisit; done?:
       <p class="t-meta px-1 flex-1 min-w-0">This shop's own design library: every design you give them, with its price and how many to give. Fill it in before a visit; pieces go on the shelf during the visit.</p>
       <Button class="!h-10 shrink-0" onClick={addLine}>+ Add design</Button>
     </div>
-    {lines.length > 6 && <input type="search" class={inputCls + " !h-10 !text-[15px]"} placeholder="Search design" value={q} onInput={(e) => setQ(e.currentTarget.value)} />}
+    {lines.length > 6 && <input type="search" class={inputCls + " !h-10 !text-head"} placeholder="Search design" value={q} onInput={(e) => setQ(e.currentTarget.value)} />}
     {!lines.length && <Empty title="The library is empty" action={<Button onClick={addLine}>+ Add first design</Button>} />}
     {shown.length > 0 && <div class="grid lg:grid-cols-2 gap-2">{shown.map((l) => <LineRow key={l.p} l={l} set={(x) => set(l.p, x)}
       details err={changed.includes(l) && tried ? lineErr(l) : ""} drop={l.fresh ? () => setLines((ls) => ls.filter((x) => x.p !== l.p)) : undefined} hide={l.fresh ? undefined : () => hide(l)} />)}</div>}
@@ -222,27 +222,27 @@ function LineRow({ l, set, err, drop, hide, details }: { l: Line; set: (x: Parti
     <div class={`flex items-start gap-3 min-w-0 ${details ? "w-full" : "sm:w-[44%]"}`}>
       <PhotoSlot src={l.photo} name={l.name} on={(photo) => set({ photo })} />
       <div class="flex-1 min-w-0 flex flex-col gap-1.5">
-        <input class={inputCls + " !h-10 !text-[15px] font-semibold"} placeholder="Product name" value={l.name} autoFocus={l.fresh && !l.name} onInput={(e) => set({ name: e.currentTarget.value })} />
+        <input class={inputCls + " !h-10 !text-head font-semibold"} placeholder="Product name" value={l.name} autoFocus={l.fresh && !l.name} onInput={(e) => set({ name: e.currentTarget.value })} />
         <div class="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
-          <label class="flex items-center gap-1 text-c3 text-[13px] shrink-0">MRP ₹<input class={inputCls + " !h-10 !w-24 num !text-[15px]"} inputMode="decimal" placeholder="0" value={l.mrp || ""} onFocus={(e) => e.currentTarget.select()} onInput={(e) => set({ mrp: Math.max(0, Number(e.currentTarget.value) || 0) })} /></label>
-          {details && <label class="flex items-center gap-1 text-c3 text-[13px] shrink-0">Qty<input class={inputCls + " !h-10 !w-16 num !text-[15px] text-center"} inputMode="numeric" placeholder="0" aria-label={`Pieces to give: ${l.name || "new design"}`} value={l.plan || ""} onFocus={(e) => e.currentTarget.select()} onInput={(e) => set({ plan: num(e.currentTarget.value) })} /></label>}
+          <label class="flex items-center gap-1 text-c3 text-body shrink-0">MRP ₹<input class={inputCls + " !h-10 !w-24 num !text-head"} inputMode="decimal" placeholder="0" value={l.mrp || ""} onFocus={(e) => e.currentTarget.select()} onInput={(e) => set({ mrp: Math.max(0, Number(e.currentTarget.value) || 0) })} /></label>
+          {details && <label class="flex items-center gap-1 text-c3 text-body shrink-0">Qty<input class={inputCls + " !h-10 !w-16 num !text-head text-center"} inputMode="numeric" placeholder="0" aria-label={`Pieces to give: ${l.name || "new design"}`} value={l.plan || ""} onFocus={(e) => e.currentTarget.select()} onInput={(e) => set({ plan: num(e.currentTarget.value) })} /></label>}
           <span class="t-meta num whitespace-nowrap">{details ? `${l.was} on shelf` : l.was ? `was ${l.was}${sold ? ` · sold ${sold}` : ""}` : "new here"}</span>
-          {drop && <button type="button" class="ml-auto shrink-0 text-c3 text-[13px] underline cursor-pointer" onClick={drop}>Remove</button>}
-          {hide && <button type="button" aria-label={`Hide ${l.name} from the library`} class="ml-auto shrink-0 text-c3 text-[13px] underline cursor-pointer" onClick={hide}>Hide</button>}
+          {drop && <button type="button" class="ml-auto shrink-0 text-c3 text-body underline cursor-pointer" onClick={drop}>Remove</button>}
+          {hide && <button type="button" aria-label={`Hide ${l.name} from the library`} class="ml-auto shrink-0 text-c3 text-body underline cursor-pointer" onClick={hide}>Hide</button>}
         </div>
       </div>
     </div>
     {details ? null : l.was ? <div class="grid grid-cols-4 gap-2 flex-1">{n("1. Broken", "dmg")}{n("2. Taken back", "back")}{n("3. On shelf", "left", true)}{n("4. + New", "add")}</div>
       : <div class="grid grid-cols-4 gap-2 flex-1">{n("Put on shelf", "add")}<span class="col-span-3 self-center t-meta">Pieces you leave in the shop now.</span></div>}
-    {err && <p class="text-red text-[12px] sm:basis-full">{err}</p>}
+    {err && <p class="text-red text-meta sm:basis-full">{err}</p>}
   </div>;
 }
 
 type NumKey = "left" | "dmg" | "back" | "add";
 function NumIn({ l, k, label, set, zero, w }: { l: Line; k: NumKey; label: string; set: (x: Partial<Line>) => void; zero?: boolean; w?: boolean }) {
   return <label class={`flex flex-col gap-1 ${w ? "w-[76px] shrink-0" : "min-w-0"}`}>
-    <span class={`text-[11px] font-medium text-c3 leading-tight ${w ? "text-center" : ""}`}>{label}</span>
-    <input class={inputCls + " !h-10 !px-1 text-center !text-[16px] num"} inputMode="numeric" placeholder="0" aria-label={`${label}: ${l.name || "new product"}`}
+    <span class={`text-meta font-medium text-c3 leading-tight ${w ? "text-center" : ""}`}>{label}</span>
+    <input class={inputCls + " !h-10 !px-1 text-center !text-head num"} inputMode="numeric" placeholder="0" aria-label={`${label}: ${l.name || "new product"}`}
       value={zero || l[k] ? l[k] : ""} onFocus={(e) => e.currentTarget.select()} onInput={(e) => set({ [k]: num(e.currentTarget.value) })} /></label>;
 }
 
@@ -273,10 +273,10 @@ function VisitSteps({ lines, shown, live, changed, bad, q, setQ, set, addLine, s
   return <div ref={top} class="flex flex-col gap-3 scroll-mt-4">
     <ol class="grid grid-cols-4 gap-1" aria-label="Visit steps">{STEPS.map(([t], i) => <li key={t}>
       <button type="button" aria-current={i === step ? "step" : undefined} onClick={() => to(i)} class="w-full !min-h-0 py-1 flex flex-col items-center gap-1 cursor-pointer">
-        <span class={`w-8 h-8 rounded-full grid place-items-center text-[14px] font-semibold ${i === step ? "bg-c4 text-c0" : i < step ? "bg-acc text-on-acc" : "bg-c1 text-c3"}`}>{i < step ? "✓" : i + 1}</span>
-        <span class={`text-[12px] ${i === step ? "font-semibold text-c4" : "text-c3"}`}>{t}</span></button></li>)}</ol>
-    <p class="text-[16px] font-semibold leading-snug">{STEPS[step][1]}</p>
-    {step < 3 && lines.length > 6 && <input type="search" class={inputCls + " !h-10 !text-[15px]"} placeholder="Search product" value={q} onInput={(e) => setQ(e.currentTarget.value)} />}
+        <span class={`w-8 h-8 rounded-full grid place-items-center text-body font-semibold ${i === step ? "bg-acc text-on-acc" : i < step ? "bg-acc text-on-acc" : "bg-c1 text-c3"}`}>{i < step ? "✓" : i + 1}</span>
+        <span class={`text-meta ${i === step ? "font-semibold text-c4" : "text-c3"}`}>{t}</span></button></li>)}</ol>
+    <p class="text-head font-semibold leading-snug">{STEPS[step][1]}</p>
+    {step < 3 && lines.length > 6 && <input type="search" class={inputCls + " !h-10 !text-head"} placeholder="Search product" value={q} onInput={(e) => setQ(e.currentTarget.value)} />}
 
     {step === 0 && (held.length ? held.map((l) => <Row key={l.p} l={l} set={(x) => set(l.p, x)} meta={`${l.was} on the shelf`} err={err(l)}>
       <NumIn w l={l} k="dmg" label="Broken" set={(x) => set(l.p, x)} /><NumIn w l={l} k="back" label="Taken back" set={(x) => set(l.p, x)} /></Row>)
@@ -291,7 +291,7 @@ function VisitSteps({ lines, shown, live, changed, bad, q, setQ, set, addLine, s
       {([["On the shelf", shown.filter((l) => !l.fresh && l.was > 0)], ["From this shop's library", shown.filter((l) => !l.fresh && !l.was)]] as const).map(([h, ls]) => ls.length > 0 && <Fragment key={h}>
         <h3 class="t-section px-1 mt-1">{h}</h3>
         {ls.map((l) => <Row key={l.p} l={l} set={(x) => set(l.p, x)} meta={`${l.was ? `${l.left} on the shelf` : "not in the shop yet"} · ${inr(l.mrp)}`}>
-          {l.plan && !l.add ? <button type="button" onClick={() => set(l.p, { add: l.plan })} class="self-end h-10 px-3 rounded-lg bg-c1 text-[14px] font-semibold cursor-pointer whitespace-nowrap">Give {l.plan}</button> : null}
+          {l.plan && !l.add ? <button type="button" onClick={() => set(l.p, { add: l.plan })} class="self-end h-10 px-3 rounded-lg bg-c1 text-body font-semibold cursor-pointer whitespace-nowrap">Give {l.plan}</button> : null}
           <NumIn w l={l} k="add" label={l.was ? "+ New" : "Put on shelf"} set={(x) => set(l.p, x)} /></Row>)}
       </Fragment>)}
     </>}
@@ -303,7 +303,7 @@ function VisitSteps({ lines, shown, live, changed, bad, q, setQ, set, addLine, s
         <Thumb src={l.photo} name={l.name} size={36} />
         <span class="flex-1 min-w-0"><b class="block truncate">{l.name || "New design"}</b>
           <span class="t-meta num block">{[soldOf(l) > 0 && `sold ${soldOf(l)}`, l.dmg && `broken ${l.dmg}`, l.back && `back ${l.back}`, l.add && `new ${l.add}`].filter(Boolean).join(" · ") || "details changed"} · now {l.left + l.add}</span>
-          {lineErr(l) && <span class="block text-red text-[12px]">{lineErr(l)}</span>}</span></div>)}</div>
+          {lineErr(l) && <span class="block text-red text-meta">{lineErr(l)}</span>}</span></div>)}</div>
         : <Empty title={edit ? "Nothing changed" : "Nothing typed yet"} />}
     </>}
 
@@ -323,17 +323,17 @@ function Row({ l, meta, err, set, children }: { l: Line; meta: string; err?: str
   return <div class="flex flex-col gap-2 p-2.5 rounded-2xl bg-c0 shadow-sm">
     <div class="flex items-center gap-3">
       <Thumb src={l.photo} name={l.name} size={44} />
-      <span class="flex-1 min-w-0"><b class={`block truncate text-[15px] ${noName ? "text-red" : ""}`}>{l.name || "No name yet"}</b>
+      <span class="flex-1 min-w-0"><b class={`block truncate text-head ${noName ? "text-red" : ""}`}>{l.name || "No name yet"}</b>
         <span class="t-meta num block">{meta}{noPrice && <b class="text-red"> · no price</b>}{!l.photo && " · no photo"}</span>
-        <button type="button" aria-expanded={ed} onClick={() => setEd(!ed)} class="!min-h-0 h-8 -my-1 block text-left whitespace-nowrap text-[13px] font-medium text-c3 underline cursor-pointer">{ed ? "Done editing" : "Edit details"}</button>
-        {err && <span class="block text-red text-[12px]">{err}</span>}</span>
+        <button type="button" aria-expanded={ed} onClick={() => setEd(!ed)} class="!min-h-0 h-8 -my-1 block text-left whitespace-nowrap text-body font-medium text-c3 underline cursor-pointer">{ed ? "Done editing" : "Edit details"}</button>
+        {err && <span class="block text-red text-meta">{err}</span>}</span>
       <div class="flex gap-2 shrink-0">{children}</div>
     </div>
     {ed && <div class="flex items-start gap-3 pt-2 border-t border-line">
       <PhotoSlot src={l.photo} name={l.name} on={(photo) => set({ photo })} />
       <div class="flex-1 min-w-0 flex flex-col gap-1.5">
-        <input class={inputCls + " !h-10 !text-[15px] font-semibold"} placeholder="Product name" value={l.name} onInput={(e) => set({ name: e.currentTarget.value })} />
-        <label class="flex items-center gap-1 text-c3 text-[13px]">MRP ₹<input class={inputCls + " !h-10 !w-28 num !text-[15px]"} inputMode="decimal" placeholder="0" value={l.mrp || ""} onFocus={(e) => e.currentTarget.select()} onInput={(e) => set({ mrp: Math.max(0, Number(e.currentTarget.value) || 0) })} /></label>
+        <input class={inputCls + " !h-10 !text-head font-semibold"} placeholder="Product name" value={l.name} onInput={(e) => set({ name: e.currentTarget.value })} />
+        <label class="flex items-center gap-1 text-c3 text-body">MRP ₹<input class={inputCls + " !h-10 !w-28 num !text-head"} inputMode="decimal" placeholder="0" value={l.mrp || ""} onFocus={(e) => e.currentTarget.select()} onInput={(e) => set({ mrp: Math.max(0, Number(e.currentTarget.value) || 0) })} /></label>
       </div>
     </div>}
   </div>;
@@ -355,17 +355,17 @@ function PhotoSlot({ src, name, on }: { src?: string; name: string; on: (data: s
   const pick = (e: Event) => { const i = e.currentTarget as HTMLInputElement; take(i.files?.[0]); i.value = ""; };
   return <div class="flex flex-col items-center gap-0.5 shrink-0 w-16">
     <label tabIndex={0} title={touch ? "Tap to take a photo" : "Tap to choose, drop or paste a photo"} aria-label={`Photo of ${name || "new product"}`}
-      class={`w-16 h-16 rounded-xl overflow-hidden grid place-items-center cursor-pointer border-2 ${over ? "border-acc" : src ? "border-transparent" : "border-dashed border-line"} bg-c1 focus:border-c4 outline-none`}
+      class={`w-16 h-16 rounded-xl overflow-hidden grid place-items-center cursor-pointer border-2 ${over ? "border-acc" : src ? "border-transparent" : "border-dashed border-line"} bg-c1 focus:border-acc outline-none`}
       onPaste={(e) => { const f = [...(e.clipboardData?.files ?? [])].find((x) => x.type.startsWith("image/")); if (f) { e.preventDefault(); take(f); } }}
       onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); take(e.dataTransfer?.files?.[0]); }}>
-      {src ? <img src={src} alt="" class="w-full h-full object-cover" /> : <span class="text-[11px] text-c3 text-center leading-tight px-1">{touch ? "📷 Photo" : "+ Photo"}</span>}
+      {src ? <img src={src} alt="" class="w-full h-full object-cover" /> : <span class="text-meta text-c3 text-center leading-tight px-1">{touch ? "📷 Photo" : "+ Photo"}</span>}
       {/* phone/tablet: the tile opens the back camera; "Gallery" below picks a saved picture */}
       <input type="file" accept="image/*" capture={touch ? "environment" : undefined} class="hidden" onChange={pick} />
     </label>
     {touch
-      ? <label class="h-6 grid place-items-center text-[12px] text-c3 underline cursor-pointer">Gallery<input type="file" accept="image/*" class="hidden" onChange={pick} /></label>
-      : <button type="button" class="!min-h-0 h-6 text-[12px] text-c3 underline cursor-pointer" onClick={fromClip}>Paste</button>}
-    {note && <span class="text-[10px] text-red text-center leading-tight">{note}</span>}
+      ? <label class="h-6 grid place-items-center text-meta text-c3 underline cursor-pointer">Gallery<input type="file" accept="image/*" class="hidden" onChange={pick} /></label>
+      : <button type="button" class="!min-h-0 h-6 text-meta text-c3 underline cursor-pointer" onClick={fromClip}>Paste</button>}
+    {note && <span class="text-meta text-red text-center leading-tight">{note}</span>}
   </div>;
 }
 
@@ -379,7 +379,7 @@ function VisitCard({ s, v, write, latest, onEdit, onReport }: { s: RtShop; v: Rt
       <summary class="flex items-center gap-2 cursor-pointer"><b class="flex-1">{shortDate(v.d)}</b><span class="t-meta">{ST[st]}</span><span class="num font-semibold">{inr(soldValue(v))}</span></summary>
       <div class="mt-2 flex flex-col">
         {[...v.rows].sort((a, b) => byName(a.p, b.p)).map((r) => (
-          <div key={r.p} class="py-2 border-t border-line text-[13px]">
+          <div key={r.p} class="py-2 border-t border-line text-body">
             <div class="flex items-center gap-2"><Thumb src={rtProduct(r.p)?.photo} name={rtProduct(r.p)?.name ?? "?"} size={32} /><span class="min-w-0"><b>{rtProduct(r.p)?.name ?? "Removed design"}</b> <span class="t-meta">{inr(r.mrp)}</span>
             <span class="t-meta num block">{[r.was ? `was ${r.was}` : "new here", soldOf(r) > 0 && `sold ${soldOf(r)}`, r.dmg > 0 && `broken ${r.dmg}`, r.back > 0 && `taken back ${r.back}`, r.add > 0 && `new ${r.add}`].filter(Boolean).join(" · ")} · <b>now {r.left + r.add}</b></span></span></div>
           </div>))}
@@ -443,15 +443,15 @@ function ProfileSheet({ s, close }: { s: RtShop; close: (saved?: RtShop) => void
   const g = (f.gst ?? "").toUpperCase();
   const err = !f.name.trim() ? "Enter the shop name" : f.margin < 0 || f.margin >= 100 ? "Margin must be 0–99%" : f.reg !== "Unregistered" && g && !gstinOk(g) ? "This GSTIN is not valid" : f.reg !== "Unregistered" && g && g.slice(0, 2) !== f.stc ? "GSTIN state does not match the state chosen" : "";
   const inp = (k: keyof RtShop, label: string, extra = {}) => <Field label={label}><input class={inputCls + " h-10"} value={(f[k] as string) ?? ""} onInput={(e) => up({ [k]: e.currentTarget.value })} {...extra} /></Field>;
-  return <Sheet full onClose={() => close()} title={s.name ? "Shop profile" : "Add shop"} footer={<div class="flex gap-2 items-center w-full"><span class="text-red text-[12px] flex-1">{err}</span><Button disabled={!!err} onClick={() => { const x = { ...f, name: f.name.trim(), gst: f.reg === "Unregistered" ? "" : g }; putShop(x); close(x); }}>Save</Button></div>}>
+  return <Sheet full onClose={() => close()} title={s.name ? "Shop profile" : "Add shop"} footer={<div class="flex gap-2 items-center w-full"><span class="text-red text-meta flex-1">{err}</span><Button disabled={!!err} onClick={() => { const x = { ...f, name: f.name.trim(), gst: f.reg === "Unregistered" ? "" : g }; putShop(x); close(x); }}>Save</Button></div>}>
     <div class="flex flex-col gap-3">
       <div class="flex items-center gap-3"><Thumb src={f.logo} name={f.name || "?"} size={56} />
-        <label class="underline cursor-pointer text-[13px]">Change logo<input type="file" accept="image/*" class="hidden" onChange={async (e) => { const file = e.currentTarget.files?.[0]; if (file) up({ logo: await shrinkImage(file, 256, 0.8) }); }} /></label></div>
+        <label class="underline cursor-pointer text-body">Change logo<input type="file" accept="image/*" class="hidden" onChange={async (e) => { const file = e.currentTarget.files?.[0]; if (file) up({ logo: await shrinkImage(file, 256, 0.8) }); }} /></label></div>
       {inp("name", "Shop name")}{inp("area", "Area / city")}
       <Field label="Shop keeps (margin %)"><input class={inputCls + " h-10"} inputMode="numeric" value={f.margin} onInput={(e) => up({ margin: Number(e.currentTarget.value) || 0 })} /></Field>
       {inp("owner", "Owner name")}{inp("phone", "Phone", { inputMode: "tel" })}{inp("email", "Email", { type: "email" })}{inp("addr", "Address")}
       <Field label="GST registration"><select class={inputCls + " h-10"} value={f.reg} onChange={(e) => up({ reg: e.currentTarget.value as RtReg })}>{["Regular", "Composition", "Unregistered"].map((x) => <option key={x}>{x}</option>)}</select></Field>
-      {f.reg !== "Unregistered" && <><Field label="GSTIN"><input class={inputCls + " h-10 uppercase"} maxLength={15} value={f.gst ?? ""} onInput={(e) => up({ gst: e.currentTarget.value.toUpperCase() })} /></Field>{inp("legal", "Legal name (as on GST)")}</>}
+      {f.reg !== "Unregistered" && <><Field label="GSTIN"><input class={inputCls + " h-10"} maxLength={15} value={f.gst ?? ""} onInput={(e) => up({ gst: e.currentTarget.value.toUpperCase() })} /></Field>{inp("legal", "Legal name (as on GST)")}</>}
       <Field label="State"><select class={inputCls + " h-10"} value={f.stc} onChange={(e) => up({ stc: e.currentTarget.value })}>{STATES.map(([c, n]) => <option key={c} value={c}>{c} · {n}</option>)}</select></Field>
       <p class="t-meta">Tax: {f.stc === OUR_STATE ? "CGST + SGST (same state)" : "IGST (other state)"}</p>
       <Field label="Notes"><textarea class={inputCls + " h-20 py-2"} value={f.notes ?? ""} onInput={(e) => up({ notes: e.currentTarget.value })} /></Field>
