@@ -1,4 +1,5 @@
 /** Nexder: the studio's library of designs. Originals live in Google Drive, previews in Supabase Storage; Emerald keeps no files. */
+import { WORKSHOP_TABS } from "../nav";
 import type { ComponentChildren } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { lazy } from "../router";
@@ -166,7 +167,7 @@ export default function Nexder() {
   const windowOpen = panel && (panel.k === "new" || panel.k === "edit");
 
   return (
-    <Page title="Nexder" sub="Designs, photos and files. Photos and files are kept in Google Drive; Emerald shows small copies."
+    <Page title="Nexder" tabs={WORKSHOP_TABS} sub="Designs, photos and files. Photos and files are kept in Google Drive; Emerald shows small copies."
       actions={<>
         {designs.length > 0 && (mode === "off" ? <Button variant="outline" onClick={() => { setMode("pick"); setPanel(null); }}>Select</Button> : <Button variant="outline" onClick={stopSelect}>Cancel selection</Button>)}
         {(writable || sorted.length > 0 || (nexderReady && designs.length > 0)) && <Pop label="More" icon="more" menu>

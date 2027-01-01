@@ -1,11 +1,12 @@
 import { sortAbc } from "../mock/types";
-import { billsSig, clientsSig, expensesSig, invoicesSig, itemsSig, openOrderSig, packSig, quotesSig, segmentOf, SEGMENT_HREF, SEGMENT_LABEL, spoolsSig, STAGE_LABEL, vOrders } from "../data";
-import { CALC_TABS, MAUNY_TABS, NAV, SETTINGS_TABS, WORKSHOP_TABS, WORK_TABS } from "../nav";
+import { billsSig, clientsSig, expensesSig, invoicesSig, itemsSig, openOrderSig, packSig, quotesSig, segmentOf, SEGMENT_LABEL, spoolsSig, vOrders } from "../data";
+import { stepLabel } from "../data/steps";
+import { CALC_TABS, MAUNY_TABS, NAV, SALES_TABS, SETTINGS_TABS, WORKSHOP_TABS, YOURS } from "../nav";
 
 /** One search result. `on` runs just before the link is followed (an order opens itself on its page). */
 export type Hit = { k: string; t: string; d: string; href: string; icon: string; on?: () => void };
 const group = (tabs: { href: string; label: string }[], d: string): Hit[] => tabs.map((p) => ({ k: p.href, t: p.label, d, href: p.href, icon: "arrow" }));
-const PAGES: Hit[] = [...new Map([...NAV.map((n) => ({ k: n.href, t: n.label, d: "", href: n.href, icon: n.icon })), ...group(WORK_TABS, "Orders"), ...group(MAUNY_TABS, "Mauny"), ...group(WORKSHOP_TABS, "Store"), ...group(CALC_TABS, "Nexcal"), ...group(SETTINGS_TABS, "Settings")].reverse().map((p) => [p.href, p])).values()].reverse();
+const PAGES: Hit[] = [...new Map([...[...NAV, ...YOURS, { href: "/alerts", label: "Attention", icon: "bell" }].map((n) => ({ k: n.href, t: n.label, d: "", href: n.href, icon: n.icon })), ...group(SALES_TABS, "Sales"), ...group(MAUNY_TABS, "Mauny"), ...group(WORKSHOP_TABS, "Store"), ...group(CALC_TABS.slice(1), "Nexcal"), ...group(SETTINGS_TABS, "Settings")].reverse().map((p) => [p.href, p])).values()].reverse();
 
 /** Everything that matches the typed words, grouped. Used by the ⌘K palette and the Search page. */
 export function searchGroups(typed: string): [string, Hit[]][] {
@@ -17,11 +18,11 @@ export function searchGroups(typed: string): [string, Hit[]][] {
     r.n++; r.g += x.grams; r.d = `${r.n} spool${r.n === 1 ? "" : "s"} · ${(r.g / 1000).toFixed(1)} kg`; spools.set(k, r);
   }
   const groups: [string, Hit[]][] = [
-    ["Orders", vOrders().filter((o) => hit(o.no, o.customer, ...o.items.map((i) => i.name))).map((o) => ({ k: o.id, t: `${o.customer || SEGMENT_LABEL[segmentOf(o)]} · ${o.items[0]?.name ?? ""}`, d: `${o.no} · ${STAGE_LABEL[o.stage]}`, href: o.stage === "archived" ? "/work/archive" : SEGMENT_HREF[segmentOf(o)], icon: "work", on: () => { openOrderSig.value = o.no; } }))],
+    ["Orders", vOrders().filter((o) => hit(o.no, o.customer, ...o.items.map((i) => i.name))).map((o) => ({ k: o.id, t: `${o.customer || SEGMENT_LABEL[segmentOf(o)]} · ${o.items[0]?.name ?? ""}`, d: `${o.no} · ${stepLabel(o)}`, href: "/work", icon: "work", on: () => { openOrderSig.value = o.no; } }))],
     ["Pages", PAGES.filter((p) => hit(p.t))],
     ["Clients", sortAbc([...new Set(vOrders().map((o) => o.customer).concat(clientsSig.value.map((c) => c.name)))].filter((c) => hit(c))).map((c) => ({ k: c, t: c, d: "", href: "/work/clients", icon: "user" }))],
     ["Invoices", invoicesSig.value.filter((i) => hit(i.no, i.customer, i.orderNo)).map((i) => ({ k: i.id, t: `${i.no} · ${i.customer}`, d: i.kind, href: "/work/invoice", icon: "receipt" }))],
-    ["Quotations", quotesSig.value.filter((x) => hit(x.no, x.customer)).map((x) => ({ k: x.id, t: `${x.no} · ${x.customer}`, d: x.outcome, href: "/work/quotes", icon: "doc" }))],
+    ["Quotations", quotesSig.value.filter((x) => hit(x.no, x.customer)).map((x) => ({ k: x.id, t: `${x.no} · ${x.customer}`, d: x.outcome, href: "/quotation", icon: "doc" }))],
     ["Filament", [...spools.values()]],
     ["Store items", [...packSig.value, ...itemsSig.value].filter((x) => hit(x.name, x.vendor)).map((x) => ({ k: x.id, t: x.name, d: `${x.qty} ${x.unit}`, href: x.cat ? "/workshop/parts" : "/workshop/packing", icon: "box" }))],
     ["Bills and expenses", [...billsSig.value.filter((b) => hit(b.vendor, b.no)).map((b) => ({ k: b.id, t: `${b.vendor} ${b.no}`, d: "Bill", href: "/mauny/purchases", icon: "money" })), ...expensesSig.value.filter((e) => hit(e.vendor, e.head)).map((e) => ({ k: e.id, t: `${e.vendor} · ${e.head}`, d: "Expense", href: "/mauny/finance", icon: "wallet" }))]],

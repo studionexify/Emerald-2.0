@@ -8,13 +8,14 @@ import { Table } from "../../ui/table";
 import { Menu } from "../../ui/disclose";
 import { downloadInvoicePdf, FitA4 } from "./pdf";
 import { navigate } from "../../router";
-import { openOrderSig, segmentOf, SEGMENT_HREF } from "../../data/inventory";
+import { openOrderSig } from "../../data/inventory";
 import { INV_TYPE_LABEL } from "../../data/ledger";
 import {accountsSig, batchesSig, cancelInvoice, creditNote, inr, invoicesSig, invTax, markPaid, markUnpaid, monthLocked, nextNo, shortDate, today, uid, patchOrder, type InvLine, type Invoice, type Order, me, seriesPrefix, type Party} from "../../data";
 import { bizSig, type Biz } from "../../data/biz";
 import {clientsSig} from "../../data";
 import { DocSheet, fromInvoice } from "./Doc";
 import { WorkShell } from "./shared";
+import { SALES_TABS } from "../../nav";
 
 const linesOf = (o: Order): InvLine[] => o.items.map((i) => ({ desc: `${i.name} (${i.material} ${i.colour})`, hsn: "491199", qty: i.qty, rate: i.price }));
 
@@ -115,7 +116,7 @@ async function savePdf(i: Invoice, copy?: string) {
   try { await downloadInvoicePdf(fromInvoice(i), [i.billTo ? copy ?? COPIES[0] : undefined], pdfName(i, copy)); }
   catch (e) { await ask("Could not create the PDF: " + (e as Error).message, { ok: "OK" }); }
 }
-const goOrder = (no?: string) => { const o = no && vOrders().find((x) => x.no === no); if (!o) return; openOrderSig.value = o.no; navigate(SEGMENT_HREF[segmentOf(o)]); };
+const goOrder = (no?: string) => { const o = no && vOrders().find((x) => x.no === no); if (!o) return; openOrderSig.value = o.no; navigate("/work"); };
 
 /** Floating window for a draft: fill in → review the A4 page → issue, which takes the number and downloads the PDF. */
 function DraftWindow({ d, onClose, onIssued }: { d: Invoice; onClose: () => void; onIssued: (i: Invoice) => void }) {
@@ -293,7 +294,7 @@ export function Invoice() {
   const rowDl = async (i: Invoice, copy?: string) => { setBusy(i.id + (copy ?? "")); await savePdf(i, copy); setBusy(""); };
   const iconBtn = "w-8 h-8 !min-h-0 rounded-lg inline-flex items-center justify-center hover:bg-c1 cursor-pointer disabled:opacity-40";
   return (
-    <WorkShell stage="invoice" title="Invoice" sub={`Tax invoices · gapless series per FY · next ${nextNo("invoice")}`}
+    <WorkShell tabs={SALES_TABS} title="Invoice" sub={`Tax invoices · gapless series per FY · next ${nextNo("invoice")}`}
       actions={allowed && <><Button variant="outline" onClick={() => setWin({ k: "settings" })}>Invoice settings</Button><Button icon="plus" onClick={() => setWin({ k: "new" })}>New invoice</Button></>}
       toolbar={<div class="flex flex-wrap gap-2"><Pick value={f} on={setF} items={["all", "unpaid", "paid", "credit", "cancelled"]} label={(s) => s[0].toUpperCase() + s.slice(1)} /><Pick value={tf} on={setTf} items={["all", "client", "bulk", "b2b", "inhouse"]} label={(s) => s === "all" ? "All types" : INV_TYPE_LABEL[s as keyof typeof INV_TYPE_LABEL]} /></div>}>
       {win?.k === "settings" && <Sheet huge open onClose={close} title="Invoice settings" footer={<Button onClick={close}>Done</Button>}><div class="w-full md:w-[min(760px,86vw)]"><InvoiceSettings /></div></Sheet>}

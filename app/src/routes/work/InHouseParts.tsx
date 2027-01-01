@@ -1,13 +1,9 @@
 import { sortAbc } from "../../mock/types";
 import { useState } from "preact/hooks";
-import { Thumb } from "../../ui/media";
 import { Button, Sheet } from "../../ui";
-import { createOrder, filMasterSig, qcSig, uid, patchOrder, moveTo, log, me, today, ordersSig, batchesSig, lineProgress, shrinkImage, storeMedia, type Batch, type Order } from "../../data";
-import { lineRun } from "../../data/floor";
-import { PURPOSES } from "./Orders";
-import { StartPrint, FinishPrint } from "./Floor";
-import { PartsButton } from "./Parts";
-import { StagePill } from "./Overview";
+import { createOrder, filMasterSig, patchOrder, today, ordersSig, shrinkImage, storeMedia } from "../../data";
+import { PURPOSES } from "./NewOrder";
+import { StartPrint } from "./Floor";
 
 /** In-house quick create: what, how many, colour, purpose, optional photo, then straight into Start. */
 export function QuickCreate({ onClose }: { onClose: () => void }) {
@@ -32,46 +28,4 @@ export function QuickCreate({ onClose }: { onClose: () => void }) {
           return <button key={x} type="button" aria-pressed={on} onClick={() => setD({ ...d, colours: on ? d.colours.filter((c) => c !== x) : [...d.colours, x] })} class={`h-8 px-2.5 !min-h-0 rounded-full flex items-center gap-1.5 text-meta cursor-pointer border ${on ? "bg-acc text-on-acc border-acc font-semibold" : "border-line bg-c0"}`}><span class="w-3.5 h-3.5 rounded-full shadow-[inset_0_0_0_1px_rgb(0_0_0/0.2)]" style={{ background: hex ?? "var(--c-1)" }} />{x}</button>; })}</div></div>
       <div class="col-span-2">{L("Photo (optional)", <input type="file" accept="image/*" class="text-body" onChange={(e) => attach((e.target as HTMLInputElement).files?.[0])} />)}</div>
     </div></Sheet>;
-}
-const DEFECTS = sortAbc(["Warping", "Layer shift", "Stringing", "Dimension off", "Surface defect", "Broken / weak"]);
-/** In-house order: every line item with its own Start / Finish, all on this tab. QC & close once every line is printed. */
-export function InHouseCard({ o, onOpen }: { o: Order; onOpen: (o: Order) => void }) {
-  const [go, setGo] = useState<{ k: number; run?: Batch } | null>(null);
-  const cur = ordersSig.value.find((x) => x.id === o.id) ?? o;
-  const rows = cur.items.map((i, k) => ({ i, k, p: lineProgress(cur, i), run: lineRun(cur, i), runs: batchesSig.value.filter((b) => b.orderNo === cur.no && b.name === i.name && b.running) }));
-  const allDone = rows.every((r) => r.p.pending === 0 && !r.run);
-  const wasted = rows.reduce((t, r) => t + r.p.failed, 0);
-  const [qc, setQc] = useState("Pass");
-  const close = () => {
-    const [res, ...def] = qc.split(" · "), g = batchesSig.value.filter((b) => b.orderNo === cur.no).reduce((t, b) => t + Object.values(b.grams ?? {}).reduce((a, x) => a + x, 0), 0);
-    for (const i of cur.items) qcSig.value = [{ id: uid(), orderNo: cur.no, item: i.name, result: res.toLowerCase() as "pass", grams: g, defect: def.join(" · ") || undefined, by: me.value?.name ?? "You", date: today() }, ...qcSig.value];
-    log(`QC ${qc}`, cur.no);
-    if (res === "Rework") { moveTo(patchOrder(cur, { items: cur.items.map((i) => { const p = lineProgress(cur, i, undefined, true); return { ...i, printed: 0, failed: p.failed + p.printed }; }) }), "production", `In-house QC: ${qc}`); return; }
-    moveTo(cur, "archived", `In-house QC: ${qc}`);
-  };
-  return <div class="border-t border-line first:border-0">
-    <div class="flex items-center gap-3 px-3.5 h-9 bg-panel">
-      <button type="button" class="min-w-0 flex-1 text-left cursor-pointer !min-h-0" onClick={() => onOpen(cur)}><span class="t-meta font-mono">{cur.no}</span></button>
-      {wasted > 0 && <span class="text-meta font-semibold text-red">{wasted} wasted</span>}
-      <StagePill o={cur} />
-    </div>
-    <ul>{rows.map(({ i, k, p, run, runs }) => <li key={k} class={`flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line px-3.5 py-2 ${p.pending === 0 && !run ? "bg-c1 text-c2 [&_img]:grayscale" : "bg-c0"}`}>
-      <Thumb thumb={i.thumb} full={i.img} alt={i.name} class="w-11 h-11 !rounded-lg shrink-0" />
-      <div class="min-w-0 flex-1 basis-[9rem]"><div class="text-body font-semibold truncate">{i.name}</div>
-        <div class="t-meta truncate">{[i.material, ...(i.colours ?? (i.colour ? [i.colour] : []))].filter(Boolean).join(" · ")} · Qty {i.qty}</div><div class="mt-1"><PartsButton o={cur} k={k} compact /></div></div>
-      <div class="flex items-center gap-3 max-[560px]:w-full max-[560px]:justify-between">
-      <select value={i.purpose ?? ""} aria-label="Purpose" onChange={(e) => patchOrder(cur, { items: cur.items.map((x, j) => (j === k ? { ...x, purpose: (e.target as HTMLSelectElement).value } : x)) })} class="h-8 px-2 rounded-lg border border-line bg-c0 text-meta cursor-pointer max-w-[120px] max-md:max-w-none max-md:min-w-0 max-md:flex-1"><option value="">Purpose…</option>{PURPOSES.map((x) => <option key={x}>{x}</option>)}</select>
-      <div class="num text-meta text-right whitespace-nowrap"><b class="text-grn">{Math.min(p.printed, i.qty)}</b><span class="text-c3">/{i.qty}</span>{p.failed > 0 && <span class="text-red"> · {p.failed} wasted</span>}</div>
-      <div class="flex flex-wrap items-center justify-end gap-1.5">{runs.map((r) => <button key={r.id} type="button" onClick={() => setGo({ k, run: r })} class="h-9 px-4 !min-h-0 rounded-lg bg-amb text-c0 text-body font-bold cursor-pointer whitespace-nowrap">■ Finish{r.printer ? ` · ${r.printer}` : ""}{r.part ? ` · ${r.part}` : ""}</button>)}
-        {p.pending > 0 || runs.length ? <button type="button" onClick={() => setGo({ k })} class={`h-9 px-4 !min-h-0 rounded-lg text-body font-bold cursor-pointer ${runs.length ? "bg-c1 text-c4" : "bg-acc text-on-acc"}`}>{runs.length ? "+ Machine" : "Start"}</button>
-          : <span class="text-meta font-semibold px-2">Done ✓</span>}</div>
-      </div>
-    </li>)}</ul>
-    {allDone && cur.stage !== "archived" && <div class="border-t border-line px-3.5 py-2 flex flex-wrap items-center justify-end gap-2"><span class="t-meta">QC</span>
-      <select value={qc} onChange={(e) => setQc((e.target as HTMLSelectElement).value)} aria-label="QC result" class="h-9 px-2 rounded-lg border border-line bg-c0 text-body cursor-pointer">
-        <option>Pass</option>{["Rework", "Scrap"].map((r) => DEFECTS.map((d) => <option key={r + d}>{`${r} · ${d}`}</option>))}</select>
-      <Button onClick={close}>Complete</Button></div>}
-    {go && !go.run && <StartPrint simple o={cur} k={go.k} onClose={() => setGo(null)} />}
-    {go?.run && <FinishPrint simple o={cur} k={go.k} run={go.run} onClose={() => setGo(null)} />}
-  </div>;
 }

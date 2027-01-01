@@ -59,7 +59,7 @@ const loadedOn = (p: Printer) => { const s = spoolsSig.value.find((x) => x.print
 function PrinterAct({ p, open }: { p: Printer; open: (p: Printer) => void }) {
   const set = (st: Printer["status"], why: string) => { printersSig.value = printersSig.value.map((x) => (x.id === p.id ? { ...x, status: st } : x)); log(why, p.name); };
   const primary = p.status === "down" ? <Button variant="outline" onClick={() => set("idle", "Back in service")}>Back in service</Button>
-    : machineLive(p) === "idle" ? <a href="/work/production" class="inline-flex items-center justify-center h-8 px-3.5 rounded-lg border border-line text-body font-semibold hover:bg-c1">Assign job</a>
+    : machineLive(p) === "idle" ? <a href="/work" class="inline-flex items-center justify-center h-8 px-3.5 rounded-lg border border-line text-body font-semibold hover:bg-c1">Assign job</a>
     : <Button variant="outline" onClick={() => open(p)}>View job</Button>;
   return <>{primary}<Menu label={`Actions for ${p.name}`} items={[
     { label: "Open full inspector", on: () => open(p) },
@@ -94,7 +94,6 @@ export function Printers() {
   });
   const [ps, setPs] = useState<"all" | Printer["status"]>("all");
   const live = printersSig.value.filter((p) => p.active !== false);
-  const queued = jobsSig.value.filter((j) => j.status === "queued").length;
   const rows = byActive(printersSig.value, f).filter((p) => ps === "all" || machineLive(p) === ps).sort((a, b) => abc(a.name, b.name));
   const chip = (k: typeof ps, n: number, label: string, warn?: boolean) => (
     <button key={k} onClick={() => setPs(ps === k ? "all" : k)} aria-pressed={ps === k}
@@ -108,7 +107,6 @@ export function Printers() {
         {chip("printing", live.filter((p) => machineLive(p) === "printing").length, "Printing")}
         {chip("idle", live.filter((p) => machineLive(p) === "idle").length, "Idle")}
         {chip("down", live.filter((p) => p.status === "down").length, "Down", true)}
-        <a href="/work/production" class="shrink-0 h-11 md:h-9 md:pointer-coarse:h-11 px-3.5 rounded-lg border border-line inline-flex items-center gap-1.5 text-body font-semibold bg-c0 text-c4"><span class="num">{queued}</span> Queued <Icon name="right" size={12} /></a>
       </div>
       <Card class="tbl">
         <Table rows={rows} rowKey={(p) => p.id} onRow={r.open} act={(p) => <PrinterAct p={p} open={r.open} />} cols={[

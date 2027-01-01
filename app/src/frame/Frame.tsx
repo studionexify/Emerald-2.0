@@ -4,10 +4,9 @@ import { signal } from "@preact/signals";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { lazy, useLocation } from "../router";
 import { syncState } from "../data/sync";
-import { NAV, NAV_GROUPS, OTHERS, SETTINGS, type NavItem } from "../nav";
+import { NAV, sectionOf, YOURS, type NavItem } from "../nav";
 import { AskHost, Icon } from "../ui";
 import { ToastHost } from "../ui/toast";
-import { segmentOf } from "../data/inventory";
 import { attention, batchesSig, can, isExternal, me, moduleOf, packSig, spoolsSig } from "../data";
 import { theme, toggleTheme } from "./theme";
 import { uploadsSig } from "../data/upload-state";
@@ -17,8 +16,6 @@ import logo from "./logo.webp";
 const UploadDock = lazy<Record<string, never>>(() => import("./UploadDock").then((m) => m.UploadDock));
 const Palette = lazy<{ onClose: () => void }>(() => import("./Palette").then((m) => m.Palette));
 const finding = signal(false);
-
-const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(href + "/"));
 
 /* Breakpoints: phone < 768 (dock), tablet 768–1023 (icon rail, expandable), desktop ≥ 1024 (full sidebar, collapsible).
    Collapse is remembered per device; default = rail on tablet, labels on desktop. */
@@ -34,57 +31,31 @@ const toggleNav = () => {
 
 addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k" && !isExternal()) { e.preventDefault(); finding.value = !finding.value; } });
 
-/** Pages with a row of their own; every other /work page belongs to Orders. */
-const OWN = [...NAV_GROUPS, ...OTHERS].flatMap((g) => g.items.map((n) => n.href)).filter((h) => h !== "/work/orders");
-const inOthers = (path: string) => OTHERS.some((g) => g.items.some((n) => isActive(path, n.href)));
-/** The most specific row wins: /workshop/audit lights "Stock audit", not "Store". */
-const navOn = (path: string, href: string) => (href === "/work/orders" ? isActive(path, "/work") && !OWN.includes(path) : href === "/work" ? path === href : isActive(path, href) && !OWN.some((h) => h.length > href.length && isActive(path, h)));
-
 const urgentCount = () => Object.values(attention(vOrders(), spoolsSig.value, packSig.value, batchesSig.value)).flat().filter((a) => a.t === "danger").length;
-function navCount(href: string) {
-  const seg = ({ "/work": "client", "/work/b2b": "bulk", "/work/inhouse": "inhouse" } as Record<string, string>)[href];
-  return seg ? vOrders().filter((o) => o.stage !== "archived" && segmentOf(o) === seg).length : 0;
-}
+const openOrders = () => vOrders().filter((o) => o.stage !== "archived").length;
 const Logo = ({ size }: { size: number }) => <img src={logo} alt="" width={size} height={size} class="shrink-0" />;
 
 function Sidebar() {
   const { path } = useLocation();
-  const c = collapsed.value, others = path === "/more" || inOthers(path);
-  const nav = useRef<HTMLElement>(null);
-  useEffect(() => { nav.current?.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest" }); }, [path, c]);
+  const c = collapsed.value, here = sectionOf(path);
   if (isExternal()) return null;
-  const mine = (gs: typeof NAV_GROUPS) => gs.map((g) => ({ ...g, items: g.items.filter((n) => can(moduleOf(n.href)) && !(c && n.sub)) })).filter((g) => g.items.length);
-  const look = (on: boolean) => (on ? "bg-rail-on text-rail-fg font-semibold" : "text-rail-fg/90 font-medium hover:bg-rail-on/50 hover:text-rail-fg");
-  /* narrow: icon with its name below; open: icon and name on one line. Both fit a 660px-high window without scrolling. */
-  const row = c ? "flex-col justify-center gap-1 h-[46px] pointer-fine:h-[40px] pointer-fine:gap-[3px] text-meta pointer-fine:!text-[11px] !leading-none text-center" : "gap-2.5 h-10 pointer-fine:h-[29px] px-2.5 text-body";
-  const ico = (name: string, on: boolean) => <span class={`shrink-0 ${on ? "" : "text-rail-dim"}`}><Icon name={name} size={16} /></span>;
+  /* narrow: icon with its name below; open: icon and name on one line */
+  const row = c ? "flex-col justify-center gap-1 h-[54px] text-meta !leading-none text-center" : "gap-3 h-11 pointer-fine:h-9 px-3 text-body";
   const item = (n: NavItem) => {
-    const on = c && n.href === "/work/orders" ? navOn(path, n.href) || NAV_GROUPS[1].items.some((s) => s.sub && s.href === path) : navOn(path, n.href), k = navCount(n.href);
+    const on = here === n.href, k = n.href === "/work" ? openOrders() : 0;
     return (
       <a key={n.href} href={n.href} aria-current={on ? "page" : undefined}
-        class={`relative flex items-center rounded-lg ${n.sub ? "h-9 pointer-fine:h-[26px] ml-[18px] pl-[17px] pr-2.5 text-body" : row} ${look(on)} ${n.sub && !on ? "!text-rail-dim" : ""}`}>
-        {n.sub ? <span aria-hidden="true" class="absolute -left-px inset-y-0 w-px bg-rail-line" /> : ico(n.icon, on)}
+        class={`relative flex items-center rounded-lg ${row} ${on ? "bg-rail-on text-rail-fg font-semibold" : "text-rail-fg/90 font-medium hover:bg-rail-on/50 hover:text-rail-fg"}`}>
+        <span class={`shrink-0 ${on ? "" : "text-rail-dim"}`}><Icon name={n.icon} size={c ? 18 : 16} /></span>
         <span class={c ? "whitespace-nowrap" : "flex-1 min-w-0"}>{n.label}</span>
-        {k > 0 && <span class={`num text-meta ${c ? "absolute top-1 left-1/2 ml-3 min-w-[18px] h-[18px] px-1 rounded-full bg-rail-fg text-rail leading-[18px] text-center" : "font-medium text-rail-dim"}`}>{k}</span>}
+        {k > 0 && !c && <span aria-label={`${k} open orders`} class="num text-meta font-medium text-rail-dim">{k}</span>}
       </a>
     );
   };
-  const setOn = isActive(path, SETTINGS.href);
   return (
-    <aside aria-label="Main navigation" class={`hidden md:flex flex-col shrink-0 min-h-0 bg-rail text-rail-fg pl-[env(safe-area-inset-left)] pt-[env(safe-area-inset-top)] ${c ? "w-[84px] pointer-fine:w-[74px]" : "w-[224px] pointer-fine:w-[196px]"}`}>
+    <aside aria-label="Main navigation" class={`hidden md:flex flex-col shrink-0 min-h-0 bg-rail text-rail-fg pl-[env(safe-area-inset-left)] pt-[env(safe-area-inset-top)] ${c ? "w-[84px]" : "w-[196px]"}`}>
       <a href="/" aria-label="Emerald home" class={`h-14 shrink-0 flex items-center gap-2 ${c ? "justify-center" : "px-4"}`}><Logo size={28} />{!c && <span class="text-head font-semibold tracking-tight">Emerald</span>}</a>
-      <nav ref={nav} class={`rail-scroll flex-1 min-h-0 overflow-y-auto overscroll-contain hide-scroll flex flex-col pb-2 ${c ? "gap-[5px] px-1.5" : "gap-2 px-2"}`}>
-        {mine(NAV_GROUPS).map((g, gi) => (
-          <div key={g.label || gi} class="flex flex-col gap-px">
-            {g.label && (c ? <div class="h-px mx-3 mb-[5px] bg-rail-line" /> : <div class="px-2.5 pb-0.5 text-meta text-rail-dim">{g.label}</div>)}
-            {g.items.map(item)}
-          </div>
-        ))}
-      </nav>
-      <div class={`shrink-0 flex flex-col gap-px border-t border-rail-line py-1.5 ${c ? "px-1.5" : "px-2"}`}>
-        <a href="/more" aria-current={others ? "page" : undefined} class={`flex items-center rounded-lg ${row} ${look(others)}`}>{ico("grid", others)}<span>Others</span></a>
-        <a href={SETTINGS.href} aria-current={setOn ? "page" : undefined} class={`flex items-center rounded-lg ${row} ${look(setOn)}`}>{ico(SETTINGS.icon, setOn)}<span>{SETTINGS.label}</span></a>
-      </div>
+      <nav class={`flex-1 min-h-0 overflow-y-auto overscroll-contain hide-scroll flex flex-col gap-1 pt-1 pb-2 ${c ? "px-1.5" : "px-2"}`}>{NAV.filter((n) => can(moduleOf(n.href))).map(item)}</nav>
     </aside>
   );
 }
@@ -109,7 +80,7 @@ function SyncDot() {
 /** Top bar: find anything, create anything, what needs you. The page names itself just below. */
 function TopBar() {
   const { path } = useLocation();
-  const ext = isExternal(), dark = theme.value === "dark";
+  const ext = isExternal();
   const iconBtn = "hidden md:flex w-9 h-9 items-center justify-center rounded-lg text-c3 hover:bg-c0 cursor-pointer shrink-0";
   return (
     <header class="shrink-0 bg-canvas relative z-30 pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] max-md:pl-[env(safe-area-inset-left)]">
@@ -123,14 +94,35 @@ function TopBar() {
         <div class="ml-auto flex items-center gap-0.5 md:gap-1 shrink-0">
           <SyncDot />
           {!ext && <NewMenu path={path} />}
-          <button onClick={toggleTheme} aria-label="Toggle theme" title={dark ? "Light mode" : "Dark mode"} class={iconBtn}><Icon name={dark ? "sun" : "moon"} size={16} /></button>
           {!ext && <Bell />}
-          <a href="/settings" aria-label={`Settings — ${me.value?.name}`} title={me.value?.name} class="hidden md:flex w-9 h-9 items-center justify-center shrink-0">
-            <span class="w-7 h-7 rounded-full bg-rail text-rail-fg flex items-center justify-center text-meta font-semibold">{me.value?.name[0]}</span>
-          </a>
+          <You />
         </div>
       </div>
     </header>
+  );
+}
+
+/** Your picture: settings, light or dark, and the pages opened now and then. */
+function You() {
+  const { path } = useLocation();
+  const [on, setOn] = useState(false), dark = theme.value === "dark";
+  const box = useRef<HTMLDivElement>(null);
+  // no stopPropagation here: the router reads link clicks at the top of the page
+  useEffect(() => { if (!on) return; const f = (e: Event) => { if (!box.current?.contains(e.target as Node)) setOn(false); }, k = (e: KeyboardEvent) => e.key === "Escape" && setOn(false); addEventListener("click", f); addEventListener("keydown", k); return () => { removeEventListener("click", f); removeEventListener("keydown", k); }; }, [on]);
+  const row = "w-full flex items-center gap-3 h-11 md:h-9 px-3 rounded-lg text-body font-medium text-left hover:bg-c1 cursor-pointer";
+  return (
+    <div ref={box} class="relative">
+      <button type="button" aria-label="Your menu" aria-haspopup="menu" aria-expanded={on} onClick={() => setOn(!on)} class="w-11 h-11 md:w-9 md:h-9 grid place-items-center cursor-pointer rounded-lg hover:bg-c0">
+        <span class="w-7 h-7 rounded-full bg-rail text-rail-fg grid place-items-center text-meta font-semibold">{me.value?.name[0]}</span>
+      </button>
+      {on && (
+        <div role="menu" class="absolute right-0 top-11 z-40 w-56 rounded-xl bg-c0 shadow-lift p-1.5 pop-in">
+          <div class="px-3 pt-1.5 pb-2 text-body font-semibold truncate">{me.value?.name}</div>
+          {YOURS.filter((n) => n.href === "/settings" || (!isExternal() && can(moduleOf(n.href)))).map((n) => <a key={n.href} role="menuitem" href={n.href} aria-current={path === n.href ? "page" : undefined} onClick={() => setOn(false)} class={row}><span class="text-c2"><Icon name={n.icon} size={16} /></span>{n.label}</a>)}
+          <button role="menuitem" type="button" onClick={toggleTheme} class={row}><span class="text-c2"><Icon name={dark ? "sun" : "moon"} size={16} /></span>{dark ? "Light mode" : "Dark mode"}</button>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -162,13 +154,12 @@ function Dock() {
   const { path } = useLocation();
   const items = isExternal()
     ? [{ href: "/mauny/gst", label: "GST desk", icon: "money" }, { href: "/settings", label: "Settings", icon: "settings" }]
-    : [...["/", "/work/orders", "/workshop", "/mauny"].map((h) => NAV.find((n) => n.href === h)!), { href: "/more", label: "More", icon: "grid" }].filter((n) => n.href === "/more" || can(moduleOf(n.href)));
-  const on5 = (h: string) => (h === "/work/orders" ? navOn(path, h) || NAV_GROUPS[1].items.some((n) => n.href === path) : navOn(path, h));
-  const moreOn = !items.filter((n) => n.href !== "/more").some((n) => on5(n.href));
+    : NAV.filter((n) => can(moduleOf(n.href)));
+  const here = isExternal() ? path : sectionOf(path);
   return (
     <nav class="md:hidden relative z-30 isolate shrink-0 bg-c0 border-t border-line [transform:translateZ(0)] flex px-[max(4px,env(safe-area-inset-left))] pb-[env(safe-area-inset-bottom)]" aria-label="Main">
       {items.map((n) => {
-        const on = n.href === "/more" ? moreOn : on5(n.href);
+        const on = here === n.href;
         return (
           <a key={n.href} href={n.href} aria-current={on ? "page" : undefined}
             class={`flex-1 relative flex flex-col items-center justify-center h-[58px] gap-0.5 text-meta min-w-0 ${on ? "text-c4 font-semibold" : "text-c2 font-medium"}`}>

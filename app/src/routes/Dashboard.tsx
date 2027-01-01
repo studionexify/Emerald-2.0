@@ -1,14 +1,15 @@
 import { useState } from "preact/hooks";
 import type { ComponentChildren } from "preact";
 import { Card, Empty, Icon, Page, Pick, Section, Waterfall } from "../ui";
-import { StageStrip } from "../ui/stage-strip";
+import { StepStrip } from "../ui/stage-strip";
 import { InOut } from "../charts";
 import { navigate } from "../router";
+import { stepLabel } from "../data/steps";
 import { addDays } from "../data/store";
-import { attention, batchesSig, can, inr, machineLive, machineWork, openOrderSig, orderProgress, packSig, printersSig, segmentOf, SEGMENT_HREF, shortDate, spoolsSig, STAGE_LABEL, today, unpaidTotal, vMoney, vOrders, type Printer } from "../data";
+import { attention, batchesSig, can, inr, machineLive, machineWork, openOrderSig, orderProgress, packSig, printersSig, shortDate, spoolsSig, today, unpaidTotal, vMoney, vOrders, type Printer } from "../data";
 
 /** Open an order on its production page. */
-const goOrder = (no?: string) => { const o = vOrders().find((x) => x.no === no); if (!o) return navigate("/work/production"); openOrderSig.value = o.no; navigate(SEGMENT_HREF[segmentOf(o)]); };
+const goOrder = (no?: string) => { const o = vOrders().find((x) => x.no === no); if (!o) return navigate("/work"); openOrderSig.value = o.no; navigate("/work"); };
 const All = ({ href, children = "See all" }: { href: string; children?: ComponentChildren }) => <a href={href} class="inline-flex items-center pointer-coarse:min-h-10 gap-0.5 text-body font-semibold text-acc hover:underline">{children}<Icon name="right" size={13} /></a>;
 
 /** The studio right now: what is printing, where orders stand, what needs a person. */
@@ -20,14 +21,14 @@ export default function Dashboard() {
   const due = open.filter((o) => o.due).sort((a, b) => a.due.localeCompare(b.due)).slice(0, 5);
   return (
     <Page title={new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}>
-      <Section title="Orders in progress" note={String(open.length)} action={<All href="/work/orders">Open board</All>}><StageStrip orders={vOrders()} showValue={money} /></Section>
+      <Section title="Orders in progress" note={String(open.length)} action={<All href="/work">See all</All>}><StepStrip orders={vOrders()} showValue={money} /></Section>
       {/* fixed weights: a card never changes column (and loses focus) while you work in it */}
       <Waterfall min={290} max={4} items={[
         [3, <NeedsYou />],
-        [4, <Section title="Due next" action={<All href="/work/orders" />}>
+        [4, <Section title="Due next" action={<All href="/work" />}>
           <div class="listbox">{due.map((o) => { const late = o.due < t; return (
             <button key={o.id} onClick={() => goOrder(o.no)} class="w-full flex items-center gap-3 px-3.5 py-2 pointer-fine:py-1.5 text-left cursor-pointer hover:bg-c1/60">
-              <span class="flex-1 min-w-0"><span class="block font-semibold text-body">{o.customer || o.items[0]?.name}</span><span class="t-meta">{STAGE_LABEL[o.stage]}</span></span>
+              <span class="flex-1 min-w-0"><span class="block font-semibold text-body">{o.customer || o.items[0]?.name}</span><span class="t-meta">{stepLabel(o)}</span></span>
               <span class={`num text-meta whitespace-nowrap ${late ? "text-late" : "text-c3"}`}>{late ? `${shortDate(o.due)}, late` : o.due === t ? "Today" : shortDate(o.due)}</span>
             </button>); })}{!due.length && <Empty title="Nothing due" />}</div>
         </Section>],
@@ -45,7 +46,7 @@ function Machine({ p }: { p: Printer }) {
   const order = vOrders().find((o) => o.no === no), pr = order && orderProgress(order), pct = pr?.qty ? Math.round((pr.printed / pr.qty) * 100) : 0;
   const on = live === "printing";
   return (
-    <button onClick={() => (on && no ? goOrder(no) : navigate(live === "idle" ? "/work/production" : "/workshop/printers"))} class="w-full text-left px-3.5 py-2 pointer-fine:py-1.5 min-w-0 cursor-pointer hover:bg-c1/60">
+    <button onClick={() => (on && no ? goOrder(no) : navigate(live === "idle" ? "/work" : "/workshop/printers"))} class="w-full text-left px-3.5 py-2 pointer-fine:py-1.5 min-w-0 cursor-pointer hover:bg-c1/60">
       <span class="flex items-baseline justify-between gap-3"><span class="text-body font-semibold">{p.name}</span><span class={`num text-meta whitespace-nowrap ${on ? "text-acc" : live === "down" ? "text-late" : "text-c2"}`}>{on ? (pr ? `${pr.printed}/${pr.qty} · ${pct}%` : "Printing") : live === "down" ? "Out of service" : "Free"}</span></span>
       <span class="block t-meta">{on ? [job?.item ?? run?.name ?? p.job, order?.customer].filter(Boolean).join(" · ") || p.model : p.model}</span>
       {on && pr && <span role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} class="block h-1 mt-1 rounded-full bg-c1 overflow-hidden"><span class="block h-full bg-acc" style={{ width: `${pct}%` }} /></span>}

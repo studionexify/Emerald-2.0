@@ -1,8 +1,8 @@
 /** Data access. Phase 1 reads in-memory mock; phase 2 swaps in the API. */
 import { effect } from "@preact/signals";
 import { persisted as P } from "./store";
-import type { Batch, BatchStage, ConKind, Consumption, Log, LogKind, Order, OrderType, Stage } from "../mock/types";
-import { STAGE_LABEL, STAGE_ORDER } from "./flows";
+import type { Batch, ConKind, Consumption, Log, LogKind, Order, OrderType, Stage } from "../mock/types";
+import { STAGE_LABEL } from "./flows";
 import { expensesSig } from "./ledger";
 import { movedNet, type WhMove } from "./warehouse";
 export * from "./warehouse";
@@ -20,8 +20,6 @@ export const whMovesSig = P<WhMove[]>("warehouse", []);
 spoolUseSrc.value = consSig;
 import { spoolUseSrc, spoolsSig, packSig, itemsSig, printersSig, jobsSig, isSpoolItem, nextSpoolNo, filMasterSig } from "./inventory";
 export * from "./inventory";
-
-export const STAGES = STAGE_ORDER.map((key, i) => ({ key, label: STAGE_LABEL[key], n: i + 1 }));
 
 export const TYPE_LABEL: Record<OrderType, string> = { inhouse: "In-house", client: "Client", bulk: "Bulk" };
 
@@ -88,7 +86,6 @@ setStockSink((m) => asHuman("bill", () => {
 /** Highest EM- number ever used, including orders sitting in the Bin, so a restored order never shares a number with a new one. */
 const nextOrderBase = () => Math.max(1000, ...[...ordersSig.value, ...binSig.value.filter((b) => b.kind === "Order").map((b) => b.data as Order)].map((x) => Number(/^EM-(\d+)$/.exec(x?.no ?? "")?.[1] ?? 0)));
 const putOrder = (o: Order) => (ordersSig.value = ordersSig.value.map((x) => (x.id === o.id ? o : x)));
-const putBatch = (b: Batch) => (batchesSig.value = batchesSig.value.map((x) => (x.id === b.id ? b : x)));
 
 export function patchOrder(o: Order, p: Partial<Order>): Order { const n = { ...o, ...p }; putOrder(n); return n; }
 
@@ -100,8 +97,6 @@ export function moveTo(o: Order, to: Stage, reason = ""): Order {
   return n;
 }
 
-export function batchSet(b: Batch, p: Partial<Batch>, what: string) { putBatch({ ...b, ...p }); log(what, `${b.orderNo} · ${b.name}`); }
-export const batchTo = (b: Batch, to: BatchStage) => batchSet(b, { stage: to }, `Batch → ${to}`);
 
 /** ₹ per gram of filament: that spool's own price, else the material's price in Store → Prices, else the rate table. */
 const perG = (item: string, spoolId?: string) => {
@@ -129,11 +124,6 @@ export function consume(d: { kind: ConKind; item: string; qty: number; orderNo?:
 }
 export const orderConsumption = (no: string) => consSig.value.filter((c) => c.orderNo === no);
 
-export function addBatch(o: Order, name: string, units: number) {
-  batchesSig.value = [...batchesSig.value, { id: crypto.randomUUID(), orderNo: o.no, customer: o.customer, name, units, done: 0, stage: "production" }];
-  log("Added batch", `${o.no} · ${units}× ${name}`);
-}
-
 export function createOrder(d: { type: OrderType; customer: string; item: string; qty: number; price: number; medium: string; due: string; delivery?: Order["delivery"]; supports?: boolean; material?: string; colour?: string; purpose?: string; size?: Order["size"]; b2b?: string; pay?: Order["pay"] }): Order {
   const max = nextOrderBase();
   const today = ymd(new Date());
@@ -142,12 +132,6 @@ export function createOrder(d: { type: OrderType; customer: string; item: string
     delivery: d.delivery, supports: d.supports, size: d.type === "inhouse" ? undefined : d.size ?? (d.type === "bulk" ? "bulk" : "small"), b2b: d.size === "b2b" ? d.b2b : undefined, pay: d.pay ?? "alpha",
     items: [{ name: d.item || "Item", material: d.material || "PLA", colour: d.colour || "Black", qty: d.qty || 1, purpose: d.type === "inhouse" ? d.purpose || "Jig / tool" : undefined, price: d.type === "inhouse" ? 0 : d.price, cost: 0 }] };
   ordersSig.value = [o, ...ordersSig.value]; log("Created order", `${o.no} · ${o.customer}`); return o;
-}
-
-export function batchAction(b: Batch, what: "invoice") {
-  // A dispatch invoice starts as a draft: the owner checks it and issues it, which takes the number.
-  if (what === "invoice") { const o = ordersSig.value.find((x) => x.no === b.orderNo); const price = o?.items.find((i) => i.name === b.name)?.price ?? o?.items[0]?.price ?? 0;
-    import("./invoicing").then(({ newDraft, lookupParty, blankParty }) => newDraft({ billTo: lookupParty({ name: b.customer }) ?? { ...blankParty(), name: b.customer }, orderNo: b.orderNo, batch: b.name, lines: [{ desc: b.name, hsn: "491199", qty: b.done || b.units, rate: price }] })); log("Drafted dispatch invoice", `${b.orderNo} · ${b.name}`); }
 }
 
 import { purgeSample, ymd, nowStamp } from "./store";

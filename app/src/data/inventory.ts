@@ -149,7 +149,6 @@ export function machineStats(printer: string) {
 /** Production segment: who the work is for. Client = small retail orders; Bulk = bulk + B2B (shops, stationery, gift, corporate); In-house = our own. */
 export type Segment = "client" | "bulk" | "inhouse";
 export const SEGMENT_LABEL: Record<Segment, string> = { client: "Client", bulk: "Bulk & B2B", inhouse: "In-house" };
-export const SEGMENT_HREF: Record<Segment, string> = { client: "/work", bulk: "/work/b2b", inhouse: "/work/inhouse" };
 export function segmentOf(o: { type: string; size?: string; customer: string }): Segment {
   if (o.type === "inhouse") return "inhouse";
   if (o.size) return o.size === "small" ? "client" : "bulk";

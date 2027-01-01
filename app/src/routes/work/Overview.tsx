@@ -1,41 +1,27 @@
-import { Thumb } from "../../ui/media";
-import { vOrders, machineLive } from "../../data";
+/** Production: every order in one list, late first. Each row has one button, always its next step. */
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
-import { ask, Button, Icon, Section, Sheet, Status, Waterfall } from "../../ui";
-import { b2bFor } from "../../data/inventory";
-import { openQuoteSig, quoteOf } from "../../data/quoting";
-import { inr, orderTotal, ordersSig, shortDate, STAGES, type Order, printersSig, jobsSig, batchesSig, today, clientsSig, toBin, log, me, duplicateOrder, STAGE_LABEL, TYPE_LABEL, SIZE_LABEL, B2B_TYPES, shrinkImage, storeMedia, lineProgress, orderProgress, lineMachines, SUGGESTED, orderPace, type OrderSize, type Client } from "../../data";
-import { OrderDetail, WorkShell , useOpenOrder } from "./shared";
-import { ClientOrderWindow } from "./ClientOrderWindow";
-import { lazy } from "../../router";
-const StockPanel = lazy(() => import("./StockPanel").then((m) => m.StockPanel));
-const QuoteFlow = lazy(() => import("./ClientFlow").then((m) => m.QuoteFlow));
-const Floor = lazy(() => import("./Floor").then((m) => m.Floor));
-const QuickCreate = lazy(() => import("./InHouseParts").then((m) => m.QuickCreate));
-const InHouseCard = lazy(() => import("./InHouseParts").then((m) => m.InHouseCard));
-import { Pick } from "../../ui";
-import { booksModeSig, canSwitchMode, PAY_LABEL } from "../../data/mode";
+import { ask, Button, Empty, Icon, inputCls, Pick } from "../../ui";
+import { Thumb } from "../../ui/media";
+import { lazy, path } from "../../router";
+import { openQuoteSig } from "../../data/quoting";
 import { segmentOf, SEGMENT_LABEL, type Segment } from "../../data/inventory";
+import { batchesSig, clientsSig, duplicateOrder, inr, invoicesSig, log, me, orderPace, orderProgress, ordersSig, orderTotal, shortDate, toBin, today, vOrders, type Client, type Order } from "../../data";
+import { STEP_LABEL, STEPS, stepOf, type Step } from "../../data/steps";
+import { ActHost, actOf, type ActKind } from "./Act";
+import { OrderDetail, useOpenOrder, WorkShell } from "./shared";
+import { EditOrder } from "./EditOrder";
+import { NewOrder } from "./NewOrder";
+const StockPanel = lazy(() => import("./StockPanel").then((m) => m.StockPanel));
+const QuickCreate = lazy(() => import("./InHouseParts").then((m) => m.QuickCreate));
+const FinishedStock = lazy(() => import("./Warehouse").then((m) => m.FinishedStock));
 
 const PAGE = 25;
-/** A run can span several machines, stored as "A + B". */
-const ranOn = (printer: string | undefined, name: string) => !!printer && printer.split(" + ").includes(name);
-
-
 const DAY = 86400000;
-/** Small / Bulk / B2B (business clients, with their kind of shop). */
-function kindOf(o: Order, c?: Client) {
-  if (o.type === "inhouse") return "In-house";
-  if (o.size) return o.size === "b2b" ? (o.b2b ? `B2B · ${o.b2b}` : "B2B") : SIZE_LABEL[o.size];
-  if (o.type === "bulk") return "Bulk";
-  if (c && (c.kind === "Business" || c.gstin)) return c.medium ? `B2B · ${c.medium}` : "B2B";
-  return "Small";
-}
 const left = (d: string) => Math.round((new Date(d + "T00:00:00").getTime() - new Date(today() + "T00:00:00").getTime()) / DAY);
 const leftLabel = (n: number) => (n === 0 ? "today" : n > 0 ? `${n}d left` : `${-n}d late`);
 
 /** Row menu: client, value, edit, delete. */
-function RowMenu({ o, c, onOpen, onEdit }: { o: Order; c?: Client; onOpen: (o: Order) => void; onEdit: (o: Order) => void }) {
+function RowMenu({ o, c, onOpen, onEdit, onSend }: { o: Order; c?: Client; onOpen: (o: Order) => void; onEdit: (o: Order) => void; /** some pieces are ready before the rest */ onSend?: () => void }) {
   const [on, setOn] = useState(false), btn = useRef<HTMLButtonElement>(null), pop = useRef<HTMLDivElement>(null);
   useEffect(() => { if (!on) return; const f = () => setOn(false); addEventListener("click", f); addEventListener("scroll", f, true); addEventListener("resize", f); return () => { removeEventListener("click", f); removeEventListener("scroll", f, true); removeEventListener("resize", f); }; }, [on]);
   /* The menu lives in the browser's top layer, so no table, card or scroll area can crop it; it opens below the button, or above when there is no room. */
@@ -50,7 +36,7 @@ function RowMenu({ o, c, onOpen, onEdit }: { o: Order; c?: Client; onOpen: (o: O
   const it = "w-full text-left px-3 h-9 !min-h-0 text-body hover:bg-c1 cursor-pointer flex items-center gap-2";
   return (
     <div class="relative" onClick={(e) => e.stopPropagation()}>
-      <button ref={btn} aria-label="More" onClick={() => setOn(!on)} class="w-8 h-8 !min-h-0 rounded-lg grid place-items-center hover:bg-c1 cursor-pointer"><Icon name="more" size={16} /></button>
+      <button ref={btn} aria-label={`More for ${o.no}`} onClick={() => setOn(!on)} class="w-8 h-8 max-md:w-11 max-md:h-11 !min-h-0 rounded-lg grid place-items-center hover:bg-c1 cursor-pointer"><Icon name="more" size={16} /></button>
       {on && (
         <div ref={pop} {...({ popover: "manual" } as object)} onClick={(e) => e.stopPropagation()} class="fixed m-0 inset-auto w-64 max-h-[calc(100dvh-16px)] overflow-y-auto overscroll-contain rounded-xl bg-c0 text-c4 border border-line shadow-lg py-1">
           <div class="px-3 py-2 border-b border-line text-meta">
@@ -63,6 +49,7 @@ function RowMenu({ o, c, onOpen, onEdit }: { o: Order; c?: Client; onOpen: (o: O
           <button class={it} onClick={() => { setOn(false); onOpen(o); }}><Icon name="right" size={14} />Open details</button>
           <button class={it} onClick={() => { setOn(false); onEdit(o); }}><Icon name="edit" size={14} />Edit order</button>
           <button class={it} onClick={() => { setOn(false); onOpen(duplicateOrder(o)); }}><Icon name="copy" size={14} />Duplicate</button>
+          {onSend && <button class={it} onClick={() => { setOn(false); onSend(); }}><Icon name="truck" size={14} />Dispatch a part</button>}
           {c?.phone && <a class={it} href={`https://wa.me/${c.phone.replace(/\D/g, "")}`} target="_blank" rel="noreferrer"><Icon name="out" size={14} />WhatsApp client</a>}
           <button class={`${it} text-warn`} onClick={async () => { setOn(false); if (await ask(`Delete order for ${o.customer}? It goes to the Bin.`, { ok: "Delete order", danger: true })) { toBin("Order", o, `${o.customer} · ${o.no}`, me.value?.name ?? "you"); log("Deleted order", o.no); } }}><Icon name="bin" size={14} />Delete order</button>
         </div>
@@ -71,263 +58,95 @@ function RowMenu({ o, c, onOpen, onEdit }: { o: Order; c?: Client; onOpen: (o: O
   );
 }
 
-/** Live order row: client · type | items | stage | city | deadline | ⋯ */
-/* Live-orders table: fixed columns stay tight, flexible ones (client, items, city) share the extra width. */
-const STAGE_HUE: Record<string, string> = { quotation: "#8A93A3", po: "#8C8FC4", production: "#6B8DB5", qc: "#C49A5A", packing: "#9A86B8", invoice: "#6FA39C", shipping: "#6E9C7C", archived: "#8A93A3", blocked: "#B97468" };
-const KIND_HUE = (k: string) => (k.startsWith("B2B") ? "#6B8DB5" : k === "Bulk" ? "#9A86B8" : k === "In-house" ? "#8A93A3" : "#6FA39C");
+type View = "" | Step | "stock";
+type Kind = "all" | Segment;
+/** Home's steps and every older page (QC, Packing, Archive, In-house …) open this page on the matching filter. */
+const START: Record<string, [View, Kind?]> = { quote: ["quote"], print: ["print"], printing: ["printing"], ready: ["ready"], qc: ["ready"], packing: ["ready"], shipping: ["ready"], done: ["done"], archive: ["done"], warehouse: ["stock"], b2b: ["", "bulk"], bulk: ["", "bulk"], inhouse: ["", "inhouse"] };
+const HUE: Record<Step, string> = { quote: "#8A93A3", print: "#6B8DB5", printing: "#C49A5A", ready: "#6E9C7C", done: "#8A93A3" };
 const tint = (h: string) => ({ color: `color-mix(in oklab, ${h} 55%, var(--c-4))`, background: `color-mix(in srgb, ${h} 13%, transparent)` });
 
-/* ——— Per-tab layouts. Each production tab shows the columns that matter to it. ——— */
-const HEAD = "hidden @2xl:grid gap-x-4 px-3.5 h-8 items-center bg-panel border-b border-line text-meta font-medium text-c2";
-const ROW = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 py-3 pointer-fine:py-2 px-3.5 border-t border-line first:border-0 hover:bg-c1/60 cursor-pointer !min-h-0";
-const SEG_COLS: Record<Segment, { cols: string; head: string[] }> = {
-  client: { cols: "@2xl:grid-cols-[minmax(90px,1fr)_minmax(148px,1.6fr)_66px_102px_60px_104px_24px] !gap-x-2", head: ["Client", "Items", "Amount", "Stage", "Deadline", "Next step", ""] },
-  bulk: { cols: "@2xl:grid-cols-[minmax(110px,0.7fr)_minmax(110px,1.2fr)_minmax(90px,2fr)_84px_136px]", head: ["Type", "Client", "Print progress", "Deadline", ""] },
-  inhouse: { cols: "@2xl:grid-cols-[minmax(150px,1.3fr)_minmax(170px,1.6fr)_minmax(120px,0.9fr)_120px_84px_28px]", head: ["Build", "Items", "Machine", "Stage", "Due", ""] },
-};
-function Items({ o, seg, all, setAll }: { o: Order; seg?: Segment; all?: boolean; setAll?: (v: boolean) => void }) {
-  const [more, setMore] = useState(false);
-  const bulk = seg === "bulk", open = bulk ? !!all : more;
-  const shown = open && !bulk ? o.items : o.items.slice(0, 2);
-  return <ul class="min-w-0 @max-2xl:col-span-2 @max-2xl:row-start-2 text-body leading-[1.5]">
-    {shown.map((i, k) => <li key={k} class="flex items-center gap-2 min-w-0"><span class="num font-semibold text-c4 w-10 shrink-0 text-right">{i.qty}×</span><Thumb thumb={i.thumb} full={i.img} alt={i.name} class="w-7 h-7 !rounded-md" /><span class="min-w-0 text-c3 truncate">{i.name}</span></li>)}
-    {(o.items.length > 2 || bulk) && <li class="pl-[48px]"><button class={`cursor-pointer !min-h-0 ${bulk ? `mt-1 h-7 px-2.5 rounded-md text-meta font-semibold ${open ? "bg-acc text-on-acc" : "bg-c1 text-c4"}` : "t-meta underline"}`} onClick={(e) => { e.stopPropagation(); bulk ? setAll?.(!open) : setMore(!more); }} aria-expanded={open}>
-      {bulk ? (open ? "Close print desk" : `${o.items.length > 2 ? `All ${o.items.length} items · ` : ""}Log printing ▾`) : more ? "Show less" : `+${o.items.length - 2} more — show all`}</button></li>}
-  </ul>;
-}
-export const StagePill = ({ o }: { o: Order }) => { const st = o.blocked ? "blocked" : o.stage; return <div class="@max-2xl:hidden"><span class="inline-flex items-center gap-1.5 px-2 h-6 rounded-md text-meta font-semibold whitespace-nowrap" style={tint(STAGE_HUE[st])}><span class="w-1.5 h-1.5 rounded-full" style={{ background: STAGE_HUE[st] }} />{o.blocked ? "Blocked" : STAGE_LABEL[o.stage]}</span></div>; };
-const Due = ({ o }: { o: Order }) => { const d = left(o.due); return <div class="text-right @2xl:text-left @max-2xl:col-start-2 @max-2xl:row-start-1">
-  <div class="text-body font-semibold whitespace-nowrap">{shortDate(o.due)}</div>
-  <div class="text-meta whitespace-nowrap font-medium" style={{ color: d < 0 ? "var(--red)" : d <= 2 ? "var(--amb)" : "var(--c-3)" }}>{leftLabel(d)}</div></div>; };
-function Pace({ o }: { o: Order }) {
-  const p = orderPace(o); if (!p) return null;
-  if (p.finish === null && p.late === 0) return null;
-  const bad = p.late > 0;
-  return <div class={`text-meta font-semibold whitespace-nowrap ${bad ? "text-red" : "text-grn"}`} title={`About ${Math.round(p.rate)} good pieces a day so far`}>
-    {p.late === Infinity ? "No pace yet" : bad ? `${p.late}d late at this pace` : `On track · ${shortDate(p.finish!)}`}</div>;
-}
-function Progress({ o }: { o: Order }) {
-  const t = orderProgress(o), pct = t.qty ? Math.min(100, (t.printed / t.qty) * 100) : 0, wp = t.qty ? Math.min(100 - pct, (t.failed / t.qty) * 100) : 0;
-  return <div class="@max-2xl:col-span-2 min-w-0">
-    <div class="flex h-2 rounded-full bg-c1 overflow-hidden"><span class="bg-grn" style={{ width: `${pct}%` }} /><span class="bg-red" style={{ width: `${wp}%` }} /></div>
-    <div class="text-meta font-medium mt-1 whitespace-nowrap"><span class="text-grn">{t.printed}</span><span class="text-c3">/{t.qty} printed</span>{t.failed > 0 && <span class="text-red"> · {t.failed} wasted</span>}</div>
-  </div>;
-}
-function SegRow({ seg, o, onOpen, onEdit, onFloor, onQuote }: { seg: Segment; o: Order; onOpen: (o: Order) => void; onEdit: (o: Order) => void; onFloor: (o: Order) => void; onQuote: (o: Order) => void }) {
+function Row({ o, onOpen, onEdit, onAct }: { o: Order; onOpen: (o: Order) => void; onEdit: (o: Order) => void; onAct: (o: Order, k: ActKind) => void }) {
+  const s = stepOf(o), act = actOf(o), p = orderProgress(o), i = o.items[0], seg = segmentOf(o), own = seg === "inhouse";
   const c = clientsSig.value.find((x) => x.name.trim().toLowerCase() === o.customer.trim().toLowerCase());
-  const kind = kindOf(o, c);
-  const open = { role: "button" as const, tabIndex: 0, onClick: () => onOpen(o), onKeyDown: (e: KeyboardEvent) => e.key === "Enter" && onOpen(o), class: `${ROW} ${SEG_COLS[seg].cols}` };
-  const menu = <div class="@max-2xl:hidden"><RowMenu o={o} c={c} onOpen={onOpen} onEdit={onEdit} /></div>;
-  if (seg === "client") {
-    const q = quoteOf(o), p = orderProgress(o), prod = o.stage === "production";
-    const act = o.stage === "quotation"
-      ? { label: !q ? "Create quote" : q.outcome === "lost" ? "Declined" : q.sent ? "Awaiting client" : "Send quote", sub: q ? q.no : "Quotation", cls: q?.sent && q.outcome !== "lost" ? "bg-amb-bg text-amb" : "bg-acc text-on-acc", run: () => onQuote(o) }
-      : prod ? { label: "Print floor", sub: p.pending ? `${p.printed}/${p.qty} printed` : "all printed", cls: "bg-acc-bg text-acc", run: () => onFloor(o) } : null;
-    return <div {...open}>
-      <div class="min-w-0"><div class="text-body font-semibold leading-snug break-words">{o.customer}</div><div class="t-meta break-words">{[c?.city, c?.phone || o.medium].filter(Boolean).join(" · ")}</div></div>
-      <Items o={o} seg={seg} />
-      <span class="@max-2xl:hidden"><span class="block num text-body font-semibold">{inr(orderTotal(o))}</span><span class="block text-meta font-semibold" style={{ color: o.paid ? "var(--grn)" : "var(--amb)" }}>{o.paid ? "Paid" : "Unpaid"}</span></span>
-      <StagePill o={o} /><Due o={o} />
-      <div class="@max-2xl:col-span-2">{act && <button type="button" onClick={(e) => { e.stopPropagation(); act.run(); }} class={`w-full !min-h-0 rounded-lg py-1.5 px-2.5 text-center cursor-pointer hover:brightness-110 ${act.cls}`}><span class="block text-body font-semibold leading-tight">{act.label}</span><span class="block text-meta opacity-90 leading-tight">{act.sub}</span></button>}</div>
-      {menu}
-    </div>;
-  }
-  if (seg === "inhouse") { const ms = [...new Set(o.items.flatMap((i) => lineMachines(o, i).map((m) => m.name)))]; return <div {...open}>
-    <div class="min-w-0"><div class="text-body font-semibold leading-snug truncate">{o.customer}</div><div class="t-meta font-mono">{o.no}</div></div>
-    <Items o={o} seg={seg} />
-    <span class="@max-2xl:hidden text-body text-c3 truncate">{ms.join(", ") || "—"}</span>
-    <StagePill o={o} /><Due o={o} />{menu}
-  </div>; }
-  return <div {...open}>
-    <div class="@max-2xl:hidden flex flex-wrap gap-1.5"><span class="inline-flex px-2 h-6 items-center rounded-md text-meta font-semibold whitespace-nowrap" style={tint(KIND_HUE(kind))}>{kind}</span>{canSwitchMode() && booksModeSig.value === "both" && <span class=" inline-flex px-1.5 h-6 items-center rounded-md text-meta font-bold" style={tint(o.pay === "beta" ? "#B39567" : "#6B8DB5")}>{o.pay === "beta" ? "β" : "α"}</span>}</div>
-    <div class="min-w-0 text-body font-semibold leading-snug">{o.customer}</div>
-    <Progress o={o} />
-    <div class="@max-2xl:col-start-2 @max-2xl:row-start-1"><Due o={o} /><Pace o={o} /></div>
-    <button type="button" onClick={(e) => { e.stopPropagation(); onFloor(o); }} class="@max-2xl:col-span-2 h-9 max-md:h-11 rounded-lg bg-acc-bg text-acc px-3 inline-flex items-center justify-center gap-2 text-body font-semibold cursor-pointer hover:brightness-95"><Icon name="printer" size={14} />Print floor</button>
-  </div>;
-}
-/** Key numbers in one quiet strip; the stages under it are the filter. */
-function Summary({ kpis, list, active, onPick, stages }: { kpis: [string, string | number, string?][]; list: Order[]; active: string; onPick: (k: string) => void; stages: typeof STAGES }) {
-  return <div class="flex flex-col gap-3">
-    <dl class={`strip grid ${kpis.length === 3 ? "grid-cols-3" : "grid-cols-2 sm:grid-cols-4"}`}>{kpis.map(([k, v, cl]) => <div key={k} class="px-3.5 py-2.5 min-w-0"><dt class="t-meta">{k}</dt><dd class={`num text-fig font-semibold leading-tight ${v === 0 ? "text-c2" : cl ?? ""}`}>{v}</dd></div>)}</dl>
-    <div role="group" aria-label="Filter by stage" class="flex flex-wrap gap-1.5">
-      {[{ key: "", label: "All" }, ...stages].map((s) => { const n = s.key ? list.filter((o) => o.stage === s.key).length : list.length, on = active === s.key; return (!!n || on || !s.key) && (
-        <button key={s.key} type="button" onClick={() => onPick(on ? "" : s.key)} aria-pressed={on} class={`h-8 max-md:h-10 px-2.5 rounded-lg border inline-flex items-center gap-1.5 text-body whitespace-nowrap cursor-pointer ${on ? "bg-acc text-on-acc border-transparent font-semibold" : `bg-c0 border-line font-medium hover:border-c2 ${n ? "text-c4" : "text-c2"}`}`}>{s.label.split(" &")[0]}<span class="num">{n}</span></button>); })}
-    </div>
-  </div>;
-}
-
-/** Quick edit of the order header and line quantities. */
-function EditOrder({ order, onDone }: { order: Order; onDone: (o: Order | null) => void }) {
-  const [o, setO] = useState<Order>({ ...order, items: order.items.map((i) => ({ ...i })) });
-  const f = "h-9 px-2 rounded-lg border border-line bg-c1 text-body w-full min-w-0";
-  const put = (k: number, patch: Partial<Order["items"][number]>) => setO((cur) => ({ ...cur, items: cur.items.map((x, j) => (j === k ? { ...x, ...patch } : x)) }));
-  const attach = async (k: number, file?: File | null) => {
-    if (!file || !file.type.startsWith("image/")) return;
-    const [full, thumb] = await Promise.all([shrinkImage(file, 1920, 0.72), shrinkImage(file, 160, 0.6)]);
-    put(k, { img: storeMedia(full, `${o.no} ${o.items[k]?.name ?? file.name}`), thumb });
-  };
-  const addLine = () => setO((cur) => { const last = cur.items[cur.items.length - 1]; return { ...cur, items: [...cur.items, { name: "", material: last?.material || "PLA", colour: last?.colour || "", qty: 1, price: 0, cost: 0 }] }; });
-  const save = () => { const items = o.items.filter((i) => i.name.trim()); const next = { ...o, items }; ordersSig.value = ordersSig.value.map((x) => (x.id === next.id ? next : x)); log("Edited order", next.no); onDone(next); };
-  const num = (v: string) => Math.max(0, Number(v) || 0);
-  const tot = orderProgress(o);
-  const th = "text-left text-meta font-semibold tracking-wide text-c3 px-1.5 py-2 whitespace-nowrap";
+  const on = [...new Set(batchesSig.value.filter((b) => b.running && b.orderNo === o.no).map((b) => b.printer).filter(Boolean))].join(", ");
+  const d = left(o.due), pace = s === "printing" ? orderPace(o) : null, late = pace && Number.isFinite(pace.late) && pace.late > 0 && d >= 0;
+  const billed = own || o.invoiced || invoicesSig.value.some((x) => x.orderNo === o.no && x.status === "issued");
+  const note = o.blocked ? <span class="text-red">{o.blocked}</span> : s === "ready" ? !billed && <span class="text-amb">No invoice yet</span> : s === "quote" ? (act?.label === "Record answer" ? "Waiting for the client" : act?.quiet ? "Client said no" : "Not sent yet") : on ? `On ${on}` : p.failed ? <span class="text-red">{p.failed} wasted</span> : s === "done" ? "" : p.pending ? `${p.pending} to print` : "All printed";
+  // a tap opens what you work in: the Print floor while printing, the order itself otherwise
+  const go = () => (act?.kind === "floor" ? onAct(o, "floor") : onOpen(o));
   return (
-    <Sheet huge open onClose={() => onDone(null)} title={`Edit order · ${order.customer}`}
-      footer={<><Button variant="outline" onClick={() => onDone(null)}>Cancel</Button><Button onClick={save}>Save changes</Button></>}>
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-meta">
-        <label class="col-span-2">Client<input class={f} value={o.customer} onInput={(e) => { const v = (e.target as HTMLInputElement).value; setO({ ...o, customer: v, ...(b2bFor(v) ?? {}) }); }} /></label>
-        <label>Type<select class={f} value={o.type} onChange={(e) => setO({ ...o, type: (e.target as HTMLSelectElement).value as Order["type"] })}>{Object.entries(TYPE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-        <label>Order type<select class={f} value={o.size ?? ""} onChange={(e) => { const v = (e.target as HTMLSelectElement).value as OrderSize; setO({ ...o, size: v || undefined, b2b: v === "b2b" ? o.b2b ?? B2B_TYPES[0] : undefined }); }}><option value="">—</option>{Object.entries(SIZE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-        {canSwitchMode() && <label>Payment mode<select class={f} value={o.pay ?? "alpha"} onChange={(e) => setO({ ...o, pay: (e.target as HTMLSelectElement).value as "alpha" | "beta" })}><option value="alpha">{PAY_LABEL.alpha}</option><option value="beta">{PAY_LABEL.beta}</option></select></label>}
-        {o.size === "b2b" && <label>B2B type<select class={f} value={o.b2b} onChange={(e) => setO({ ...o, b2b: (e.target as HTMLSelectElement).value })}>{B2B_TYPES.map((t) => <option key={t}>{t}</option>)}</select></label>}
-        <label>Deadline<input type="date" class={f} value={o.due} onInput={(e) => setO({ ...o, due: (e.target as HTMLInputElement).value })} /></label>
-        <label>Medium<input class={f} value={o.medium} onInput={(e) => setO({ ...o, medium: (e.target as HTMLInputElement).value })} /></label>
+    <div role="group" aria-label={`${o.no}, ${o.customer}`} class="relative grid items-center gap-x-3 gap-y-2 px-3.5 py-3 pointer-fine:py-2 border-t border-line first:border-0 hover:bg-c1/60 grid-cols-[44px_minmax(0,1fr)_auto] @3xl:grid-cols-[40px_minmax(150px,1.5fr)_minmax(130px,1fr)_84px_84px_124px_32px]">
+      <button type="button" onClick={go} aria-label={`Open ${o.no}, ${o.customer}`} class="absolute inset-0 !min-h-0 cursor-pointer active:!scale-100" />
+      <div class="pointer-events-none"><Thumb thumb={i?.thumb} alt={i?.name ?? ""} class="w-10 h-10 !rounded-lg" /></div>
+      <div class="min-w-0 pointer-events-none">
+        <div class="text-body font-semibold leading-snug truncate">{own ? i?.name : o.customer}</div>
+        <div class="t-meta truncate">{own ? `${i?.qty ?? 0} pcs` : `${i?.qty ?? 0}× ${i?.name ?? ""}`}{o.items.length > 1 ? ` +${o.items.length - 1}` : ""}</div>
+        <div class="t-meta truncate">{o.no} · {SEGMENT_LABEL[seg]}</div>
       </div>
-      <div class="flex flex-wrap items-center gap-x-5 gap-y-1 mt-5 mb-2">
-        <h3 class="font-semibold text-body mr-auto">Items · {o.items.length}</h3>
-        <span class="text-meta">Ordered <b class="num">{tot.qty}</b></span>
-        <span class="text-meta text-grn">Printed <b class="num">{tot.printed}</b></span>
-        <span class="text-meta text-red">Wasted <b class="num">{tot.failed}</b></span>
-        <span class="text-meta">Pending <b class="num">{tot.pending}</b></span>
-        <span class="text-body font-semibold num">Total {inr(orderTotal(o))}</span>
+      <div class="pointer-events-none @max-3xl:text-right @3xl:order-2">{s !== "done" && o.due && <>
+        <div class="text-body font-semibold whitespace-nowrap">{shortDate(o.due)}</div>
+        <div class={`text-meta font-medium whitespace-nowrap ${d < 0 || late ? "text-red" : d <= 2 ? "text-amb" : "text-c3"}`} title={late ? "At the pace printed so far" : undefined}>{late ? `${pace!.late}d behind` : leftLabel(d)}</div></>}</div>
+      <div class="pointer-events-none @max-3xl:hidden @3xl:order-3"><span class="inline-flex items-center px-2 h-6 rounded-md text-meta font-semibold whitespace-nowrap" style={tint(HUE[s])}>{STEP_LABEL[s]}</span></div>
+      {/* narrow: a second line under the name; wide: columns of the same row */}
+      <div class="flex items-center gap-2 col-span-3 @3xl:contents">
+      <div class="pointer-events-none min-w-0 flex-1 @3xl:order-1">
+        {s === "print" || s === "printing" ? <div class="flex items-center gap-2"><span class="flex-1 flex h-1.5 rounded-full bg-c1 overflow-hidden" aria-hidden="true"><span class="bg-grn" style={{ width: `${p.qty ? Math.min(100, (p.printed / p.qty) * 100) : 0}%` }} /></span><span class="num text-meta font-semibold">{p.printed}/{p.qty}</span></div>
+          : !own && <div class="num text-body font-medium">{inr(orderTotal(o))}{(s === "ready" || s === "done") && <span class={`text-meta font-semibold ml-1.5 ${o.paid ? "text-grn" : "text-amb"}`}>{o.paid ? "Paid" : "Unpaid"}</span>}</div>}
+        {note && <div class="t-meta truncate mt-0.5">{note}</div>}
       </div>
-      <div class="overflow-x-auto rounded-xl border border-line">
-        <table class="w-full min-w-[920px] border-collapse">
-          <thead class="bg-c1/60"><tr>
-            <th class={th}>Image</th><th class={`${th} w-[30%]`}>Item</th><th class={th}>Material</th><th class={th}>Colour</th>
-            <th class={th}>Qty</th><th class={th}>₹ each</th><th class={th}>Printed</th><th class={th}>Wasted</th><th class={th}>Pending</th><th class={th}>Amount</th><th class={th} />
-          </tr></thead>
-          <tbody>
-            {o.items.map((i, k) => { const p = lineProgress(o, i, undefined, true); return (
-              <tr key={k} class="border-t border-line align-middle"
-                onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); attach(k, e.dataTransfer?.files?.[0]); }}
-                onPaste={(e) => { const fl = [...(e.clipboardData?.files ?? [])][0]; if (fl) { e.preventDefault(); attach(k, fl); } }}>
-                <td class="px-1.5 py-1.5"><div class="flex items-center gap-1.5">
-                  <Thumb thumb={i.thumb} full={i.img} alt={i.name || "Item"} onAdd={(fl) => attach(k, fl)} />
-                  <div class="flex flex-col text-meta leading-tight">
-                    <label class="underline cursor-pointer whitespace-nowrap">{i.img || i.thumb ? "Replace" : "Upload"}<input type="file" accept="image/*" class="sr-only" onChange={(e) => { attach(k, (e.target as HTMLInputElement).files?.[0]); (e.target as HTMLInputElement).value = ""; }} /></label>
-                    {(i.img || i.thumb) && <button type="button" class="underline text-red cursor-pointer !min-h-0 text-left" onClick={() => put(k, { img: undefined, thumb: undefined })}>Remove</button>}
-                  </div></div></td>
-                <td class="px-1.5"><input class={f} placeholder="Item name" title={i.name} value={i.name} onInput={(e) => put(k, { name: (e.target as HTMLInputElement).value })} /></td>
-                <td class="px-1.5 w-[110px]"><input class={f} value={i.material} onInput={(e) => put(k, { material: (e.target as HTMLInputElement).value })} /></td>
-                <td class="px-1.5 w-[110px]"><input class={f} value={i.colour} onInput={(e) => put(k, { colour: (e.target as HTMLInputElement).value })} /></td>
-                <td class="px-1.5 w-[80px]"><input class={f} type="number" min={0} value={i.qty} onInput={(e) => put(k, { qty: num((e.target as HTMLInputElement).value) })} /></td>
-                <td class="px-1.5 w-[90px]"><input class={f} type="number" min={0} value={i.price} onInput={(e) => put(k, { price: num((e.target as HTMLInputElement).value) })} /></td>
-                <td class="px-1.5 w-[80px]"><input class={f} type="number" min={0} value={p.printed} onInput={(e) => put(k, { printed: num((e.target as HTMLInputElement).value) })} /></td>
-                <td class="px-1.5 w-[80px]"><input class={f} type="number" min={0} value={p.failed} onInput={(e) => put(k, { failed: num((e.target as HTMLInputElement).value) })} /></td>
-                <td class="px-1.5 w-[70px] num text-body font-semibold">{p.pending}</td>
-                <td class="px-1.5 w-[90px] num text-body whitespace-nowrap">{inr(i.qty * i.price)}</td>
-                <td class="px-1.5 w-[40px]"><button type="button" aria-label="Remove line" class="h-9 w-9 !min-h-0 rounded-lg hover:bg-c1 grid place-items-center cursor-pointer" onClick={() => setO({ ...o, items: o.items.filter((_, j) => j !== k) })}><Icon name="close" size={14} /></button></td>
-              </tr>); })}
-          </tbody>
-        </table>
+      <div class="relative shrink-0 @max-3xl:w-[120px] @3xl:order-4">{act ? <button type="button" onClick={() => onAct(o, act.kind)} class={`w-full h-11 md:h-10 @3xl:!h-9 !min-h-0 px-3 rounded-lg text-body font-semibold whitespace-nowrap cursor-pointer hover:brightness-95 ${act.quiet ? "bg-c1 text-c3" : act.label === "Print done" || act.kind !== "floor" ? "bg-acc text-on-acc" : "bg-acc-bg text-acc"}`}>{act.label}</button>
+        : null}</div>
+      <div class="relative shrink-0 @max-3xl:-mr-2 @3xl:order-5"><RowMenu o={o} c={c} onOpen={onOpen} onEdit={onEdit} onSend={!own && o.stage === "production" && p.printed > 0 ? () => onAct(o, "send") : undefined} /></div>
       </div>
-      <div class="flex items-center justify-between gap-3 mt-2">
-        <span class="t-meta">Drop or paste an image onto any row. Lines without a name are dropped on save.</span>
-        <Button variant="outline" onClick={addLine}>+ Add item</Button>
-      </div>
-    </Sheet>
+    </div>
   );
 }
 
-export const BulkB2B = () => <Overview seg="bulk" />;
-export const InHouse = () => <Overview seg="inhouse" />;
-const SEG_SUB: Record<Segment, string> = { client: "Small orders from individual clients", bulk: "Bulk runs and business clients — stationery, gift shops, corporate", inhouse: "Our own builds, samples and stock prints" };
-export default function Overview({ seg = "client" }: { seg?: Segment }) {
-  const [f, setF] = useState<string>("all");
-  const [open, setOpen] = useOpenOrder();
-  const [edit, setEdit] = useState<Order | null>(null);
-  const [floor, setFloor] = useState<Order | null>(null), [quick, setQuick] = useState(false), [quote, setQuote] = useState<Order | null>(null);
-  /* "Use in quotation" in Nexcal lands here with the order open and its quotation step showing */
+export default function Production() {
+  const start = START[path.value.split("/")[2] ?? ""] ?? [""];
+  const [view, setView] = useState<View>(start[0]), [kind, setKind] = useState<Kind>(start[1] ?? "all"), [q, setQ] = useState(""), [n, setN] = useState(PAGE);
+  const [open, setOpen] = useOpenOrder(), [creating, setCreating] = useState(false), [quick, setQuick] = useState(false);
+  const [edit, setEdit] = useState<Order | null>(null), [act, setAct] = useState<{ o: Order; kind: ActKind } | null>(null);
+  const show = (o: Order | null) => { setCreating(false); setEdit(null); setOpen(o); };
+  /* "Use in quotation" in Nexcal lands here with the order open and its quotation showing */
   const wantQuote = openQuoteSig.value;
-  useEffect(() => { if (!wantQuote) return; const o = ordersSig.value.find((x) => x.id === wantQuote); openQuoteSig.value = null; if (o && segmentOf(o) === seg) { setQuote(o); setOpen(o); } }, [wantQuote]);
-  /* Filament stock drawer: same on Client, Bulk & B2B and In-house. Open state is remembered on this device. */
+  useEffect(() => { if (!wantQuote) return; const o = ordersSig.value.find((x) => x.id === wantQuote); openQuoteSig.value = null; if (o) { show(o); setAct({ o, kind: "quote" }); } }, [wantQuote]);
+  /* Filament stock drawer. Open state is remembered on this device. */
   const [stock, setStock] = useState(() => { try { return innerWidth >= 1700 /* below this it covers the orders, so it only opens when asked */ && localStorage.getItem("emerald:stock:drawer") === "1"; } catch { return false; } });
   const flipStock = () => { const v = !stock; setStock(v); try { localStorage.setItem("emerald:stock:drawer", v ? "1" : "0"); } catch {} };
-  const [n, setN] = useState(PAGE);
-  const [st, setSt] = useState("");
-  const [q, setQ] = useState(""), [sort, setSort] = useState<"due" | "done" | "pending">("due");
-  const mine = vOrders().filter((o) => segmentOf(o) === seg);
-  const subs = [...new Set(mine.map((o) => kindOf(o)))].sort();
-  const list = mine.filter((o) => f === "all" || kindOf(o) === f);
-  const ql = q.trim().toLowerCase();
-  const pctDone = (o: Order) => { const t = orderProgress(o); return t.qty ? t.printed / t.qty : 0; };
-  const live = list.filter((o) => (st ? o.stage === st : o.stage !== "archived")).filter((o) => !ql || o.customer.toLowerCase().includes(ql) || o.no.toLowerCase().includes(ql) || o.items.some((i) => i.name.toLowerCase().includes(ql)))
-    .sort((a, b) => sort === "done" ? pctDone(b) - pctDone(a) : sort === "pending" ? orderProgress(b).pending - orderProgress(a).pending : seg === "inhouse" ? b.created.localeCompare(a.created) || b.no.localeCompare(a.no) : Number(!!b.blocked) - Number(!!a.blocked) || a.due.localeCompare(b.due));
-  const fleet = printersSig.value.filter((p) => p.active !== false);
-  const nos = new Set(mine.map((o) => o.no));
-  const isOn = (p: (typeof fleet)[number]) => machineLive(p) === "printing";
-  const activeFleet = fleet.filter(isOn);
-  const myJobs = jobsSig.value.filter((j) => nos.has(j.orderNo));
-  const flow = SUGGESTED[seg === "client" ? "client" : seg === "inhouse" ? "inhouse" : "bulk"];
-  const stages = STAGES.filter((x) => flow.includes(x.key));
-  const all = mine.filter((o) => o.stage !== "archived");
-  const weekEnd = left(today()) + 7;
-  const queued = myJobs.filter((j) => j.status === "queued").length;
-  type K = [string, string | number, string?];
-  const kpis: K[] = seg === "client"
-    ? [["Value in work", inr(all.reduce((t, o) => t + orderTotal(o), 0))], ["Unpaid", all.filter((o) => !o.paid).length, "text-red"], ["Due this week", all.filter((o) => left(o.due) <= weekEnd).length]]
-    : seg === "bulk" ? (() => { const t = all.reduce((a, o) => { const p = orderProgress(o); return { p: a.p + p.printed, f: a.f + p.failed, n: a.n + p.pending }; }, { p: 0, f: 0, n: 0 });
-        return [["Pending", t.n], ["Printed", t.p, "text-grn"], [t.p + t.f ? `Wasted · ${Math.round((t.f / (t.p + t.f)) * 100)}%` : "Wasted", t.f, "text-red"]] as K[]; })()
-    : [["To print", all.reduce((t, o) => t + orderProgress(o).pending, 0)], ["Printing now", myJobs.filter((j) => j.status === "printing").length + batchesSig.value.filter((b) => b.running && nos.has(b.orderNo)).length]];
-  kpis.push(["Queue", queued]);
+
+  const w = q.trim().toLowerCase();
+  const mine = vOrders().filter((o) => (kind === "all" || segmentOf(o) === kind) && (!w || [o.no, o.customer, ...o.items.map((i) => i.name)].some((x) => x.toLowerCase().includes(w))));
+  const by = new Map(mine.map((o) => [o.id, stepOf(o)]));
+  const count = (v: View) => mine.filter((o) => (v ? by.get(o.id) === v : by.get(o.id) !== "done")).length;
+  const list = mine.filter((o) => (view ? by.get(o.id) === view : by.get(o.id) !== "done")).sort((a, b) => view === "done" ? b.created.localeCompare(a.created) || b.no.localeCompare(a.no) : (a.due || "9").localeCompare(b.due || "9"));
+  const cur = open && (vOrders().find((o) => o.id === open.id) ?? open);
+  const chip = (v: View, label: string, k?: number) => { const on = view === v; return <button key={v} type="button" aria-pressed={on} onClick={() => { setView(v); setN(PAGE); }} class={`h-11 md:h-9 px-2 md:px-3 rounded-lg border inline-flex items-center justify-center gap-1.5 text-body whitespace-nowrap cursor-pointer ${on ? "bg-acc text-on-acc border-transparent font-semibold" : "bg-c0 border-line font-medium hover:border-c2"}`}>{label}{k !== undefined && <span class={`num ${on ? "" : "text-c2"}`}>{k}</span>}</button>; };
   return (
-    <div class="relative flex h-full min-h-0">{floor && <Floor order={floor} onClose={() => setFloor(null)} />}{quote && <QuoteFlow order={quote} onClose={() => setQuote(null)} />}{quick && <QuickCreate onClose={() => setQuick(false)} />}{open && seg === "client" && !edit && !floor && !quote && <ClientOrderWindow order={vOrders().find((o) => o.id === open.id) ?? open} onClose={() => setOpen(null)} onOpen={setOpen} onEdit={(x) => setEdit(x)} />}{edit && <EditOrder order={edit} onDone={(o) => { setEdit(null); if (o) setOpen(o); }} />}<div class="flex-1 min-w-0 h-full"><WorkShell actions={<><Button variant="outline" icon="spool" onClick={flipStock} aria-pressed={stock}>{stock ? "Hide stock" : "Filament stock"}</Button>{seg === "inhouse" && <Button icon="plus" onClick={() => setQuick(true)}>New print</Button>}</>} detail={open && seg !== "client" && <OrderDetail order={vOrders().find((o) => o.id === open.id) ?? open} onClose={() => setOpen(null)} onOpen={setOpen} onStage={(k) => setSt(k)} />} title={`Production · ${SEGMENT_LABEL[seg]}`} sub={SEG_SUB[seg]} toolbar={subs.length > 1 ? <Pick title="Type" value={f} on={setF} items={["all", ...subs]} label={(k) => (k === "all" ? "All types" : k)} /> : undefined}>
-      <Summary kpis={kpis} list={list} active={st} onPick={setSt} stages={stages} />
-
-      <Section title={st ? `${STAGES.find((x) => x.key === st)?.label} orders` : "Live orders"} note={String(live.length)} action={st ? <button class="t-meta underline cursor-pointer !min-h-0" onClick={() => setSt("")}>Show all live</button> : undefined}>
-          <div class="flex flex-wrap items-center gap-2 mb-2">
-            <input type="search" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} placeholder="Search orders" aria-label="Search live orders" class="h-9 px-3 rounded-lg border border-line bg-c0 text-body flex-1 md:max-w-[280px] min-w-0" />
-            <select value={sort} onChange={(e) => setSort((e.target as HTMLSelectElement).value as typeof sort)} aria-label="Sort live orders" class="h-9 px-2 rounded-lg border border-line bg-c0 text-body cursor-pointer">
-              <option value="due">{seg === "inhouse" ? "Sort: newest" : "Sort: deadline"}</option>{seg !== "client" && <option value="done">Sort: most done</option>}{seg !== "client" && <option value="pending">Sort: most pending</option>}
-            </select>
+    <div class="relative flex h-full min-h-0">
+      {act && <ActHost order={act.o} kind={act.kind} onClose={() => setAct(null)} />}
+      {quick && <QuickCreate onClose={() => setQuick(false)} />}
+      {edit && <EditOrder order={edit} onDone={(o) => { setEdit(null); if (o) setOpen(o); }} />}
+      <div class="flex-1 min-w-0 h-full">
+        <WorkShell title="Production" actions={<><Button variant="outline" icon="spool" onClick={flipStock} aria-pressed={stock}>{stock ? "Hide stock" : "Filament stock"}</Button><Button icon="plus" onClick={() => { setOpen(null); setCreating(true); }}>New order</Button></>}
+          detail={creating ? <NewOrder onDone={show} onInHouse={() => { setCreating(false); setQuick(true); }} /> : cur && <OrderDetail order={cur} onClose={() => setOpen(null)} onOpen={setOpen} />}>
+          <div role="group" aria-label="Show" class={`grid md:flex md:flex-wrap gap-1.5 ${count("quote") > 0 || view === "quote" ? "grid-cols-4 [&>:last-child]:col-span-2" : "grid-cols-3"}`}>
+            {chip("", "All", count(""))}{STEPS.map((s) => (s !== "quote" || count(s) > 0 || view === s) && chip(s, STEP_LABEL[s], count(s)))}{chip("stock", "In stock")}
           </div>
-          <div class="@container rounded-[var(--radius-card)] bg-c0 border border-line overflow-x-auto">
-            {seg !== "inhouse" && <div class={`${HEAD} ${SEG_COLS[seg].cols}`}>{SEG_COLS[seg].head.map((h, i) => <span key={i}>{h}</span>)}</div>}
-            {live.slice(0, n).map((o) => seg === "inhouse" ? <InHouseCard key={o.id} o={o} onOpen={(x) => { setEdit(null); setOpen(x); }} /> : <SegRow key={o.id} seg={seg} o={o} onOpen={(x) => { setEdit(null); setOpen(x); }} onEdit={(x) => setEdit(x)} onFloor={(x) => setFloor(x)} onQuote={(x) => setQuote(x)} />)}
-            {live.length > n && <button onClick={() => setN(n + PAGE)} class="w-full h-9 border-t border-line text-body font-medium text-c3 hover:bg-c1/60 cursor-pointer">Show {Math.min(PAGE, live.length - n)} more</button>}
-          </div>
-        </Section>
-
-      {seg !== "client" && activeFleet.length > 0 && <Section title="Printing now" note={`${activeFleet.length} of ${fleet.length} machines`} action={<a href="/workshop/printers" class="text-body font-semibold text-acc hover:underline">Printers</a>}>
-        <Waterfall min={260} max={5} gap="gap-3" items={[
-          ...activeFleet.map((p): [number, preact.ComponentChildren] => {
-            const j = myJobs.find((x) => x.printer === p.name && x.status === "printing");
-            const run = batchesSig.value.find((b) => b.running && ranOn(b.printer, p.name));
-            const ord = j ? mine.find((o) => o.no === j.orderNo) : run && mine.find((o) => o.no === run.orderNo);
-            const hot = !!j || !!run || machineLive(p) === "printing";
-            return [j || (run && ord) ? 3 : 2,
-              <a key={p.id} href="#" onClick={(e) => { e.preventDefault(); if (ord) setOpen(ord); }}
-                class={`rounded-[var(--radius-card)] p-4 min-w-0 block transition-colors ${hot ? "bg-acc-bg border border-transparent hover:border-acc" : "bg-c0 border border-line hover:bg-c1/40"}`}>
-                <div class="flex items-start justify-between gap-2">
-                  <div class="min-w-0"><div class="text-head font-bold leading-tight">{p.name}</div><div class={`text-meta ${hot ? "opacity-70" : "text-c3"}`}>{p.model}</div></div>
-                  {hot ? <span class="inline-flex items-center gap-1.5 px-2 h-6 rounded-full bg-c0 text-c4 text-meta font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-acc animate-pulse" />Printing</span>
-                    : <Status tone={p.status === "down" ? "blocked" : "idle"}>{p.status}</Status>}
-                </div>
-                {!j && run && ord ? (
-                  <div class="mt-3">
-                    <div class="text-meta opacity-70">For</div>
-                    <div class="text-head font-semibold leading-snug">{ord.customer}</div>
-                    <div class="text-body opacity-80">{run.units}× {run.name}</div>
-                    <div class="text-meta opacity-70 mt-1 truncate">{[run.spool, run.by, run.at ? `since ${new Date(run.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : ""].filter(Boolean).join(" · ")}</div>
-                  </div>
-                ) : j ? (
-                  <div class="mt-3">
-                    <div class="text-meta opacity-70">For</div>
-                    <div class="text-head font-semibold leading-snug">{ord?.customer ?? j.orderNo}</div>
-                    <div class="text-body opacity-80">{j.item}</div>
-                    <div class="text-meta opacity-70 num mt-1">{j.hours} h · {j.grams} g{j.operator ? ` · ${j.operator}` : ""}</div>
-                  </div>
-                ) : <div class={`mt-3 text-body ${hot ? "opacity-70" : "text-c3"}`}>{p.status === "down" ? "Out of service" : hot ? "Busy with another tab’s order" : "Free — nothing printing"}</div>}
-              </a>];
-          }),
-        ]} />
-      </Section>}
-
-    </WorkShell></div>
-    {stock && <div aria-hidden="true" onClick={flipStock} class="absolute inset-0 z-20 bg-black/25 min-[1700px]:hidden" />}
-    {stock && <div class="absolute inset-y-0 right-0 z-30 w-[min(420px,100%)] shadow-2xl min-[1700px]:static min-[1700px]:z-auto min-[1700px]:shrink-0 min-[1700px]:shadow-none min-[1700px]:w-[420px] h-full min-h-0 border-l border-line bg-c0"><StockPanel order={open ? vOrders().find((o) => o.id === open.id) ?? open : undefined} onClose={flipStock} /></div>}
+          {view === "stock" ? <FinishedStock /> : <>
+            <div class="flex items-center gap-2">
+              <input type="search" aria-label="Filter orders" placeholder="Filter orders" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} class={`${inputCls} flex-1 md:!flex-none md:!w-64 min-w-0`} />
+              <Pick menu title="Type" value={kind} on={setKind} items={["all", "client", "bulk", "inhouse"] as Kind[]} label={(k) => (k === "all" ? "All types" : SEGMENT_LABEL[k])} />
+            </div>
+            <div class="@container rounded-[var(--radius-card)] bg-c0 border border-line">
+              {list.slice(0, n).map((o) => <Row key={o.id} o={o} onOpen={show} onEdit={setEdit} onAct={(x, k) => setAct({ o: x, kind: k })} />)}
+              {!list.length && <Empty title={w ? "Nothing matches" : view ? `Nothing ${STEP_LABEL[view as Step].toLowerCase()}` : "No open orders"} />}
+              {list.length > n && <button onClick={() => setN(n + PAGE)} class="w-full h-11 md:h-9 border-t border-line text-body font-medium text-c3 hover:bg-c1/60 cursor-pointer">Show {Math.min(PAGE, list.length - n)} more</button>}
+            </div></>}
+        </WorkShell>
+      </div>
+      {stock && <div aria-hidden="true" onClick={flipStock} class="absolute inset-0 z-20 bg-black/25 min-[1700px]:hidden" />}
+      {stock && <div class="absolute inset-y-0 right-0 z-30 w-[min(420px,100%)] shadow-2xl min-[1700px]:static min-[1700px]:z-auto min-[1700px]:shrink-0 min-[1700px]:shadow-none min-[1700px]:w-[420px] h-full min-h-0 border-l border-line bg-c0"><StockPanel order={cur ?? undefined} onClose={flipStock} /></div>}
     </div>
   );
 }

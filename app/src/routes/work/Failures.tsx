@@ -4,6 +4,7 @@ import { Card, Empty, Icon, Pick, Section, Waterfall } from "../../ui";
 import { batchesSig, shortDate, type Batch } from "../../data";
 import { spoolsSig } from "../../data/inventory";
 import { WorkShell } from "./shared";
+import { WORKSHOP_TABS } from "../../nav";
 
 const RANGES: Record<string, string> = { "7": "7 days", "30": "30 days", "90": "90 days", "": "All time" };
 const NO_REASON = "No reason given";
@@ -38,7 +39,7 @@ export default function Failures() {
   const bad = runs.filter((b) => (b.failed ?? 0) > 0);
   const failed = bad.reduce((a, b) => a + (b.failed ?? 0), 0), pcs = runs.reduce((a, b) => a + b.units, 0);
   const kpi = (l: string, v: string | number, c = "") => <div><div class="text-meta text-c2">{l}</div><div class={`num text-fig font-semibold leading-tight ${c}`}>{v}</div></div>;
-  return <WorkShell title="Failure report" sub="Failed pieces by reason, machine, spool and design, from Complete print" toolbar={<Pick title="Period" value={days} on={setDays} items={["7", "30", "90", ""]} label={(d) => RANGES[d]} />}>
+  return <WorkShell tabs={WORKSHOP_TABS} title="Failure report" sub="Failed pieces by reason, machine, spool and design, from Complete print" toolbar={<Pick title="Period" value={days} on={setDays} items={["7", "30", "90", ""]} label={(d) => RANGES[d]} />}>
     <div class="strip grid grid-cols-2 md:grid-cols-4 [&>*]:px-3.5 [&>*]:py-2.5">{kpi("Printed pcs", pcs)}{kpi("Failed pcs", failed, failed ? "text-red" : "")}{kpi("Failure rate", `${pcs ? Math.round((failed / pcs) * 1000) / 10 : 0}%`)}{kpi("Runs with failures", `${bad.length}/${runs.length}`)}</div>
     {!bad.length ? <Card><Empty title="No failed prints in this period" /></Card> : <>
       <Waterfall min={440} max={2} items={[[3, <Table title="By reason" label="Reason" total={failed} rows={group(runs, (b) => [b.reason?.trim() || NO_REASON])} />], [3, <Table title="By machine" label="Machine" total={failed} rows={group(runs, (b) => (b.printer ? b.printer.split(" + ") : ["No machine"]))} />], [3, <Table title="By spool" label="Spool" total={failed} rows={group(runs, (b) => (b.spoolIds?.length ? b.spoolIds.map((id, j) => spoolText(id, b, j)) : ["No spool logged"]))} />], [3, <Table title="By design" label="Order · design" total={failed} rows={group(runs, (b) => [`${b.orderNo} · ${b.name}`])} />]]} />

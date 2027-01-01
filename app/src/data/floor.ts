@@ -79,9 +79,6 @@ export function saveFloorLines(o: Order, items: LineItem[]): Order {
 }
 export const orderById = (id: string) => ordersSig.value.find((x) => x.id === id);
 
-/** The run on the plate for a line, if any. */
-export const lineRun = (o: Order, i: LineItem) => batchesSig.value.find((b) => b.orderNo === o.no && b.name === i.name && b.running);
-
 /** Start plates: remember machine, plates, copies and the spool picked for each colour. */
 export function startPlates(o: Order, k: number, d: { machine?: string; plates: number; perPlate: number; spools: Record<string, string>; part?: string; /** several parts printed together on this plate */ partsOn?: string[]; /** the machine(s) to show on the line when several runs start together */ lineMachine?: string }): Order {
   const i = o.items[k], cs = Object.keys(d.spools);

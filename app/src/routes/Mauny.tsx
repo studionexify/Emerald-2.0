@@ -462,7 +462,7 @@ export function Reports() {
   const funnel: [string, number, number | null, string][] = [
     ["Quoted", quotes.length, qTot, "/quotation"], ["Approved", approved.length, aTot, "/quotation"], ["Open (awaiting answer)", band("open").length, band("open").reduce((s, q) => s + qVal(q), 0), "/quotation"],
     ["Lost", band("lost").length, band("lost").reduce((s, q) => s + qVal(q), 0), "/quotation"], ["Outcome unrecorded", band("unrecorded").length, band("unrecorded").reduce((s, q) => s + qVal(q), 0), "/quotation"],
-    ["In production", orders.filter((x) => x.stage === "production").length, null, "/work/production"], ["Archived", archived.length, archived.reduce((s, x) => s + val(x), 0), "/work/archive"]];
+    ["In production", orders.filter((x) => x.stage === "production").length, null, "/work"], ["Archived", archived.length, archived.reduce((s, x) => s + val(x), 0), "/work/done"]];
 
   /* Channels — sorted by rate, margin shown; volume is not the insight. */
   const channels = [...new Set(orders.filter((x) => x.type !== "inhouse").map((x) => x.medium || "Unknown"))].map((m) => {
@@ -513,12 +513,12 @@ export function Reports() {
           <Table rows={channels} rowKey={(x) => x.id} onRow={peek} cols={[{ key: "c", label: "Channel", render: (x) => <b>{x.m}</b> }, { key: "q", label: "Orders", align: "right", render: (x) => x.quotes }, { key: "w", label: "Won", align: "right", render: (x) => x.won }, { key: "r", label: "Rate", align: "right", render: (x) => `${x.rate}%` }, { key: "v", label: "Value won", align: "right", render: (x) => inr(x.value) }, { key: "m", label: "Margin", align: "right", render: (x) => (x.margin == null ? "—" : `${x.margin}%`) }]} />}</Card>}
       {tab === "quality" && <div class="grid gap-2 lg:grid-cols-2">
         <Card><CardTitle>Failure rate by machine · floor {floor}%</CardTitle>{!byMachine.length ? <NoData what="No finished print jobs yet." /> :
-          <Table rows={byMachine} rowKey={(r) => r.id} onRow={peek} cols={[{ key: "k", label: "Machine", render: (r) => link("/work/production", <b>{r.k}</b>) }, { key: "j", label: "Jobs", align: "right", render: (r) => r.jobs }, { key: "f", label: "Failed", align: "right", render: (r) => r.failed }, { key: "p", label: "Rate", align: "right", render: (r) => r.pct > Math.max(floor * 1.5, rate("failRate")) ? <Status tone="blocked">{r.pct}%</Status> : `${r.pct}%` }]} />}</Card>
+          <Table rows={byMachine} rowKey={(r) => r.id} onRow={peek} cols={[{ key: "k", label: "Machine", render: (r) => link("/work", <b>{r.k}</b>) }, { key: "j", label: "Jobs", align: "right", render: (r) => r.jobs }, { key: "f", label: "Failed", align: "right", render: (r) => r.failed }, { key: "p", label: "Rate", align: "right", render: (r) => r.pct > Math.max(floor * 1.5, rate("failRate")) ? <Status tone="blocked">{r.pct}%</Status> : `${r.pct}%` }]} />}</Card>
         <Card><CardTitle>Failure rate by material</CardTitle>{!byMaterial.length ? <NoData what="No finished print jobs yet." /> : <Bars data={byMaterial.map((r) => r.pct)} labels={byMaterial.map((r) => r.k)} />}</Card>
         <Card><CardTitle>Defects · by count</CardTitle>{!defects.length ? <NoData what={`No rework, scrap or tagged defects in ${fyLabel} — every QC passed clean.`} /> : <Bars data={[...defects].sort((a, b) => b.n - a.n).map((r) => r.n)} labels={[...defects].sort((a, b) => b.n - a.n).map((r) => r.d)} />}</Card>
         <Card><CardTitle>Defects · by cost (₹ wasted)</CardTitle>{!defects.length ? <NoData what="Nothing wasted yet." /> : <Bars data={[...defects].sort((a, b) => b.cost - a.cost).map((r) => r.cost)} labels={[...defects].sort((a, b) => b.cost - a.cost).map((r) => r.d)} />}</Card>
         <Card class="lg:col-span-2"><CardTitle>Improvement notes · by defect</CardTitle>{!notes.length ? <NoData what="No improvement notes written at QC yet." /> :
-          <ul class="text-body">{notes.map((x) => <li key={x.id} class="border-t border-line py-1.5">{link("/work/qc", <><b>{x.defect || "Untagged"}</b> · {x.orderNo} — {x.note}{x.cause ? <span class="text-c3"> (cause: {x.cause})</span> : null}</>)}</li>)}</ul>}</Card>
+          <ul class="text-body">{notes.map((x) => <li key={x.id} class="border-t border-line py-1.5">{link("/work/ready", <><b>{x.defect || "Untagged"}</b> · {x.orderNo} — {x.note}{x.cause ? <span class="text-c3"> (cause: {x.cause})</span> : null}</>)}</li>)}</ul>}</Card>
       </div>}
       {tab === "costs" && <div class="grid gap-2 lg:grid-cols-2">
         {!logged.length ? <Card class="lg:col-span-2"><NoData what={`No archived orders in ${fyLabel} have logged consumption yet — estimate vs actual needs both.`} /></Card> : <>
@@ -527,7 +527,7 @@ export function Reports() {
         </>}</div>}
       {tab === "cycle" && <Card><CardTitle>Median days per stage</CardTitle>{!cycle.length ? <NoData what="No stage moves recorded yet — cycle time starts counting from the first order moved in 2.0." /> :
         <Table rows={cycle} rowKey={(r) => r.id} onRow={peek} cols={[{ key: "s", label: "Stage", render: (r) => <b>{STAGE_LABEL[r.s]}</b> }, { key: "n", label: "Moves", align: "right", render: (r) => r.n }, { key: "m", label: "Median days", align: "right", render: (r) => r.m },
-          { key: "o", label: "Outliers", render: (r) => r.out.length ? r.out.map((x) => <a key={x.order} class="underline mr-2" href="/work/orders">{x.order} ({x.days} d)</a>) : "—" }]} />}</Card>}
+          { key: "o", label: "Outliers", render: (r) => r.out.length ? r.out.map((x) => <a key={x.order} class="underline mr-2" href="/work">{x.order} ({x.days} d)</a>) : "—" }]} />}</Card>}
     </Shell>
   );
 }

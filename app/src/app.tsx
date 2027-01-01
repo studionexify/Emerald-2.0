@@ -16,7 +16,7 @@ const LocalSignIn = lazy<Record<string, never>>(() => import("./frame/LocalSignI
 
 const L = <T extends Record<string, any>>(load: () => Promise<T>, name: keyof T) => lazy(() => load().then((m) => m[name]));
 const D = (load: () => Promise<{ default: any }>) => lazy(() => load().then((m) => m.default));
-const work = () => import("./routes/work/Stages");
+const work = () => import("./routes/work/Overview");
 const ws = () => import("./routes/Workshop");
 const calc = () => import("./routes/Calculator");
 const mauny = () => import("./routes/Mauny");
@@ -24,18 +24,12 @@ const rec = () => import("./routes/work/Records");
 const invp = () => import("./routes/work/InvoicePage");
 const g = () => import("./routes/Global");
 
+const orders = D(work);
 const routes: [string, any][] = [
   ["/", D(() => import("./routes/Dashboard"))],
-  ["/more", D(() => import("./routes/More"))],
-  ["/work", D(() => import("./routes/work/Overview"))],
-  ["/work/b2b", L(() => import("./routes/work/Overview"), "BulkB2B")],
-  ["/work/inhouse", L(() => import("./routes/work/Overview"), "InHouse")],
-  ["/work/orders", D(() => import("./routes/work/Orders"))],
-  ["/work/production", L(work, "Production")],
-  ["/work/qc", L(work, "QC")],
-  ["/work/packing", L(work, "Packing")],
-  ["/work/shipping", L(rec, "Shipping")],
-  ["/work/archive", L(work, "Archive")],
+  ["/work", orders],
+  // the steps on Home, then the older pages: same page, already filtered
+  ...["quote", "print", "printing", "ready", "done", "orders", "b2b", "inhouse", "production", "qc", "packing", "shipping", "archive", "bulk", "warehouse"].map((x): [string, any] => [`/work/${x}`, orders]),
   ["/work/invoice", L(invp, "Invoice")],
   ["/work/clients", L(rec, "Clients")],
   ["/quotation", L(() => import("./routes/Quotation"), "Quotation")],
@@ -50,9 +44,7 @@ const routes: [string, any][] = [
   ["/settings/integrations", L(g, "SettingsPage")],
   ["/settings/rates", L(g, "SettingsPage")],
   ["/alerts", L(g, "Alerts")],
-  ["/work/bulk", D(() => import("./routes/work/Bulk"))],
   ["/work/failures", D(() => import("./routes/work/Failures"))],
-  ["/work/warehouse", D(() => import("./routes/work/Warehouse"))],
   ["/workshop", L(ws, "Filament")],
   ["/workshop/printers", L(ws, "Printers")],
   ["/workshop/filament", L(ws, "Filament")], // old link
@@ -71,6 +63,7 @@ const routes: [string, any][] = [
   ["/mauny/gst", L(mauny, "Gst")],
   ["/mauny/reports", L(mauny, "Reports")],
   ["/todo", D(() => import("./routes/Dashboard"))], // old link
+  ["/more", D(() => import("./routes/Dashboard"))], // old link
   ["/logs", L(g, "Logs")],
   ["/bin", L(g, "Bin")],
   ["/settings", L(g, "SettingsPage")],
@@ -117,7 +110,7 @@ document.addEventListener("pointerover", warm, { passive: true });
 const conn = (navigator as any).connection;
 if (!conn?.saveData && !/2g/.test(conn?.effectiveType ?? "")) {
   const idle = (cb: () => void) => ((window as any).requestIdleCallback ? (window as any).requestIdleCallback(cb, { timeout: 4000 }) : setTimeout(cb, 2500));
-  const queue = [() => import("./routes/Dashboard"), work, () => import("./routes/work/Orders"), mauny, calc, ws, g, rec];
+  const queue = [() => import("./routes/Dashboard"), work, mauny, calc, ws, g, rec];
   const next = () => { const f = queue.shift(); if (f) f().finally(() => idle(next)); };
   addEventListener("load", () => idle(next), { once: true });
 }

@@ -3,7 +3,6 @@ import { useState } from "preact/hooks";
 import { ask, Button, Pick, Section, Sheet } from "../../ui";
 import { Thumb } from "../../ui/media";
 import { lineProgress, log, me, ordersSig, vOrders, patchOrder, shortDate, TYPE_LABEL, uid, warehouse, whMovesSig, type Order, type WhLine } from "../../data";
-import { WorkShell } from "./shared";
 
 const chip = "inline-flex items-center rounded-full px-2 h-5 text-meta font-semibold whitespace-nowrap";
 const OFF = "__off", NEW = "__new";
@@ -48,7 +47,7 @@ function MoveSheet({ l, onClose }: { l: WhLine; onClose: () => void }) {
   </Sheet>;
 }
 
-export default function Warehouse() {
+export function FinishedStock() {
   const [view, setView] = useState<View>("All"), [q, setQ] = useState(""), [mv, setMv] = useState<WhLine | null>(null);
   const all = stockNow(), f = q.trim().toLowerCase();
   const rows = all.filter((l) => (view === "All" || (view === "Free" ? l.free > 0 : l.reserved > 0)) && (!f || `${l.item} ${l.orderNo} ${l.customer} ${l.colour} ${l.material}`.toLowerCase().includes(f)));
@@ -57,12 +56,12 @@ export default function Warehouse() {
   const undo = async (id: string) => { const m = whMovesSig.value.find((x) => x.id === id); if (!m || !(await ask(`Undo moving ${m.qty} × ${m.fromItem}? The pieces go back to ${m.fromNo}.`, { ok: "Undo move" }))) return;
     whMovesSig.value = whMovesSig.value.filter((x) => x.id !== id); log("Undid stock move", `${m.qty} × ${m.fromItem} back to ${m.fromNo}`, "stock"); };
   const kpi = (l: string, v: number, c = "") => <div><div class="text-meta text-c2">{l}</div><div class={`num text-fig font-semibold leading-tight ${c}`}>{v}</div></div>;
-  return <WorkShell title="Warehouse" sub="Printed pieces on the shelf. Everything printed lands here and moves out from here.">
+  return <>
     <div class="strip grid grid-cols-3 [&>*]:px-3 [&>*]:py-3">{kpi("Pieces on hand", sum("onHand"))}{kpi("Reserved", sum("reserved"))}{kpi("Free", sum("free"), "text-grn")}</div>
     <div class="flex flex-wrap items-center gap-2 mb-3"><Pick value={view} on={setView} items={["All", "Free", "Reserved"] as View[]} />
       <input type="search" value={q} placeholder="Find item, order, colour" aria-label="Find stock" onInput={(e) => setQ((e.target as HTMLInputElement).value)} class="h-9 w-[18rem] max-w-full px-3 rounded-lg border border-line bg-c0 text-body" /></div>
     <Section title="Stock" note={String(rows.length)}>
-      {!rows.length ? <p class="t-meta px-1">{all.length ? "Nothing matches." : "The warehouse is empty. Good pieces appear here as runs come off the printers."}</p>
+      {!rows.length ? <p class="t-meta px-1">{all.length ? "Nothing matches." : "No finished pieces in stock. Good pieces appear here as runs come off the printers."}</p>
         : <div class="overflow-x-auto"><table class="w-auto border-collapse text-body">
           <thead><tr class="text-meta text-c2 text-left"><th class="px-1.5 py-1" /><th class="px-1.5">Item</th><th class="px-1.5 text-right max-md:hidden">On hand</th><th class="px-1.5 max-md:hidden">Reserved · free</th><th class="px-1.5 max-md:hidden" /></tr></thead>
           <tbody>{rows.map((l) => <tr key={`${l.orderNo}:${l.item}`} class="border-t border-line align-middle">
@@ -81,5 +80,5 @@ export default function Warehouse() {
         <button type="button" onClick={() => undo(m.id)} class="underline text-c3 cursor-pointer !min-h-0">Undo</button></div>)}</div>}
     </Section>
     {mv && <MoveSheet l={mv} onClose={() => setMv(null)} />}
-  </WorkShell>;
+  </>;
 }

@@ -1,7 +1,7 @@
 /** Artifact-only demo data: fills an empty studio once so the preview has something to show. */
-import { ordersSig } from "./index";
+import { batchesSig, ordersSig } from "./index";
 import { clientsSig, jobsSig, printersSig, type Client } from "./inventory";
-import type { Job, Order, Printer } from "../mock/types";
+import type { Batch, Job, Order, Printer } from "../mock/types";
 
 const d = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 const L = (name: string, qty: number, price: number, material = "PLA", colour = "Black") => ({ name, material, colour, qty, price, cost: Math.round(price * 0.3) });
@@ -35,7 +35,6 @@ const printers: Printer[] = [
 const jobs: Job[] = [
   { id: "demo-j0", orderNo: "EM-2101", item: "Pen stand", printer: "Bambu X1C · 01", operator: "Arjun", status: "printing", hours: 6.5, grams: 820 },
   { id: "demo-j1", orderNo: "EM-2102", item: "Name keychain", printer: "Bambu P1S · 02", operator: "Priya", status: "printing", hours: 1.2, grams: 40 },
-  { id: "demo-j2", orderNo: "EM-2101", item: "Desk organiser", printer: "Prusa MK4 · 03", operator: "Arjun", status: "queued", hours: 9, grams: 1400 },
   { id: "demo-j3", orderNo: "EM-2105", item: "Site model 1:200", printer: "Bambu X1C · 01", operator: "Priya", status: "queued", hours: 22, grams: 1900 },
 ];
 
@@ -47,6 +46,12 @@ if (!done && !ordersSig.value.length) {
   if (!printersSig.value.length) printersSig.value = printers;
   if (!jobsSig.value.length) jobsSig.value = jobs;
 }
+// prints on the plate and finished runs, so every step of Production has an example
+try { if (!localStorage.getItem("emerald:demo:runs") && !batchesSig.value.length && ordersSig.value.some((o) => o.no === "EM-2101")) {
+  localStorage.setItem("emerald:demo:runs", "1");
+  const run = (id: string, orderNo: string, customer: string, name: string, units: number, done: number, printer: string, running = false): Batch => ({ id, orderNo, customer, name, units, done, failed: 0, printer, running, at: new Date(Date.now() - 864e5).toISOString(), stage: "production" });
+  batchesSig.value = [run("demo-b0", "EM-2101", "Paper Trail Stationers", "Pen stand", 40, 40, "Bambu X1C · 01"), run("demo-b1", "EM-2101", "Paper Trail Stationers", "Pen stand", 40, 0, "Bambu X1C · 01", true), run("demo-b2", "EM-2102", "Ananya Rao", "Name keychain", 4, 4, "Bambu P1S · 02")];
+} } catch {}
 
 /* Second pass (v2): in-house work, a log history and a few Bin items. Runs once per browser. */
 import { binSig } from "./inventory";

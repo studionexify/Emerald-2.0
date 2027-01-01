@@ -33,7 +33,7 @@ function useQuote(price: number, qty: number) {
   return (q: Quote) => {
     createOrder({ type: "client", customer: q.customer.trim() || "New client", item: q.item.trim() || "Calculated item", qty, price: Math.round(price), medium: "Instagram", due: q.due,
       delivery: q.delivery.method === "courier" ? q.delivery : { method: q.delivery.method }, supports: q.supports, material: q.material, colour: q.colour });
-    navigate("/work/orders");
+    navigate("/work");
   };
 }
 

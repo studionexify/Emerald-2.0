@@ -2,7 +2,7 @@
 import { useState } from "preact/hooks";
 import { Button, Field, inputCls, Sheet } from "../../ui";
 import { navigate } from "../../router";
-import { accountsSig, addMoney, consume, inr, invDue, invoicesSig, log, me, orderProgress, orderTotal, packRecSig, packSig, patchOrder, qcSig, shipmentsSig, today, uid, updateInvoice, vMoney, batchSet, addBatch, type Batch, type Order } from "../../data";
+import { accountsSig, addMoney, consume, inr, invDue, invoicesSig, log, me, orderProgress, orderTotal, packRecSig, packSig, patchOrder, qcSig, shipmentsSig, today, uid, updateInvoice, vMoney, type Order } from "../../data";
 
 import { approveOrder } from "../../data/quoting";
 const val = (e: Event) => (e.target as HTMLInputElement).value;
@@ -39,7 +39,7 @@ export function RecordSheet({ order: o, field, onClose, onDone }: Props) {
   } else if (field === "jobsDone") {
     title = "Jobs off the floor";
     body = <div class="text-body flex flex-col gap-2"><p>{prog.printed} of {prog.qty} pieces logged as printed{prog.pending ? ` · ${prog.pending} still to print` : ""}.</p><p class="t-meta">Prints are logged on the Floor sheet / Production page; this ticks when everything is printed.</p>
-      <Button variant="outline" onClick={() => { onClose(); navigate("/work/production"); }}>Open Production</Button></div>;
+      <Button variant="outline" onClick={() => { onClose(); navigate("/work"); }}>Open Production</Button></div>;
     save = () => (prog.pending > 0 ? fail(`${prog.pending} pieces are still to print — log them first.`) : done({ jobsDone: true }, "All jobs off the floor")); label = "All printed";
   } else if (field === "qcLogged") {
     title = "QC entry";
@@ -96,39 +96,6 @@ export function RecordSheet({ order: o, field, onClose, onDone }: Props) {
   return (
     <Sheet open onClose={onClose} title={`${title} · ${o.no}`} footer={<><Button variant="outline" onClick={onClose}>Cancel</Button>{save && <Button onClick={() => { setErr(""); save!(); }}>{label}</Button>}</>}>
       <div class="w-full md:w-[min(440px,86vw)] flex flex-col gap-3">{body}{err && <p role="alert" class="text-body font-semibold text-red">{err}</p>}</div>
-    </Sheet>
-  );
-}
-
-/** Batch of an order: name and planned units are asked, not guessed. */
-export function AddBatchSheet({ order, onClose, onDone }: { order: Order; onClose: () => void; onDone: () => void }) {
-  const [name, setName] = useState(order.items[0]?.name ?? ""), [units, setUnits] = useState(""), [err, setErr] = useState("");
-  return (
-    <Sheet open onClose={onClose} title={`New batch · ${order.no}`} footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button onClick={() => { const u = Number(units); if (!name.trim() || !(u > 0)) return setErr("Enter the item and how many units."); addBatch(order, name.trim(), u); onDone(); onClose(); }}>Add batch</Button></>}>
-      <div class="w-full md:w-[min(440px,86vw)] flex flex-col gap-3">
-        <Field label="Item"><select class={inputCls} value={name} onChange={(e) => setName(val(e))}>{order.items.map((i) => <option key={i.name}>{i.name}</option>)}</select></Field>
-        <Field label="Units in this batch"><input class={inputCls} type="number" min="1" value={units} onInput={(e) => setUnits(val(e))} /></Field>
-        {err && <p role="alert" class="text-body font-semibold text-red">{err}</p>}
-      </div>
-    </Sheet>
-  );
-}
-
-/** Dispatch of one batch: courier and tracking number are entered, never generated. */
-export function BatchTrackingSheet({ batch: b, onClose, onDone }: { batch: Batch; onClose: () => void; onDone: () => void }) {
-  const [courier, setCourier] = useState(""), [trk, setTrk] = useState(""), [paid, setPaid] = useState(""), [err, setErr] = useState("");
-  return (
-    <Sheet open onClose={onClose} title={`Dispatch · ${b.orderNo} · ${b.name}`} footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button onClick={() => {
-      if (!courier.trim() || !trk.trim()) return setErr("Courier and tracking number are required.");
-      shipmentsSig.value = [{ id: uid(), orderNo: b.orderNo, batch: b.name, date: today(), courier: courier.trim(), service: "", tracking: trk.trim(), lines: [{ name: b.name, qty: b.done || b.units }], freightPaid: Number(paid) || 0, freightRecovered: 0, eta: today() }, ...shipmentsSig.value];
-      if (Number(paid) > 0) consume({ kind: "freight", item: courier.trim(), qty: Number(paid), orderNo: b.orderNo, batch: b.name });
-      batchSet(b, { tracking: trk.trim() }, "Batch dispatched"); onDone(); onClose(); }}>Save dispatch</Button></>}>
-      <div class="w-full md:w-[min(440px,86vw)] flex flex-col gap-3">
-        <Field label="Courier"><input class={inputCls} value={courier} onInput={(e) => setCourier(val(e))} /></Field>
-        <Field label="Tracking number"><input class={inputCls} value={trk} onInput={(e) => setTrk(val(e))} /></Field>
-        <Field label="Freight we paid ₹"><input class={inputCls} type="number" min="0" value={paid} onInput={(e) => setPaid(val(e))} /></Field>
-        {err && <p role="alert" class="text-body font-semibold text-red">{err}</p>}
-      </div>
     </Sheet>
   );
 }

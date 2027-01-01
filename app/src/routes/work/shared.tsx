@@ -2,84 +2,54 @@ import { sortAbc } from "../../mock/types";
 import { canSwitchMode, PAY_LABEL } from "../../data/mode";
 import { itemLabel, ordersSig, log, clientsSig, invoicesSig, quotesSig, shipmentsSig, openOrderSig, returnSig } from "../../data";
 import { navigate, path, lazy } from "../../router";
-import { quoteOf } from "../../data/quoting";
 import { segmentOf, type Segment } from "../../data/inventory";
-import { STAGE_HREF } from "../../ui/stage-strip";
 import { vOrders } from "../../data";
 import type { ComponentChildren } from "preact";
-import { useState } from "preact/hooks";
-import { WORK_TABS } from "../../nav";
-import { ask, Pick, Button, DetailHead, Fold, Icon, Page, Status, toast } from "../../ui";
-import { startRun, finishRun, runHours, undoRun, gramsPerPiece, runSpools, spoolLabel, printersSig, lineProgress, orderProgress, storeMedia, shrinkImage, can, BATCH_LABEL, BATCH_STAGES, batchAction, batchesSig, batchTo, checks, consume, duplicateOrder, inr, moveTo, gateReason, itemsSig, nextOf, orderConsumption, orderTotal, packSig, patchOrder, prevOf, shortDate, spoolsSig, STAGE_LABEL, STAGE_ORDER, SUGGESTED, TYPE_LABEL, historySig, designSig, photosSig, nowS, uid, type Stage, UNIT, type Batch, type ConKind, type Order, type OrderType } from "../../data";
+import { useEffect, useState } from "preact/hooks";
+import { ask, askText, Button, DetailHead, Fold, Icon, Page, Status, type Tab } from "../../ui";
+import { startRun, finishRun, runHours, undoRun, gramsPerPiece, runSpools, spoolLabel, printersSig, lineProgress, orderProgress, storeMedia, shrinkImage, batchesSig, consume, duplicateOrder, inr, orderConsumption, orderTotal, packSig, patchOrder, shortDate, spoolsSig, STAGE_LABEL, historySig, designSig, photosSig, nowS, uid, UNIT, type ConKind, type Order } from "../../data";
 import { Thumb } from "../../ui/media";
-import { StageStrip } from "../../ui/stage-strip";
 import { PartsButton } from "./Parts";
 import { advancesOf } from "../../data/ledger";
 const AdvanceCard = lazy<{ order: Order; total: number }>(() => import("./Advance").then((m) => m.AdvanceCard));
-const QuoteFlow = lazy<{ order: Order; onClose: () => void; start?: "approve" }>(() => import("./ClientFlow").then((m) => m.QuoteFlow));
-const Floor = lazy<{ order: Order; onClose: () => void }>(() => import("./Floor").then((m) => m.Floor));
 
 /** Order panel state for a list page: reopens the order you came back to (and its scroll). */
 export function useOpenOrder() {
-  return useState<Order | null>(() => {
-    let no = openOrderSig.value; openOrderSig.value = null; const r = returnSig.value;
-    if (!no && r && r.path === path.value) { no = r.no; returnSig.value = null; const y = r.scroll; setTimeout(() => { const m = document.querySelector("[data-split-main]"); if (m) m.scrollTop = y; }, 60); }
-    return no ? vOrders().find((o) => o.no === no) ?? null : null;
+  const st = useState<Order | null>(() => {
+    const r = returnSig.value; if (openOrderSig.value || !r || r.path !== path.value) return null;
+    returnSig.value = null; const y = r.scroll; setTimeout(() => { const m = document.querySelector("[data-split-main]"); if (m) m.scrollTop = y; }, 60);
+    return vOrders().find((o) => o.no === r.no) ?? null;
   });
+  const want = openOrderSig.value; // search or Home can ask for an order while this page is already showing
+  useEffect(() => { if (!want) return; openOrderSig.value = null; const o = vOrders().find((x) => x.no === want); if (o) st[1](o); }, [want]);
+  return st;
 }
-const goStage = (o: Order, st: Stage) => { returnSig.value = { path: path.value, no: o.no, scroll: document.querySelector("[data-split-main]")?.scrollTop ?? 0 }; openOrderSig.value = o.no; navigate(STAGE_HREF[st]); };
-export function WorkShell({ title, sub, actions, toolbar, detail, children, stage }: { stage?: Stage; title: string; sub?: string; actions?: ComponentChildren; toolbar?: ComponentChildren; detail?: ComponentChildren | null; children: ComponentChildren }) {
+export function WorkShell({ title, sub, actions, toolbar, detail, children, tabs }: { /** pages of the same section */ tabs?: Tab[]; title: string; sub?: string; actions?: ComponentChildren; toolbar?: ComponentChildren; detail?: ComponentChildren | null; children: ComponentChildren }) {
   const r = returnSig.value; const back = r && r.path !== path.value ? r : null;
-  return <Page title={title} sub={sub} actions={<>{back && <Button variant="outline" icon="left" onClick={() => navigate(back.path)}>Back to {back.no}</Button>}{actions}</>} tabs={WORK_TABS} toolbar={toolbar} detail={detail}>{stage && <StageStrip orders={vOrders()} showValue={can("mauny")} active={stage} />}{children}</Page>;
+  return <Page title={title} sub={sub} actions={<>{back && <Button variant="outline" icon="left" onClick={() => navigate(back.path)}>Back to {back.no}</Button>}{actions}</>} tabs={tabs} toolbar={toolbar} detail={detail}>{children}</Page>;
 }
 
-export type TypeFilter = "all" | OrderType;
-export function TypeChips({ value, onChange }: { value: TypeFilter; onChange: (v: TypeFilter) => void }) {
-  const opts: TypeFilter[] = ["all", "client", "bulk", "inhouse"];
-  return (
-    <Pick menu title="Type" value={value} on={onChange} items={opts} label={(o) => (o === "all" ? "All types" : TYPE_LABEL[o as OrderType])} />
-  );
-}
 
-export const stageLabel = (o: Order) => STAGE_LABEL[o.stage];
-
-import { AddBatchSheet, BatchTrackingSheet, RecordSheet } from "./RecordForms";
-/** Move an order and offer the way back: the undo is itself a move, so stage history stays complete. */
-export function moveWithUndo(o: Order, to: Stage): Order {
-  if (o.stage === to) return o;
-  const from = o.stage, moved = moveTo(o, to);
-  toast(`${o.customer || o.no} moved to ${STAGE_LABEL[to]}`, () => { const now = vOrders().find((x) => x.id === o.id); if (now?.stage === to) moveTo(now, from, "undo"); });
-  return moved;
-}
-
-/** Inline order detail (no overlay; forward moves honour the stage gate). Render via the page's `detail` prop. */
-/** `onStage` keeps stage clicks inside the calling tab instead of opening the shared stage page. */
-export function OrderDetail({ order, onClose, onOpen, onStage }: { order: Order; onClose: () => void; onOpen: (o: Order) => void; onStage?: (st: Stage) => void }) {
-  const [msg, setMsg] = useState(""); const [rec, setRec] = useState<string | null>(null), [addB, setAddB] = useState(false), [qf, setQf] = useState<"" | "open" | "approve">(""), [fl, setFl] = useState(false);
-  const next = nextOf(order), prev = prevOf(order);
-  const sug = SUGGESTED[order.type];
-  const mine = batchesSig.value.filter((b) => b.orderNo === order.no);
+import { RecordSheet } from "./RecordForms";
+import { STEP_LABEL, STEP_STAGE, stepOf, type Step } from "../../data/steps";
+import { ActHost, actOf, BY_HAND, moveWithUndo, type ActKind } from "./Act";
+import { PURPOSES } from "./NewOrder";
+const MOVES: Step[] = ["quote", "print", "ready", "done"];
+/** One order, beside the list: its next step, its items, client, payment, papers. Render via the page's `detail` prop. */
+export function OrderDetail({ order, onClose, onOpen }: { order: Order; onClose: () => void; onOpen: (o: Order) => void }) {
+  const [msg, setMsg] = useState(""); const [rec, setRec] = useState<string | null>(null), [doing, setDoing] = useState<ActKind | null>(null);
+  const step = stepOf(order), act = actOf(order);
   const cons = orderConsumption(order.no);
   const used = cons.reduce((s, c) => s + c.cost, 0);
   const total = orderTotal(order);
-  /** Re-slice rule: moving back needs a reason; every move lands in stage history. */
-  /** Forward moves pass the stage gate; an owner/manager may override with a reason, which is logged. */
-  const gate = gateReason(order, batchesSig.value);
-  const go = async (to: Stage) => {
-    if (to === order.stage) return;
-    onOpen(moveWithUndo(order, to));
-  };
   const hist = historySig.value.filter((h) => h.orderNo === order.no);
   const photos = photosSig.value.filter((p) => p.ref === order.no);
-  const lowAcc = itemsSig.value.filter((a) => a.cat === "Accessory" && a.qty <= a.reorderAt);
-  const ck = checks(order, batchesSig.value); const ckDone = ck.filter((c) => c.done).length;
   const sel = "h-9 !min-h-0 rounded-lg border border-line bg-c0 px-2 text-body font-semibold min-w-0 cursor-pointer";
   const H = { client: "#4a7bd0", order: "#8a5cc2", prod: "#2e9a4b", docs: "#1f9a9a", internal: "#7a8594" };
   const filG = cons.filter((x) => x.kind === "filament").reduce((s, x) => s + x.qty, 0);
   const cl = clientsSig.value.find((c) => c.name.toLowerCase() === order.customer.toLowerCase());
   const qs = quotesSig.value.filter((q) => q.orderNo === order.no), invs = invoicesSig.value.filter((i) => i.orderNo === order.no), ships = shipmentsSig.value.filter((x) => x.orderNo === order.no);
   const docN = qs.length + invs.length + ships.length + photos.length + (order.po ? 1 : 0);
-  const cur = STAGE_ORDER.indexOf(order.stage);
   const F = (id: string) => `${order.no}:${id}`;
   const seg = segmentOf(order);
   const Row = ({ k, v }: { k: string; v?: ComponentChildren }) => <div class="flex justify-between gap-3 py-1 border-t border-line first:border-0 text-body"><span class="text-c3 shrink-0">{k}</span><span class="text-right min-w-0 break-words">{v || "—"}</span></div>;
@@ -87,38 +57,17 @@ export function OrderDetail({ order, onClose, onOpen, onStage }: { order: Order;
   return (
     <div>
       <DetailHead title={<>{order.no} <span class="text-c3 font-medium">· {order.customer}</span></>} onClose={() => { setMsg(""); onClose(); }} />
-      {qf && <QuoteFlow order={order} start={qf === "approve" ? "approve" : undefined} onClose={() => setQf("")} />}
-      {fl && <Floor order={order} onClose={() => setFl(false)} />}
+      {doing && <ActHost order={order} kind={doing} onClose={() => { setDoing(null); onOpen(vOrders().find((o) => o.id === order.id) ?? order); }} />}
       {rec && <RecordSheet order={order} field={rec} onClose={() => setRec(null)} onDone={(n) => onOpen(n)} />}
-      {addB && <AddBatchSheet order={order} onClose={() => setAddB(false)} onDone={() => onOpen({ ...order })} />}
       <div class="t-meta -mt-2 mb-2">Due {shortDate(order.due)}{seg !== "inhouse" && total ? ` · ${inr(total)}` : ""}</div>
-      <div class="flex items-center gap-2 mb-2">
-        <span class="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-full bg-c1 text-meta font-semibold whitespace-nowrap"><span class="w-1.5 h-1.5 rounded-full" style={{ background: H.prod }} />{STAGE_LABEL[order.stage]}</span>
-        {next && !(seg === "client" && ["quotation", "production", "qc", "packing", "invoice", "shipping"].includes(order.stage)) && <Button onClick={() => go(next)}>Move to {STAGE_LABEL[next]}</Button>}
-      </div>
-      <ol class="flex gap-1 mb-3" aria-label="Stages">{STAGE_ORDER.filter((s) => s !== "archived").map((s, i) => <li key={s} class="flex-1"><button type="button" title={`Move to ${STAGE_LABEL[s]}`} aria-label={`Move to ${STAGE_LABEL[s]}`} aria-current={i === cur ? "step" : undefined} disabled={i === cur} onClick={() => go(s)} class="group w-full h-6 !min-h-0 flex items-center cursor-pointer disabled:cursor-default"><span class={`w-full h-1.5 rounded-full group-hover:h-2.5 group-disabled:!h-1.5 transition-[height] ${i <= cur ? "bg-acc" : "bg-line"}`} /></button></li>)}</ol>
-      {seg === "client" && order.stage === "quotation" && (() => { const q = quoteOf(order); const st = !q ? "No quotation yet" : q.outcome === "lost" ? "Client declined" : q.sent ? `Sent ${shortDate(q.sent)}${q.via ? ` by ${q.via}` : ""}. Waiting for the client.` : `${q.no} is ready. Send it to the client.`;
-        return <div class="rounded-xl border border-line bg-c1/50 p-3 mb-2 grid gap-2" role="group" aria-label="Next step">
-          <div class="text-body"><b>Quotation</b><span class="block t-meta">{st}</span></div>
-          <div class="flex flex-wrap gap-2"><Button icon="doc" onClick={() => setQf("open")}>{q ? "Open quotation" : "Create quotation"}</Button>{q && <Button variant="outline" icon="check" onClick={() => setQf("approve")}>Client approved</Button>}</div>
-        </div>; })()}
-      {seg === "client" && order.stage === "production" && (() => { const t = orderProgress(order);
-        return <div class="rounded-xl border border-line bg-c1/50 p-3 mb-2 grid gap-2" role="group" aria-label="Next step">
-          <div class="text-body"><b>Print</b><span class="block t-meta">{t.printed}/{t.qty} printed · {t.pending} left{t.failed ? ` · ${t.failed} wasted` : ""}</span></div>
-          <div class="flex flex-wrap gap-2"><Button onClick={() => setFl(true)}>{t.printed || t.failed ? "Open floor sheet" : "Start printing"}</Button>{next && <Button variant={t.pending === 0 ? "primary" : "outline"} onClick={() => go(next)}>Move to {STAGE_LABEL[next]}</Button>}</div>
-        </div>; })()}
-      {seg === "client" && ["qc", "packing", "invoice", "shipping"].includes(order.stage) && (() => {
-        const handed = !!order.delivery && order.delivery.method !== "courier";
-        const S = ({ qc: { t: "Check the prints and log the result", f: "qcLogged", l: "Log QC", ok: !!order.qcLogged }, packing: { t: "Pack it and record what was used", f: "packed", l: "Record packing", ok: !!order.packed || !!order.skipPacking },
-          invoice: { t: "Raise the invoice (needed before archiving)", f: "invoiced", l: "Record invoice", ok: !!order.invoiced }, shipping: { t: "Hand it over and record the delivery", f: "tracking", l: "Record delivery", ok: !!order.tracking || handed } } as Record<string, { t: string; f: string; l: string; ok: boolean }>)[order.stage];
-        return <div class="rounded-xl border border-line bg-c1/50 p-3 mb-2 grid gap-2" role="group" aria-label="Next step">
-          <div class="text-body"><b>{STAGE_LABEL[order.stage]}</b><span class="block t-meta">{S.ok ? "Done. Move it on when you are ready." : S.t}</span></div>
-          <div class="flex flex-wrap gap-2">{!S.ok && <Button onClick={() => setRec(S.f)}>{S.l}</Button>}
-            {order.stage === "packing" && !S.ok && <Button variant="outline" onClick={() => onOpen(patchOrder(order, { skipPacking: true }))}>Skip packing</Button>}
-            {order.stage === "shipping" && !order.paid && <Button variant="outline" onClick={() => setRec("paid")}>Record payment</Button>}
-            {next && <Button variant={S.ok ? "primary" : "outline"} onClick={() => go(next)}>Move to {STAGE_LABEL[next]}</Button>}</div>
-        </div>; })()}
-      {gate && order.stage !== "archived" && !(seg === "client" && ["quotation", "production", "qc", "packing", "invoice", "shipping"].includes(order.stage)) && <p class="text-meta mb-2 text-c3" role="note">{gate}</p>}
+      <ol class="grid grid-cols-4 gap-1.5 mb-3" aria-label="Steps">{MOVES.map((m, k) => { const at = MOVES.indexOf(step === "printing" ? "print" : step); return <li key={m}><button type="button" aria-current={k === at ? "step" : undefined} disabled={k === at} title={`Move to ${STEP_LABEL[m]}`} onClick={() => onOpen(moveWithUndo(order, STEP_STAGE[m]))}
+        class="group w-full !min-h-0 py-1 text-left cursor-pointer disabled:cursor-default"><span class={`block h-1.5 rounded-full ${k <= at ? "bg-acc" : "bg-c2/25 group-hover:bg-c2/60"}`} /><span class={`block mt-1 text-meta ${k === at ? "font-semibold text-c4" : "text-c2"}`}>{k === at ? STEP_LABEL[step] : m === "print" ? "Print" : STEP_LABEL[m]}</span></button></li>; })}</ol>
+      {(act || (seg !== "inhouse" && (!order.paid || !invs.length))) && <div class="flex flex-wrap gap-2 mb-3">
+        {act && <Button onClick={() => setDoing(act.kind)}>{act.label}</Button>}
+        {(step === "print" || step === "printing") && act?.kind !== "floor" && <Button variant="outline" onClick={() => setDoing("floor")}>Print floor</Button>}
+        {seg !== "inhouse" && step !== "quote" && !invs.length && !order.invoiced && <Button variant="outline" onClick={() => setRec("invoiced")}>Raise invoice</Button>}
+        {seg !== "inhouse" && step !== "quote" && !order.paid && <Button variant="outline" onClick={() => setRec("paid")}>Record payment</Button>}
+      </div>}
       {msg && <p class="text-body mb-2 font-medium" role="status">{msg}</p>}
 
       {seg !== "inhouse" && <Fold id={F("client")} hue={H.client} title="Client" meta={cl?.city || order.medium}>
@@ -129,7 +78,7 @@ export function OrderDetail({ order, onClose, onOpen, onStage }: { order: Order;
         <Row k="City" v={cl?.city} />
         <Row k="GSTIN" v={cl?.gstin} />
         <Row k="Came via" v={order.medium} />
-        {!onStage && <button class="text-meta underline mt-1.5 cursor-pointer" onClick={() => { returnSig.value = { path: path.value, no: order.no, scroll: 0 }; navigate("/work/clients"); }}>{cl ? "Edit client" : "Add to clients"}</button>}
+        <button class="text-meta underline mt-1.5 cursor-pointer" onClick={() => { returnSig.value = { path: path.value, no: order.no, scroll: 0 }; navigate("/work/clients"); }}>{cl ? "Edit client" : "Add to clients"}</button>
         {seg === "client" && <Row k="Payment" v={order.paid ? "Paid" : `Unpaid · ${inr(total)} due`} />}
       </Fold>}
 
@@ -144,33 +93,11 @@ export function OrderDetail({ order, onClose, onOpen, onStage }: { order: Order;
       </Fold>
 
       {seg !== "inhouse" && <Fold id={F("pay")} hue={H.client} title="Payment & advance" meta={(() => { const adv = advancesOf(order.no).reduce((x, m) => x + m.amount, 0); return adv ? `${inr(adv)} received` : "no advance"; })()}><AdvanceCard order={order} total={total} /></Fold>}
-      <Fold id={F("prod")} hue={H.prod} title="Stages & checklist" meta={`${STAGE_LABEL[order.stage]} · ${ckDone}/${ck.length}`}>
-        <ol class="flex flex-col mb-2" aria-label="Pipeline">
-          {STAGE_ORDER.filter((st) => seg !== "inhouse" || sug.includes(st) || st === order.stage).map((st, i) => { const at = STAGE_ORDER.indexOf(st), done = at < cur, now = at === cur, off = !sug.includes(st);
-            return <li key={st}><button onClick={() => (onStage ? onStage(st) : goStage(order, st))} class={`w-full flex items-center gap-2.5 h-9 !min-h-0 px-1 rounded-lg text-left cursor-pointer hover:bg-c1 ${off && !now ? "opacity-45" : ""}`} title={`Open ${STAGE_LABEL[st]} page`}>
-              <span class="w-5 h-5 rounded-full grid place-items-center shrink-0 text-meta font-bold" style={now ? { background: H.prod, color: "#fff" } : done ? { background: `color-mix(in srgb, ${H.prod} 25%, var(--c0))`, color: H.prod } : { boxShadow: "inset 0 0 0 1.5px var(--line)" }}>{done ? "✓" : i + 1}</span>
-              <span class={`flex-1 text-body ${now ? "font-bold" : ""}`}>{STAGE_LABEL[st]}</span>
-              {now && <span class="text-meta font-semibold" style={{ color: H.prod }}>Current</span>}
-              <Icon name="right" size={12} />
-            </button></li>; })}
-        </ol>
-        {prev && <Button variant="outline" onClick={() => go(prev)}>← Back to {STAGE_LABEL[prev]}</Button>}
-        <label class="flex items-center gap-2 text-meta mb-2"><span class="text-c3">Jump to</span><select class={`${sel} flex-1`} value={order.stage} onChange={(e) => go((e.target as HTMLSelectElement).value as Stage)}>{STAGE_ORDER.map((st) => <option key={st} value={st}>{STAGE_LABEL[st]}{sug.includes(st) ? "" : " (off path)"}</option>)}</select></label>
-        <details class="text-meta"><summary class="cursor-pointer font-semibold py-1">Checklist · {ckDone}/{ck.length}</summary>
-          <ul class="flex flex-col">{ck.map((c) => <li key={c.label} class="flex items-center justify-between gap-2 py-1 border-t border-line first:border-0"><Status tone={c.done ? "done" : "idle"}>{c.label}</Status>{!c.done && <button class="underline cursor-pointer" onClick={() => setRec(c.field as string)}>{c.action}</button>}</li>)}</ul>
-        </details>
-        <details class="text-meta"><summary class="cursor-pointer font-semibold py-1">Batches · {mine.length}</summary>
-          <ul class="flex flex-col gap-2 py-1">{mine.map((b) => <BatchRow key={b.id} b={b} after={() => onOpen({ ...order })} />)}{!mine.length && <li class="text-c3">No batches — any order can be split.</li>}</ul>
-          <button class="underline cursor-pointer" onClick={() => setAddB(true)}>+ Add batch</button>
-        </details>
-        {order.stage === "production" && lowAcc.length > 0 && <p class="text-meta mt-1 rounded-lg bg-c1 p-2"><b>Low stock:</b> {lowAcc.map((a) => a.name).join(", ")}</p>}
-      </Fold>
-
       <Fold id={F("docs")} hue={H.docs} title="Documents & photos" meta={String(docN)} action={<label class="text-meta underline cursor-pointer">+ Photo<input type="file" accept="image/*" capture="environment" class="sr-only" onChange={(e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return; shrinkImage(f).then((data) => { photosSig.value = [...photosSig.value, { id: uid(), ref: order.no, stage: STAGE_LABEL[order.stage], name: f.name, data: storeMedia(data, order.no + " " + f.name), at: nowS() }]; onOpen({ ...order }); }); }} /></label>}>
         {qs.map((q) => <Doc key={q.id} label={`Quotation ${q.no}`} sub={`${shortDate(q.date)} · ${q.outcome}`} href="/quotation" />)}
-        {order.po && <Doc label={`Purchase order ${order.po}`} href="/work/orders" />}
+        {order.po && <Row k="Purchase order" v={order.po} />}
         {invs.map((i) => <Doc key={i.id} label={`${i.kind === "credit" ? "Credit note" : "Invoice"} ${i.no}`} sub={`${shortDate(i.date)}${i.paidOn ? " · paid" : ""}${i.status === "cancelled" ? " · cancelled" : ""}`} href="/work/invoice" />)}
-        {ships.map((x) => <Doc key={x.id} label={`Shipment · ${x.courier}`} sub={x.tracking || shortDate(x.date)} href="/work/shipping" />)}
+        {ships.map((x) => <Row key={x.id} k={`Sent ${shortDate(x.date)} · ${x.courier}`} v={x.courier === BY_HAND ? `${x.lines.reduce((a, l) => a + l.qty, 0)} pcs` : <button type="button" class="underline cursor-pointer !min-h-0" onClick={async () => { const t = await askText("Tracking number", { value: x.tracking }); if (t === null || t === undefined) return; shipmentsSig.value = shipmentsSig.value.map((y) => (y.id === x.id ? { ...y, tracking: t.trim() } : y)); log("Updated tracking", `${order.no} · ${x.courier}`); onOpen(patchOrder(order, { tracking: t.trim() })); }}>{x.tracking || "Add tracking"}</button>} />)}
         {!qs.length && !invs.length && !ships.length && !order.po && <p class="text-meta text-c3 mb-1">No documents yet.</p>}
         <div class="grid grid-cols-4 gap-2 mt-2">{photos.map((p) => <figure key={p.id} class="text-meta text-c3"><Thumb full={p.data} alt={p.name} class="w-full aspect-square" /><figcaption class="truncate">{p.stage}</figcaption></figure>)}
           {Array.from({ length: Math.max(0, 4 - photos.length) }, (_, k) => <figure key={`ph${k}`} class="text-meta text-c3"><Thumb alt="Photo" class="w-full aspect-square" onAdd={(f) => shrinkImage(f).then((data) => { photosSig.value = [...photosSig.value, { id: uid(), ref: order.no, stage: STAGE_LABEL[order.stage], name: f.name, data: storeMedia(data, order.no + " " + f.name), at: nowS() }]; onOpen({ ...order }); })} /><figcaption>{["QC", "Packing", "Shipping", "Other"][photos.length + k] ?? "Photo"}</figcaption></figure>)}</div>
@@ -182,7 +109,7 @@ export function OrderDetail({ order, onClose, onOpen, onStage }: { order: Order;
             {(["alpha", "beta"] as const).map((m) => <option key={m} value={m}>{PAY_LABEL[m]}</option>)}</select></label>}
         <label class="flex items-center gap-2 text-meta mb-2"><input type="checkbox" checked={!!order.paid} onChange={() => onOpen(patchOrder(order, { paid: !order.paid }))} /> Payment received</label>
         <details class="text-meta"><summary class="cursor-pointer font-semibold py-1">Consumption · {inr(used)} · {cons.length}</summary>
-          <ConsumeForm orderNo={order.no} batches={mine.map((b) => b.name)} />
+          <ConsumeForm orderNo={order.no} batches={batchesSig.value.filter((b) => b.orderNo === order.no).map((b) => b.name)} />
           <ul class="flex flex-col mt-2">{cons.map((c) => <li key={c.id} class="flex justify-between gap-2 py-1 border-t border-line"><span class="min-w-0"><b class="capitalize">{c.kind}</b> · {itemLabel(c.item)}{c.batch ? ` · ${c.batch}` : ""}<span class="block text-c3">{c.at} · {c.who}</span></span><span class="num whitespace-nowrap text-right">{c.qty} {c.unit}<span class="block text-c3">{inr(c.cost)}</span></span></li>)}{!cons.length && <li class="text-c3">Nothing logged yet.</li>}</ul>
         </details>
         <details class="text-meta"><summary class="cursor-pointer font-semibold py-1">Stage history · {hist.length}</summary>
@@ -223,6 +150,7 @@ function LineRow({ order, i, k, onOpen, filG, seg }: { order: Order; i: Order["i
     </div>
     <div class="pb-2 flex"><PartsButton o={order} k={k} /></div>
     {open && <div class="pb-3 flex flex-col gap-2 text-meta pop-in">
+      {seg === "inhouse" && <label class="flex items-center gap-2"><span class="text-c3">Purpose</span><select class={`${c} flex-1`} value={i.purpose ?? ""} onChange={(e) => putItem({ purpose: (e.target as HTMLSelectElement).value })}><option value="">Not set</option>{PURPOSES.map((x) => <option key={x}>{x}</option>)}</select></label>}
       {seg === "bulk" && <PrintRuns order={order} item={i} onOpen={onOpen} />}
       {seg === "bulk" ? <details><summary class="cursor-pointer t-meta py-1">Product image</summary>
       <label class={`flex items-center gap-2 rounded-lg border border-dashed p-2 cursor-pointer ${drag ? "border-acc bg-acc-bg" : "border-line"}`}
@@ -352,25 +280,5 @@ export function ConsumeForm({ orderNo, batches = [] }: { orderNo?: string; batch
       {batches.length > 0 && <select class={sm} value={batch} onChange={(e) => setBatch((e.target as HTMLSelectElement).value)}><option value="">Whole order</option>{batches.map((b) => <option key={b}>{b}</option>)}</select>}
       <button class="h-8 px-3 rounded-lg bg-acc text-on-acc text-meta font-medium cursor-pointer">Log</button>
     </form>
-  );
-}
-
-export function BatchRow({ b, after }: { b: Batch; after?: () => void }) {
-  const [trk, setTrk] = useState(false);
-  const act = (w: "invoice") => { batchAction(b, w); after?.(); };
-  return (
-    <li class="bg-c1 rounded-xl p-2.5 text-body">
-      <div class="flex justify-between items-center gap-2">
-        <span class="font-medium">{b.name}</span>
-        <select class="h-7 px-2 rounded-full bg-c0 text-meta" value={b.stage} aria-label="Batch stage" onChange={(e) => { batchTo(b, (e.target as HTMLSelectElement).value as Batch["stage"]); after?.(); }}>
-          {BATCH_STAGES.map((s) => <option key={s} value={s}>{BATCH_LABEL[s]}</option>)}
-        </select>
-      </div>
-      <div class="text-meta text-c3">{b.done}/{b.units} units{b.invoiceNo ? ` · ${b.invoiceNo}` : ""}{b.tracking ? ` · ${b.tracking}` : ""}</div>
-      <div class="flex flex-wrap gap-x-3 gap-y-1 mt-1 text-meta">
-        <button class="underline cursor-pointer" onClick={() => act("invoice")}>{b.invoiceNo ? "Re-invoice" : "Raise invoice"}</button>
-        <button class="underline cursor-pointer" onClick={() => setTrk(true)}>{b.tracking ? "Update tracking" : "Add tracking"}</button>{trk && <BatchTrackingSheet batch={b} onClose={() => setTrk(false)} onDone={() => after?.()} />}
-      </div>
-    </li>
   );
 }

@@ -1,12 +1,12 @@
 /** Quotation: every quote, from the first draft to the client's answer. A quote is the start of an order, and approving it sends that order to Production. */
-import { WORK_TABS } from "../nav";
+import { SALES_TABS } from "../nav";
 import { useEffect, useState } from "preact/hooks";
 import { Button, Card, Icon, Page, Pick, Sheet, Status, askText } from "../ui";
 import { Table } from "../ui/table";
 import { Menu } from "../ui/disclose";
 import { lazy, navigate } from "../router";
 import { inr, log, openOrderSig, ordersSig, quotesSig, shortDate, today, type Order, type Quote } from "../data";
-import { segmentOf, SEGMENT_HREF, SEGMENT_LABEL } from "../data/inventory";
+import { segmentOf, SEGMENT_LABEL } from "../data/inventory";
 import { declineQuote, duplicateDraft, putQuote, reopenQuote, type QuoteDraft } from "../data/quoting";
 import { pdfName, quoteBlob, saveBlob } from "./quotation/pdf-lazy";
 
@@ -45,7 +45,7 @@ export function Quotation() {
     const o = orderOf(q); if (o) declineQuote(o, why); else { putQuote(q.id, { outcome: "lost", lostWhy: why.trim() || undefined }); log("Quotation declined", q.no); }
   };
   const reopen = (q: Quote) => { const o = orderOf(q); if (o) reopenQuote(o); else putQuote(q.id, { outcome: "open", lostWhy: undefined }); };
-  const goOrder = (q: Quote) => { const o = orderOf(q); if (!o) return; openOrderSig.value = o.no; navigate(SEGMENT_HREF[segmentOf(o)]); };
+  const goOrder = (q: Quote) => { const o = orderOf(q); if (!o) return; openOrderSig.value = o.no; navigate("/work"); };
   const copy = (q: Quote) => { const o = orderOf(q); if (o) setWin({ seed: duplicateDraft(o, q) }); };
 
   const primary = (q: Quote) => {
@@ -65,7 +65,7 @@ export function Quotation() {
   ]} />; };
 
   return (
-    <Page title="Quotation" tabs={WORK_TABS} sub="Every quote and its answer. Approving one starts its order in Production."
+    <Page title="Quotation" tabs={SALES_TABS} sub="Every quote and its answer. Approving one sends its order to Production."
       actions={<Button icon="plus" onClick={() => setWin({})}>Create Quote</Button>}
       toolbar={<div class="flex flex-wrap items-center gap-2">
         <Pick value={f} on={setF} items={FILTERS} label={(s) => (s === "all" ? "All" : s === "lost" ? "Rejected" : s[0].toUpperCase() + s.slice(1))} />

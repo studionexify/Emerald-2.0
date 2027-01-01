@@ -64,13 +64,13 @@ export function Chip({ active, children, onClick }: { active?: boolean; children
   );
 }
 
-export type Tab = { href: string; label: string; /** similar tabs sit together: a divider on the bar, a heading under "More" */ group?: string; /** only shown beside tabs of the same set */ set?: string };
+export type Tab = { href: string; label: string; /** similar tabs sit together: a divider on the bar, a heading under "More" */ group?: string; /** always under "More", however wide the screen */ more?: boolean };
 /** Section tabs: as many as fit stay visible, the rest open from "More". Same control on every screen size. */
 const split = (l: Tab[], i: number) => i > 0 && l[i].group !== l[i - 1].group;
 function SectionTabs({ tabs: all }: { tabs: Tab[] }) {
   const { path } = useLocation();
   const at = [...all].sort((a, b) => b.href.length - a.href.length).find((t) => path === t.href || path.startsWith(t.href + "/")), current = at?.href;
-  const tabs = useMemo(() => all.filter((t) => t.set === at?.set && can(moduleOf(t.href))), [all, at?.set]);
+  const tabs = useMemo(() => all.filter((t) => can(moduleOf(t.href))), [all]);
   const box = useRef<HTMLDivElement>(null), ruler = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState(tabs.length);
   const [open, setOpen] = useState(false);
@@ -78,7 +78,7 @@ function SectionTabs({ tabs: all }: { tabs: Tab[] }) {
     const el = box.current; if (!el) return;
     const measure = () => {
       const w = [...ruler.current!.children].map((c, i) => (c as HTMLElement).offsetWidth + (split(tabs, i) ? 17 : 0)), here = tabs.findIndex((t) => t.href === current);
-      let n = tabs.length;
+      let n = tabs.filter((t) => !t.more).length;
       for (; n > 1; n--) if (w.slice(0, n).reduce((a, b) => a + b, 0) + (n < tabs.length ? 84 : 0) + (here >= n ? w[here] : 0) <= el.clientWidth + 24) break;
       setFit(n);
     };
