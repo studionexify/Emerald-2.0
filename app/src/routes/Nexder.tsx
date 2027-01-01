@@ -3,7 +3,7 @@ import { WORKSHOP_TABS } from "../nav";
 import type { ComponentChildren } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { lazy } from "../router";
-import { ask, Button, Empty, isDesktop, Field, Icon, inputCls, Page, Sheet } from "../ui";
+import { ask, Button, Empty, Field, Icon, inputCls, Page, Sheet } from "../ui";
 import { inr, log, ordersSig, shortDate, usersSig, can, type Order } from "../data";
 import {
   addCategory, assignable, catsOf, cleanLink, nexderDesignersSig, assignToOrder, blankDraft, buildPack, canStream, catName, draftOf, draftReady, fmtBytes, incomplete, loadResumable, resumableSig, resumeUploads, priceUndoSig, setPriceUndo, markSeen,
@@ -65,7 +65,7 @@ const AssignCats = lazy<{ ds: NxDesign[]; onClose: (done?: boolean) => void }>((
 const BulkDialog = lazy<{ kind: "price" | "dup" | "del"; ds: NxDesign[]; onClose: (done?: boolean) => void }>(() => import("./NexderCats").then((m) => m.BulkDialog));
 const csv = (ds: NxDesign[]) => import("../data/nexder-cats").then((m) => m.exportCsv(ds));
 const ManageCats = lazy<{ onClose: () => void }>(() => import("./NexderCats").then((m) => m.ManageCats));
-const ViewPanel = lazy<{ d: NxDesign; writable: boolean; inline?: boolean; hidden?: boolean; onClose: () => void; onEdit: () => void; onShare: () => void; onAssign: () => void }>(() => import("./NexderView").then((m) => m.ViewPanel));
+const ViewPanel = lazy<{ d: NxDesign; writable: boolean; hidden?: boolean; onClose: () => void; onEdit: () => void; onShare: () => void; onAssign: () => void }>(() => import("./NexderView").then((m) => m.ViewPanel));
 const RecoverSheet = lazy<{ onClose: () => void }>(() => import("./NexderCats").then((m) => m.RecoverSheet));
 const StorageSheet = lazy<{ writable: boolean; onClose: () => void }>(() => import("./NexderCats").then((m) => m.StorageSheet));
 const ShareModal = lazy<{ ds: NxDesign[]; onClose: (done?: boolean) => void }>(() => import("./NexderCats").then((m) => m.ShareModal));
@@ -160,10 +160,6 @@ export default function Nexder() {
   const fold = (id: string) => setPrefs({ shut: pf.shut.includes(id) ? pf.shut.filter((x) => x !== id) : [...pf.shut, id] });
   const allIds = [...new Set(groups.filter((x) => !shutNow(x.c?.id ?? "none")).flatMap((x) => x.ds.map((d) => d.id)))], everyShown = allIds.length > 0 && allIds.every((id) => sel.includes(id));
 
-  /* desktop: the design opens in the side column, so several can be compared by clicking one after another; tablet and phone: a centred window */
-  const side = isDesktop.value && panel?.k === "view" && open ? (
-    <ViewPanel inline d={open} writable={writable} onClose={() => setPanel(null)} onEdit={() => setPanel({ k: "edit", id: open.id })}
-      onShare={() => { setSel([open.id]); setDlg("share"); }} onAssign={() => { setSel([open.id]); setDlg("assign"); }} />) : null;
   const windowOpen = panel && (panel.k === "new" || panel.k === "edit");
 
   return (
@@ -201,7 +197,7 @@ export default function Nexder() {
           <button type="button" onClick={() => setPrefs({ shut: [] })} disabled={!anyShut} class="h-8 px-3 !min-h-0 rounded-full border border-line bg-c0 text-body font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-default">Expand all</button></span>}
         {shared.length > 0 && <Seg value={view} on={setView} items={[["all", "All"], ["shared", `Shared with me${unseen ? ` · ${unseen} new` : ""}`]]} />}
       </>}
-      detail={isDesktop.value ? side : undefined}>
+      >
       {view === "shared" && shared.length > 0 && <div class="grid gap-1.5">{shared.map((s) => (
         <p key={s.id} class="rounded-xl bg-c0 px-3 py-2 text-body break-words"><b>{usersSig.value.find((u) => u.id === s.by)?.name ?? "Someone"}</b> shared {s.designIds.length} design{s.designIds.length > 1 ? "s" : ""} · {shortDate(s.at)}{s.note ? <span class="text-c3"> · “{s.note}”</span> : null}</p>))}</div>}
       {writable && !priceUndoSig.value.length && undoNote && <p role="status" class="rounded-xl bg-c0 px-3 py-2 text-body">Price change undone: {undoNote}</p>}
@@ -276,7 +272,7 @@ export default function Nexder() {
             </>}
           </div>
         </div>)}
-      {!isDesktop.value && panel?.k === "view" && open && <ViewPanel d={open} writable={writable} hidden={dlg === "share" || dlg === "assign"} onClose={() => setPanel(null)} onEdit={() => setPanel({ k: "edit", id: open.id })}
+      {panel?.k === "view" && open && <ViewPanel d={open} writable={writable} hidden={dlg === "share" || dlg === "assign"} onClose={() => setPanel(null)} onEdit={() => setPanel({ k: "edit", id: open.id })}
         onShare={() => { setSel([open.id]); setDlg("share"); }} onAssign={() => { setSel([open.id]); setDlg("assign"); }} />}
       {dlg === "recover" && <RecoverSheet onClose={() => setDlg(null)} />}
       {dlg === "storage" && <StorageSheet writable={can("nexder", "full")} onClose={() => setDlg(null)} />}
@@ -397,9 +393,9 @@ function DesignWindow({ editId, presetCat, onClose, onSaved }: { editId?: string
   );
 
   return (
-    <Sheet xl onClose={leave} title={<>{base ? "Edit design" : multi ? "New designs" : "New design"}</>}
-      footer={<div class="flex-1 min-w-0 !h-auto flex items-center gap-3 flex-wrap [&_button]:!h-9">
-        <div class="min-w-0 flex-1 text-meta">
+    <Sheet flush onClose={leave} title={<>{base ? "Edit design" : multi ? "New designs" : "New design"}</>}
+      footer={<>
+        <div class="min-w-0 mr-auto max-md:!basis-full text-meta">
           {err ? <p role="alert" class="text-red break-words">{err}</p>
             : busy && prog ? <div role="status" class="grid gap-1"><span>Saving the design and preparing previews… {prog.total ? `${Math.min(prog.total, prog.sent + 1)} of ${prog.total}` : ""}</span>
               <div class="h-1.5 rounded-full bg-c1 overflow-hidden"><div class="h-full bg-acc" style={{ width: `${prog.total ? Math.min(100, (prog.sent / prog.total) * 100) : 0}%` }} /></div></div>
@@ -407,16 +403,16 @@ function DesignWindow({ editId, presetCat, onClose, onSaved }: { editId?: string
         </div>
         <Button variant="outline" onClick={leave}>{busy ? "Stop saving" : "Cancel"}</Button>
         <Button disabled={!ready || busy} onClick={save}>{busy ? "Saving…" : base ? "Save changes" : multi ? `Save ${drafts.length} designs` : "Save design"}</Button>
-      </div>}>
-      <div class="lg:hidden px-4 pb-2"><Seg value={tab} on={setTab} items={[["form", "Details"], ["calc", "Calculator"]]} /></div>
-      <div class={`h-full min-h-0 lg:grid ${calcOpen ? "lg:grid-cols-2" : "lg:grid-cols-[minmax(0,1fr)_3.5rem]"}`}>
-        <div class={`${tab === "form" ? "" : "max-lg:hidden"} h-full min-h-0 overflow-y-auto overscroll-contain`}>{form}</div>
-        <div class={`${tab === "calc" ? "" : "max-lg:hidden"} h-full min-h-0 bg-canvas lg:border-l lg:border-line flex flex-col`}>
-          {!calcOpen && <button type="button" onClick={() => setCalcOpen(true)} aria-label="Open the calculator" aria-expanded={false} class="hidden lg:flex flex-1 w-full flex-col items-center justify-center gap-3 text-c4 cursor-pointer !min-h-0 hover:bg-c1/60">
+      </>}>
+      <div class="xl:hidden px-4 pb-2"><Seg value={tab} on={setTab} items={[["form", "Details"], ["calc", "Calculator"]]} /></div>
+      <div class={`h-full min-h-0 xl:grid ${calcOpen ? "xl:grid-cols-2" : "xl:grid-cols-[minmax(0,1fr)_3.5rem]"}`}>
+        <div class={`${tab === "form" ? "" : "max-xl:hidden"} h-full min-h-0 overflow-y-auto overscroll-contain`}>{form}</div>
+        <div class={`${tab === "calc" ? "" : "max-xl:hidden"} h-full min-h-0 bg-canvas xl:border-l xl:border-line flex flex-col`}>
+          {!calcOpen && <button type="button" onClick={() => setCalcOpen(true)} aria-label="Open the calculator" aria-expanded={false} class="hidden xl:flex flex-1 w-full flex-col items-center justify-center gap-3 text-c4 cursor-pointer !min-h-0 hover:bg-c1/60">
             <span class="w-8 h-8 rounded-full bg-acc text-on-acc flex items-center justify-center"><Icon name="back" size={14} /></span>
             <span class="text-body font-semibold tracking-wide [writing-mode:vertical-rl] rotate-180">Open calculator</span></button>}
-          <div class={`${calcOpen ? "" : "lg:hidden"} flex-1 min-h-0 overflow-y-auto overscroll-contain`}>
-            <div class="hidden lg:flex items-center justify-between gap-2 px-4 pt-3"><span class="text-body font-semibold">Calculator</span>
+          <div class={`${calcOpen ? "" : "xl:hidden"} flex-1 min-h-0 overflow-y-auto overscroll-contain`}>
+            <div class="hidden xl:flex items-center justify-between gap-2 px-4 pt-3"><span class="text-body font-semibold">Calculator</span>
               <button type="button" onClick={() => setCalcOpen(false)} aria-expanded aria-label="Collapse the calculator" class="h-8 px-3 !min-h-0 rounded-full border border-line bg-c0 text-meta font-semibold inline-flex items-center gap-1.5 cursor-pointer">Collapse <Icon name="right" size={12} /></button></div>
             {woke.current ? calc : null}
           </div>

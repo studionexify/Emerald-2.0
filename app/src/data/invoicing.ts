@@ -8,7 +8,7 @@
 import { computed } from "@preact/signals";
 import { fingerprint, persisted, today, uid } from "./store";
 import { bizSig, type Biz } from "./biz";
-import { hasSeries, INV_TYPE_LABEL, invoicesSig, invTax, logFn, monthLocked, nextNo, seriesLatest, setSeriesFloor, type InvLine, type InvType, type Invoice, type Party, type SellerSnap } from "./ledger";
+import { advancesOf, hasSeries, invDue, INV_TYPE_LABEL, invoicesSig, invTax, logFn, monthLocked, nextNo, seriesLatest, setSeriesFloor, type InvLine, type InvType, type Invoice, type Party, type SellerSnap } from "./ledger";
 import { clientsSig, segmentOf, type Client } from "./inventory";
 import { ordersSig } from "./index";
 
@@ -180,6 +180,8 @@ export function issueDraft(d: Invoice, keepOldDetails = true, reservedNo?: strin
   if (invoicesSig.value.some((i) => i.no === no)) throw new Error(`${no} already exists — reload and try again.`);
   const clean = (x: Party): Party => ({ ...x, gstin: x.gstin.trim().toUpperCase(), name: x.name.trim() });
   const inv = derive({ ...d, no, seller, status: "issued", billTo: clean(d.billTo!), shipToParty: d.sameShip ? undefined : clean(d.shipToParty!), lines: d.lines.map((l) => ({ ...l, desc: l.desc.trim() })) });
+  const early = inv.orderNo && !inv.batch ? advancesOf(inv.orderNo) : [];
+  if (early.length && invDue(inv) < 1) inv.paidOn = early[early.length - 1].date; // already paid in full before the invoice
   invoicesSig.value = [...invoicesSig.value, inv];
   draftsSig.value = draftsSig.value.filter((x) => x.id !== d.id);
   rememberParty(inv.billTo!); if (!inv.sameShip && inv.shipToParty) rememberParty(inv.shipToParty);

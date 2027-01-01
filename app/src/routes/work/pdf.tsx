@@ -17,10 +17,14 @@ export const FONTS: [string, string, string][] = [
 const cache = new Map<string, string>();
 export async function b64(url: string, image = false) {
   if (cache.has(url)) return cache.get(url)!;
-  const r = await fetch(url); if (!r.ok) throw new Error(`Could not load ${url}`);
-  const buf = new Uint8Array(await r.arrayBuffer());
-  let s = ""; for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000));
-  let out = btoa(s);
+  // the one-file test copy has no server: its files travel inside the page (scripts/artifact.mjs)
+  let out = url.startsWith("data:") ? url.slice(url.indexOf(",") + 1) : (globalThis as { __fonts?: Record<string, string> }).__fonts?.[url.split("/").pop()!];
+  if (!out) {
+    const r = await fetch(url); if (!r.ok) throw new Error(`Could not load ${url}`);
+    const buf = new Uint8Array(await r.arrayBuffer());
+    let s = ""; for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+    out = btoa(s);
+  }
   if (image) out = await onWhite("data:image/png;base64," + out);
   cache.set(url, out); return out;
 }
@@ -212,7 +216,7 @@ export function FitA4({ children }: { children: ComponentChildren }) {
     fit(); const ro = new ResizeObserver(fit); if (box.current) ro.observe(box.current); if (inner.current) ro.observe(inner.current);
     return () => ro.disconnect();
   }, []);
-  return <div ref={box} class="fit-a4 w-full overflow-hidden" style={{ height: h ? `${h}px` : undefined }}>
+  return <div ref={box} class="fit-a4 w-full max-w-[794px] mx-auto overflow-hidden" style={{ height: h ? `${h}px` : undefined }}>
     <div ref={inner} style={{ width: `${A4_PX}px`, transform: `scale(${k})`, transformOrigin: "top left" }}>{children}</div>
   </div>;
 }

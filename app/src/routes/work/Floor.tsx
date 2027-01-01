@@ -1,10 +1,10 @@
 import { sortAbc } from "../../mock/types";
-/** Floor: the internal bulk work sheet. Opens at 95% of the screen from an order's FLOOR button. */
+/** Floor: the internal bulk work sheet. Opens from an order's print button. */
 import { Fragment } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { Thumb } from "../../ui/media";
-import { Button, Icon, isPhone, Sheet } from "../../ui";
-import { ordersSig, printersSig, filMasterSig, spoolsSig, batchesSig, shortDate, shrinkImage, storeMedia, patchOrder, type Order, type LineItem, type Spool, type Batch, spoolGross, runHours, lineProgress } from "../../data";
+import { Button, isPhone, Sheet } from "../../ui";
+import { ordersSig, printersSig, filMasterSig, spoolsSig, batchesSig, shortDate, shrinkImage, storeMedia, patchOrder, renameLine, type Order, type LineItem, type Spool, type Batch, spoolGross, runHours, lineProgress } from "../../data";
 import { StockPanel } from "./StockPanel";
 import { PartsButton } from "./Parts";
 import { pieceGrams, loggedPc } from "../../data/stockPlan";
@@ -40,7 +40,6 @@ export function Floor({ order, onClose }: { order: Order; onClose: () => void })
   const toggleStock = () => { const v = !stock; setStock(v); try { localStorage.setItem("emerald:floor:stock", v ? "1" : "0"); } catch {} };
   const saveW = (w: number) => { setPw(w); try { localStorage.setItem("emerald:floor:stockW", String(w)); } catch {} };
   const drag = (e: PointerEvent) => { e.preventDefault(); const x0 = e.clientX, w0 = pw; const mv = (ev: PointerEvent) => setPw(Math.min(640, Math.max(300, w0 - (ev.clientX - x0)))); const up = (ev: PointerEvent) => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); saveW(Math.min(640, Math.max(300, w0 - (ev.clientX - x0)))); }; addEventListener("pointermove", mv); addEventListener("pointerup", up); };
-  useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && logK === null && hist === null && !cols && !lines && onClose(); addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, [logK, hist, cols, lines]);
 
   const flipTick = (k: number, name: string) => setTick((t) => ({ ...t, [k]: (t[k] ?? []).includes(name) ? t[k].filter((x) => x !== name) : [...(t[k] ?? []), name] }));
   /** A cut line shows one row per printer (all its parts together) and one row per part that has no printer yet. */
@@ -71,17 +70,14 @@ export function Floor({ order, onClose }: { order: Order; onClose: () => void })
   const td = "px-2 py-2 text-center";
   const kpi = (l: string, v: string | number, c = "") => <div><div class="text-meta text-c2">{l}</div><div class={`num text-fig sm:text-fig font-semibold leading-tight ${c}`}>{v}</div></div>;
 
-  return <div class="fixed inset-0 z-40 bg-black/50 pop-in" onClick={(e) => e.target === e.currentTarget && onClose()}>
-    <div role="dialog" aria-modal="true" aria-label={`Floor · ${o.no}`} onClick={(e) => e.stopPropagation()} class={`absolute top-[2.5dvh] bottom-[2.5dvh] left-1/2 -translate-x-1/2 ${stock ? "w-[95vw]" : "w-max min-w-[min(900px,95vw)] max-w-[95vw]"} bg-c0 rounded-2xl shadow-2xl flex flex-col max-[640px]:inset-0 max-[640px]:translate-x-0 max-[640px]:left-0 max-[640px]:w-full max-[640px]:min-w-0 max-[640px]:max-w-none max-[640px]:rounded-none max-[640px]:pt-[env(safe-area-inset-top)] max-[640px]:pb-[env(safe-area-inset-bottom)]`}>
-      <button type="button" aria-label="Close Floor" onClick={onClose} class="absolute top-4 right-4 max-[640px]:top-[calc(env(safe-area-inset-top)+8px)] max-[640px]:right-2 w-11 h-11 z-20 rounded-lg bg-c1 text-c4 hover:bg-c2/30 grid place-items-center cursor-pointer"><Icon name="close" size={18} /></button>
-      <div class={`flex-1 min-h-0 flex rounded-2xl max-[640px]:rounded-none overflow-hidden ${stock ? "max-[900px]:flex-col" : ""}`}>
-      <div class={`flex-1 min-h-0 min-w-0 overflow-y-auto ${stock ? "overflow-x-auto" : "overflow-x-hidden"} overscroll-contain`}><div class="px-[clamp(12px,2vw,28px)] pt-6 pb-8 max-[640px]:pt-4 max-[640px]:pb-6">
-        <div class="flex flex-wrap items-start gap-3 pr-14 max-[640px]:pr-12 min-w-0">
-          <div class="mr-auto min-w-0"><h2 class="text-fig max-[640px]:text-head font-semibold leading-tight break-words">{o.no} · {o.customer}</h2>
-            <div class="t-meta mt-1">Due {shortDate(o.due)} · {rows.length} designs · {tot.q} pcs</div></div>
+  return <><Sheet flush onClose={onClose} title={`Print floor · ${o.no} · ${o.customer}`} footer={<Button onClick={onClose}>Done</Button>}>
+      <div class={`h-full min-h-0 flex ${stock ? "max-xl:flex-col" : ""}`}>
+      <div class={`flex-1 min-h-0 min-w-0 overflow-y-auto ${stock ? "overflow-x-auto" : "overflow-x-hidden"} overscroll-contain`}><div class="px-4 md:px-6 py-4">
+        <div class="flex flex-wrap items-center gap-3 min-w-0">
+          <div class="mr-auto min-w-0"><div class="t-meta">Due {shortDate(o.due)} · {rows.length} designs · {tot.q} pcs</div></div>
           {done > 0 && <label class="h-9 inline-flex items-center gap-2 px-3 rounded-lg border border-line text-body font-semibold cursor-pointer select-none">
             <input type="checkbox" checked={showDone} onChange={toggleDone} class="accent-grn w-4 h-4 !min-h-0 cursor-pointer" />Show completed ({done})</label>}
-          <div class="flex flex-wrap gap-2 w-full md:w-auto min-w-0 -mr-14 max-[640px]:-mr-12 md:m-0 max-md:order-last max-md:[&>*]:flex-1 max-md:[&>*]:min-w-fit">
+          <div class="flex flex-wrap gap-2 w-full md:w-auto min-w-0 max-md:order-last max-md:[&>*]:flex-1 max-md:[&>*]:min-w-fit">
             <Button variant="outline" icon="edit" onClick={() => setLines(true)}>Edit line items</Button>
             <Button variant="outline" icon="edit" onClick={() => setCols(true)}>Edit colours</Button>
             <Button variant="outline" icon="spool" onClick={() => setLd(true)}>Loaded spools ({spoolsSig.value.filter((x) => x.status === "loaded" && x.active !== false).length})</Button>
@@ -97,7 +93,7 @@ export function Floor({ order, onClose }: { order: Order; onClose: () => void })
             <button type="button" onClick={() => setTick((x) => ({ ...x, [k]: open2.map((p) => p.name) }))} class="text-meta underline text-c3 cursor-pointer !min-h-0">Tick all not printed</button>
             {t.length > 0 && <button type="button" onClick={() => setTick((x) => ({ ...x, [k]: [] }))} class="text-meta underline text-c3 cursor-pointer !min-h-0">Clear</button>}
             <button type="button" disabled={t.length < 2} onClick={() => open(k, "", "", names.filter((n) => t.includes(n)))} class="h-9 px-4 !min-h-0 rounded-lg bg-grn-bg text-grn text-body font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">Print {t.length >= 2 ? t.length : "several"} parts together on one machine</button></div>; })}
-        <div class={stock ? "max-[1799px]:hidden" : "max-[1099px]:hidden"}><table class="w-full border-collapse text-body num">
+        <div class={stock ? "max-[1899px]:hidden" : "max-[1299px]:hidden"}><table class="w-full border-collapse text-body num">
           <thead class="sticky top-0 z-[5] bg-c1"><tr>
             <H k="sr">Sr</H><th class={`${th} !cursor-default`}>Print</th><th class={`${th} !cursor-default`}>Img</th><H k="name" left>Name</H><H k="qty">Qty</H><H k="printed">Printed</H><H k="wasted">Wasted</H><H k="remaining">Remaining</H><H k="extra">Extra</H><H k="model">Model</H><H k="machine">Machine</H>
             {columns.map((c) => { const empty = !store[c]; return <th key={c} class={`${th} !align-bottom !px-0.5 w-6 min-w-0 ${empty ? "floor-empty text-red" : ""}`} onClick={() => setSort({ k: `c:${c}`, up: sort.k === `c:${c}` ? !sort.up : false })}>
@@ -129,7 +125,7 @@ export function Floor({ order, onClose }: { order: Order; onClose: () => void })
             <tr><td colSpan={11} class="px-1 py-1.5 text-right">Balance after job (g)</td>{columns.map((c) => { const b = store[c] - need[c]; return <td key={c} class={`${td} font-semibold ${b < 0 ? "text-red" : "text-grn"} ${store[c] ? "" : "floor-empty"}`}>{b > 0 ? "+" : ""}{b}</td>; })}</tr>
           </tfoot>
         </table></div>
-        <div class={`${stock ? "min-[1800px]:hidden" : "min-[1100px]:hidden"} grid grid-cols-1 gap-2 min-w-0`}>
+        <div class={`${stock ? "min-[1900px]:hidden" : "min-[1300px]:hidden"} grid grid-cols-1 gap-2 min-w-0`}>
           {shown.map(({ i, k, f }) => { const fin = !f.remaining, cs = lineColours(i); return (
             <div key={k} class={`min-w-0 rounded-xl border border-line p-3 ${fin ? "bg-c1 text-c2 grayscale opacity-70" : "bg-c0"}`}>
               <div class="flex items-center gap-3">
@@ -154,15 +150,15 @@ export function Floor({ order, onClose }: { order: Order; onClose: () => void })
       </div></div>
       {stock && <>
         <div role="separator" aria-orientation="vertical" aria-label="Resize stock panel" tabIndex={0} onPointerDown={drag} onKeyDown={(e) => { if (e.key === "ArrowLeft") saveW(Math.min(640, pw + 24)); if (e.key === "ArrowRight") saveW(Math.max(300, pw - 24)); }} class="w-1.5 shrink-0 cursor-col-resize bg-line hover:bg-grn/40 focus-visible:bg-grn/40 max-[900px]:hidden" />
-        <div style={{ width: `${pw}px` }} class="shrink-0 min-h-0 border-l border-line max-[900px]:!w-full max-[900px]:h-[45%] max-[900px]:border-l-0 max-[900px]:border-t"><StockPanel order={o} /></div></>}
+        <div style={{ width: `${pw}px` }} class="shrink-0 min-h-0 border-l border-line max-xl:!w-full max-xl:h-[45%] max-xl:border-l-0 max-xl:border-t"><StockPanel order={o} /></div></>}
       </div>
-    </div>
+    </Sheet>
     {hist !== null && <LazyHistory o={o} k={hist} onClose={() => setHist(null)} />}
     {logK !== null && (() => { const run = logRun ? batchesSig.value.find((b) => b.id === logRun && b.running) : undefined; return run ? <FinishPrint o={o} k={logK} run={run} onClose={close} /> : <StartPrint o={o} k={logK} part={logPart || undefined} group={logGroup} onClose={() => { close(); setTick({}); }} />; })()}
     {ld && <LoadedSpools onClose={() => setLd(false)} />}
     {cols && <EditColours o={o} onClose={() => setCols(false)} />}
     {lines && <EditLines o={o} onClose={() => setLines(false)} />}
-  </div>;
+  </>;
 }
 
 /** Every spool on a machine now, by machine. Take one off: weigh it once and its grams are shared over every run it fed since it went on. */
@@ -170,7 +166,7 @@ function LoadedSpools({ onClose }: { onClose: () => void }) {
   const [w, setW] = useState<Record<string, number>>({});
   const on = spoolsSig.value.filter((s) => s.status === "loaded" && s.active !== false);
   const by = sortAbc([...new Set(on.map((s) => s.printer || "No machine"))]);
-  return <Sheet open onClose={onClose} title="◎ Loaded spools" footer={<Button variant="outline" onClick={onClose}>Close</Button>}>
+  return <Sheet open onClose={onClose} title="Loaded spools" footer={<Button variant="outline" onClick={onClose}>Close</Button>}>
     {!on.length && <p class="t-meta">None loaded.</p>}
     {by.map((m) => <div key={m} class="mb-3"><div class="text-meta font-bold tracking-wide text-c2 mb-1.5">{m}</div>
       {on.filter((s) => (s.printer || "No machine") === m).map((s) => { const runs = runsOnSpool(s.id), busy = runs.some((b) => b.running); return <div key={s.id} class="grid grid-cols-[16px_minmax(0,1fr)_auto_auto] items-center gap-2.5 px-2.5 py-2 mb-1.5 rounded-lg border border-line">
@@ -315,9 +311,9 @@ export function StartPrint({ o, k, onClose, simple, part: startPart, group }: { 
   /** a bulk line: the pieces still to print are shared equally between the machines in this start (the first ones take the odd piece) */
   const spread = () => { const m = rows.length, base = Math.floor(f.remaining / m), extra = f.remaining % m; setRows((rs) => rs.map((r, j) => ({ ...r, plates: 1, per: Math.max(1, base + (j < extra ? 1 : 0)) }))); };
   const drop = (n: number) => { setRows((rs) => rs.filter((_, j) => j !== n)); setOpen(0); };
-  return <Sheet huge open onClose={onClose} title={`Start print · ${i.name}`}
+  return <Sheet open guard onClose={onClose} title={`Start print · ${i.name}`}
     footer={<><Button variant="outline" onClick={onClose}>Cancel</Button>{!simple && !(group && group.length > 1) && <Button variant="outline" onClick={skip} disabled={bad > 0 && !why.trim()} title={bad > 0 && !why.trim() ? "Pick why the wasted pieces failed" : "Already printed before: log the counts only, no grams"}>Skip (already printed)</Button>}<Button onClick={start} disabled={!ready && (simple || cs.length > 0 || rows.some((r) => r.picked.length > 0))}>Start {group && group.length > 1 ? `${group.length} parts together` : rows.length > 1 ? `${rows.length} machines` : "print"}</Button></>}>
-    <div class="max-w-[720px] mx-auto"><Head i={i} k={k} f={f} />
+    <div><Head i={i} k={k} f={f} />
     {rows.map((r, n) => {
       const on = open === n, ok = rowOk(r, n), pcs = pcsOf(r), names = simple || r.free ? r.picked.map((id) => spoolName(id)?.t).filter(Boolean) : csOf(r).map((c) => spoolName(r.sp[c])?.t).filter(Boolean);
       const dup = idsOf(r, simple).some((id) => takenBy(n).includes(id)), sameMachine = !!r.machine && rows.some((x, j) => j !== n && x.machine === r.machine);
@@ -377,9 +373,9 @@ export function FinishPrint({ o, k, run, onClose, simple }: { o: Order; k: numbe
   const weighOk = Object.values(off).every((v) => v !== null && v > 0);
   const done = () => { finishPlates(o, k, run.id, { plates, perPlate: per, wasted, spools: {}, gpp: {}, later: true, hours: hrs, reason: why, partG: run.partsOn ? pg : undefined }); for (const [id, g] of Object.entries(off)) if (g) unloadSpool(id, g); onClose(); };
   const when = run.at ? new Date(run.at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) : "";
-  return <Sheet huge open onClose={onClose} title={`■ Complete print · ${i.name}`}
+  return <Sheet open guard onClose={onClose} title={`Complete print · ${i.name}`}
     footer={<><Button variant="outline" class="mr-auto text-red" onClick={() => { cancelRun(run.id); onClose(); }}>Cancel this run</Button><Button variant="outline" onClick={onClose}>Close</Button><Button onClick={done} disabled={!pcs || (wasted > 0 && !why.trim()) || !weighOk} title={!weighOk ? "Weigh each spool coming off" : wasted > 0 && !why.trim() ? "Pick why the pieces failed" : undefined}>Complete log</Button></>}>
-    <div class="max-w-[680px] mx-auto"><Head i={i} k={k} f={f}><span class="inline-block rounded-md bg-amb-bg text-amb text-meta font-bold px-2 py-0.5 mb-1">ON PLATE{run.printer ? ` · ${run.printer}` : ""}{run.partsOn ? ` · ${run.partsOn.length} parts together` : run.part ? ` · ${run.part}` : ""}{when ? ` · started ${when}` : ""}</span></Head>
+    <div><Head i={i} k={k} f={f}><span class="inline-block rounded-md bg-amb-bg text-amb text-meta font-bold px-2 py-0.5 mb-1">ON PLATE{run.printer ? ` · ${run.printer}` : ""}{run.partsOn ? ` · ${run.partsOn.length} parts together` : run.part ? ` · ${run.part}` : ""}{when ? ` · started ${when}` : ""}</span></Head>
     <div class="flex flex-wrap items-end gap-2 p-3 rounded-xl bg-c1">
       {simple ? <label class="flex flex-col gap-1 text-meta text-c2">Pieces printed<input type="number" min={1} class={inp} value={per} onInput={(e) => setPer(Math.max(1, n0((e.target as HTMLInputElement).value)))} /></label> : <>
       <label class="flex flex-col gap-1 text-meta text-c2">Plates<input type="number" min={1} class={inp} value={plates} onInput={(e) => setPlates(Math.max(1, n0((e.target as HTMLInputElement).value)))} /></label>
@@ -459,7 +455,7 @@ function EditColours({ o, onClose }: { o: Order; onClose: () => void }) {
     for (const [c, g] of Object.entries(gpp)) { const hit = Object.keys(ren).find((k) => eq(k, c)); const to = hit === undefined ? c : ren[hit]; if (to) out[to] = (out[to] ?? 0) + g; } return out; };
   const save = () => { patchOrder(o, { floorCols: extra, items: o.items.map((i, k) => ({ ...i, colours: sel[k], gpp: gppOf(i.gpp) })) }); onClose(); };
   const pick = "h-9 px-2 rounded-lg text-body font-semibold cursor-pointer";
-  return <Sheet huge open onClose={onClose} title={`Edit colours · ${o.no}`}
+  return <Sheet open onClose={onClose} title={`Edit colours · ${o.no}`}
     footer={<><button type="button" onClick={() => { setAdding(!adding); setEdit(null); }} class={`${pick} mr-auto border border-dashed border-grn text-grn`}>＋ Add colour from store</button>
       <Button variant="outline" onClick={onClose}>Cancel</Button><Button onClick={save}>Save colours</Button></>}>
     <p class="t-meta mb-3">Tap a box to tick the colours each design uses. Tap a colour's name to change it to a store colour or remove it. Striped columns have no stock in the store.</p>
@@ -496,13 +492,13 @@ function EditLines({ o, onClose }: { o: Order; onClose: () => void }) {
     o.items.forEach((old, k) => { const nw = items[k]; if (!nw) return; const f = floorLine(o, old); const drop = Math.max(0, f.printed + f.extra - (nw.printed ?? 0)) + Math.max(0, f.wasted - (nw.failed ?? 0));
       if (drop > 0) { what.push(`${old.name} −${drop} pcs`); for (const [c, x] of Object.entries(gramsFor(old, drop))) g[c] = (g[c] ?? 0) + x; } });
     return { g, text: what.join(" · ") }; };
-  const commit = (back: boolean) => { if (back && ask) returnGrams(o, "Correction", ask.g); saveFloorLines(o, items.filter((i) => i.name.trim())); onClose(); };
+  const commit = (back: boolean) => { o.items.forEach((old, k) => items[k]?.name.trim() && renameLine(o, old.name, items[k].name)); if (back && ask) returnGrams(o, "Correction", ask.g); saveFloorLines(o, items.filter((i) => i.name.trim())); onClose(); };
   const save = () => { const r = returns(); if (Object.keys(r.g).length) setAsk(r); else commit(false); };
   const inp = "h-9 px-2 rounded-lg bg-c1 text-body w-full min-w-0";
   if (ask) { const total = Object.values(ask.g).reduce((a, x) => a + x, 0); return <Sheet open onClose={() => setAsk(null)} title="Return grams to stock?"
     footer={<><Button variant="outline" onClick={() => setAsk(null)}>Cancel</Button><Button variant="outline" onClick={() => commit(false)}>No, keep stock</Button><Button onClick={() => commit(true)}>Yes, return {total} g</Button></>}>
     <p class="text-body leading-relaxed">{ask.text}.<br />That's about <b>{total} g</b> ({Object.entries(ask.g).map(([c, x]) => `${c} ${x}`).join(" · ")}).</p></Sheet>; }
-  return <Sheet huge open onClose={onClose} title={`Edit line items · ${o.no}`}
+  return <Sheet open guard onClose={onClose} title={`Edit line items · ${o.no}`}
     footer={<><Button variant="outline" class="mr-auto" onClick={() => setItems([...items, { name: "", material: items[0]?.material ?? "PLA", colour: "", qty: 1, price: 0, cost: 0 }])}>＋ Add line item</Button><Button variant="outline" onClick={onClose}>Cancel</Button><Button onClick={save}>Save changes</Button></>}>
     <p class="t-meta mb-3">Fix any mistake. Nothing changes until you save. Removing a row hides it from this sheet only; the order keeps it.</p>
     <div class="overflow-x-auto"><table class="w-full min-w-[860px] border-collapse text-body">

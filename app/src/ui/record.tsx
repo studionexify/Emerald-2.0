@@ -1,5 +1,5 @@
 import { sortAbc } from "../mock/types";
-/** Records: every list row opens an inline pane — facts, edit form, retire/restore, duplicate, delete to Bin. */
+/** Records: every list row opens an window — facts, edit form, retire/restore, duplicate, delete to Bin. */
 import type { Signal } from "@preact/signals";
 import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
@@ -23,7 +23,7 @@ export const Actions = ({ children, end }: { children: ComponentChildren; end?: 
 /** Labelled values in an even two-column grid. */
 export function Facts({ items }: { items: [string, ComponentChildren][] }) {
   return (
-    <dl class="grid grid-cols-2 gap-x-4 gap-y-3">
+    <dl class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-x-4 gap-y-3">
       {items.map(([l, v]) => (
         <div key={l} class="min-w-0">
           <dt class="text-meta font-medium text-c3">{l}</dt>
@@ -83,7 +83,7 @@ const groupsOf = <T,>(fields: FDef<T>[], r: T) => {
 
 export function FormGrid<T>({ fields, draft, set, memo }: { fields: FDef<T>[]; draft: T; set: (p: Partial<T>) => void; memo?: (k: keyof T & string) => string[] }) {
   const grid = (fs: FDef<T>[]) => (
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
       {fs.map((f) => (
         <div key={f.k} class={f.wide || f.type === "textarea" ? "sm:col-span-2" : ""}>
           <Field label={f.suffix ? `${f.label} (${f.suffix})` : f.label}>{f.view ? f.view(draft) : <Input f={f} row={draft} memo={memo?.(f.k)} value={(draft as Record<string, unknown>)[f.k]} on={(v) => set({ [f.k]: v, ...(f.then?.(v, { ...draft, [f.k]: v } as T) ?? {}) } as Partial<T>)} />}</Field>
@@ -149,10 +149,10 @@ export function useRecord<T extends { id: string; active?: boolean }>(c: Cfg<T>)
   if (draft) {
     detail = (
       <div>
-        <DetailHead title={isNew ? `New ${c.kind.toLowerCase()}` : `Edit · ${c.title(draft)}`} onClose={close} />
+        <DetailHead guard title={isNew ? `New ${c.kind.toLowerCase()}` : `Edit · ${c.title(draft)}`} onClose={close} />
         {hint && <p class="rounded-lg bg-c1 px-3 py-2 text-meta mb-3">{hint}</p>}
         <FormGrid fields={c.fields} draft={draft} set={set} memo={memo} />
-        <div class="mt-4"><Actions><Button icon="check" onClick={save}>Save</Button><Button variant="outline" onClick={() => (isNew ? close() : setDraft(null))}>Cancel</Button></Actions></div>
+        <div class="win-foot"><Button variant="outline" onClick={() => (isNew ? close() : setDraft(null))}>Cancel</Button><Button icon="check" onClick={save}>Save</Button></div>
       </div>
     );
   } else if (cur) {
@@ -162,16 +162,6 @@ export function useRecord<T extends { id: string; active?: boolean }>(c: Cfg<T>)
       <div>
         <DetailHead title={c.title(cur)} onClose={close} />
         {retired && <p class="text-meta font-semibold bg-c1 rounded-lg px-3 py-2 mb-3">Retired — off every picker. Old records keep the name.</p>}
-        <div class="mb-4 flex flex-wrap items-center gap-2">
-          <Button icon="edit" onClick={() => setDraft({ ...cur })}>Edit</Button>
-          {c.actions?.(cur, p)}
-          <span class="flex-1" />
-          <Menu label={`More for ${c.title(cur)}`} items={[
-            { label: "Duplicate", hidden: !!c.noDuplicate, on: () => { const n = { ...cur, id: uid(), slot: undefined }; c.sig.value = [n, ...c.sig.value]; log(`Duplicated ${c.kind.toLowerCase()}`, c.title(n), c.logKind ?? "stock"); setId(n.id); } },
-            { label: retired ? "Restore" : "Retire", hidden: !("active" in cur), on: () => p({ active: retired } as Partial<T>, retired ? `Restored ${c.kind.toLowerCase()}` : `Retired ${c.kind.toLowerCase()}`) },
-            { label: "Delete", danger: true, hidden: !!c.noDelete, on: () => { ask(`Delete ${c.title(cur)}? It goes to the Bin for 7 days.`, { ok: "Delete" }).then((ok) => { if (!ok) return; toBin(c.kind, cur, c.title(cur), me.value?.name ?? "You"); log(`Deleted ${c.kind.toLowerCase()}`, c.title(cur), c.logKind ?? "stock"); close(); }); } },
-          ]} />
-        </div>
         {c.facts && <Facts items={c.facts(cur)} />}
         {c.extra?.(cur, p)}
         <div class="mt-4 border-t border-line pt-1">
@@ -180,6 +170,15 @@ export function useRecord<T extends { id: string; active?: boolean }>(c: Cfg<T>)
               <Facts items={fs.map((f) => [f.label, f.show ? f.show(cur) : fmt((cur as Record<string, unknown>)[f.k], f.suffix)] as [string, ComponentChildren])} />
             </Reveal>
           ))}
+        </div>
+        <div class="win-foot">
+          <Menu label={`More for ${c.title(cur)}`} items={[
+            { label: "Duplicate", hidden: !!c.noDuplicate, on: () => { const n = { ...cur, id: uid(), slot: undefined }; c.sig.value = [n, ...c.sig.value]; log(`Duplicated ${c.kind.toLowerCase()}`, c.title(n), c.logKind ?? "stock"); setId(n.id); } },
+            { label: retired ? "Restore" : "Retire", hidden: !("active" in cur), on: () => p({ active: retired } as Partial<T>, retired ? `Restored ${c.kind.toLowerCase()}` : `Retired ${c.kind.toLowerCase()}`) },
+            { label: "Delete", danger: true, hidden: !!c.noDelete, on: () => { ask(`Delete ${c.title(cur)}? It goes to the Bin for 7 days.`, { ok: "Delete" }).then((ok) => { if (!ok) return; toBin(c.kind, cur, c.title(cur), me.value?.name ?? "You"); log(`Deleted ${c.kind.toLowerCase()}`, c.title(cur), c.logKind ?? "stock"); close(); }); } },
+          ]} />
+          {c.actions?.(cur, p)}
+          <Button icon="edit" onClick={() => setDraft({ ...cur })}>Edit</Button>
         </div>
       </div>
     );

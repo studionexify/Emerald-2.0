@@ -159,6 +159,8 @@ export function segmentOf(o: { type: string; size?: string; customer: string }):
 
 /** Cross-page jump: set the order to open, then navigate to its production page (read once by the page). */
 export const openOrderSig = signal<string | null>(null);
+/** An invoice id or client name to open on the page being visited (search, an order's papers). */
+export const openRecSig = signal<string | null>(null);
 /** Where the order panel was opened from, so Back returns to the same screen with the same order open. */
 export const returnSig = signal<{ path: string; no: string; scroll: number } | null>(null);
 /** Open sections per order, kept across navigation. */

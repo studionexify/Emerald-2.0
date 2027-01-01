@@ -2,11 +2,12 @@
  * Client orders: from the quotation to the print.
  *  1. Create the quotation, check it, send it (PDF, WhatsApp, e-mail).
  *  2. Record the client's answer. "Approved" asks only for how it was approved and the print details, then sends the order to Production.
- * Opened from the Client tab (row button) and from the order panel.
+ * Opens on Sales › Quotation only, whichever page asked for it.
  */
-import { useEffect, useMemo, useState } from "preact/hooks";
-import { Button, Field, Icon, inputCls, Sheet } from "../../ui";
-import { clientsSig, inr, orderTotal, quotesSig, shortDate, spoolsSig, type Order, type Quote } from "../../data";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { Button, Field, Icon, inputCls, Sheet, toast } from "../../ui";
+import { navigate } from "../../router";
+import { clientsSig, inr, openOrderSig, orderTotal, today, quotesSig, shortDate, spoolsSig, type Order, type Quote } from "../../data";
 import { approveOrder, declineQuote, ensureQuote, isPlaceholderName, markSent, orderById, putQuote, quoteLines, quoteOf, reopenQuote, saveClient } from "../../data/quoting";
 import { DocSheet, fromQuote } from "./Doc";
 
@@ -14,13 +15,15 @@ const dig = (s: string) => { const d = s.replace(/\D/g, ""); return d.length ===
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const Chip = ({ tone, children }: { tone: "grn" | "amb" | "red" | "mute"; children: preact.ComponentChildren }) => <span class={`inline-flex items-center rounded-full px-2.5 h-6 text-meta font-semibold whitespace-nowrap ${tone === "grn" ? "bg-grn-bg text-grn" : tone === "amb" ? "bg-amb-bg text-amb" : tone === "red" ? "bg-red-bg text-red" : "bg-c1 text-c3"}`}>{children}</span>;
 const Block = ({ n, title, state, children, open }: { n: number; title: string; state?: preact.ComponentChildren; children: preact.ComponentChildren; open?: boolean }) => (
-  <section class="rounded-2xl border border-line bg-c0 min-w-0">
+  <section data-step={n} class="rounded-2xl border border-line bg-c0 min-w-0 scroll-mt-4">
     <div class="flex items-center gap-2.5 px-3.5 pt-3"><span class="w-6 h-6 rounded-full bg-acc text-on-acc text-meta font-bold flex items-center justify-center shrink-0">{n}</span><h3 class="text-body font-semibold flex-1 min-w-0">{title}</h3>{state}</div>
     <div class="px-3.5 pb-3.5 pt-2.5 grid gap-3" data-open={open ? "" : undefined}>{children}</div>
   </section>
 );
 
-export function QuoteFlow({ order, onClose, start }: { order: Order; onClose: () => void; start?: "approve" }) {
+export function QuoteFlow({ order, onClose, start }: { order: Order; onClose: () => void; /** the step to show first */ start?: "send" | "approve" }) {
+  const left = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (start) setTimeout(() => left.current?.querySelector(start === "send" ? "[data-step='3']" : "[data-step='4']")?.scrollIntoView({ block: "start" }), 80); }, []);
   const o = orderById(order.id) ?? order;
   const q = quotesSig.value.find((x) => x.orderNo === o.no && x.id === quoteOf(o)?.id);
   const cl = clientsSig.value.find((c) => c.name.trim().toLowerCase() === o.customer.trim().toLowerCase());
@@ -36,7 +39,9 @@ export function QuoteFlow({ order, onClose, start }: { order: Order; onClose: ()
   const commitClient = () => { if (name.trim() && (name.trim() !== o.customer || phone !== (cl?.phone ?? "") || email !== (cl?.email ?? ""))) saveClient(o, { name, phone, email }); };
   const commitAddr = () => { if (q && addr !== (q.address ?? "")) putQuote(q.id, { address: addr.trim() || undefined }); if (name.trim()) saveClient(o, { name, address: addr }); };
   const create = () => { commitClient(); ensureQuote(orderById(o.id) ?? o); };
-  const upd = (p: Partial<Quote>) => q && putQuote(q.id, p);
+  /* changed after it was sent: the client holds an older version, so it counts as not sent again */
+  const upd = (p: Partial<Quote>) => q && putQuote(q.id, { ...p, ...(q.sent ? { sent: undefined, via: undefined } : {}) });
+  const expired = !!q && q.outcome === "open" && q.valid < today();
   const setGst = (incl: boolean) => q && putQuote(q.id, { inclGst: incl, lines: quoteLines(o, incl, q.gstRate) });
   const gstOf = (x: Quote) => x.lines.reduce((s, l) => s + l.qty * l.rate, 0);
   const total = q ? r2(gstOf(q) * (1 + q.gstRate / 100)) : 0;
@@ -61,20 +66,24 @@ export function QuoteFlow({ order, onClose, start }: { order: Order; onClose: ()
   const approve = () => {
     const patch = o.items.map((i, k) => ({ ...i, material: items[k]?.material || i.material, colour: items[k]?.colour ?? i.colour }));
     approveOrder(o, { note, po, items: patch }); onClose();
+    toast(`${o.no} approved and in Production`, () => { openOrderSig.value = o.no; navigate("/work"); }, "Open order");
   };
+  const answer = () => { setMode("approve"); setTimeout(() => left.current?.querySelector("[data-step='4']")?.scrollIntoView({ block: "start" }), 30); };
   const outcome = q?.outcome;
   const status = outcome === "approved" ? <Chip tone="grn">Approved</Chip> : outcome === "lost" ? <Chip tone="red">Declined</Chip> : q?.sent ? <Chip tone="amb">Sent {shortDate(q.sent)}{q.via ? ` · ${q.via}` : ""}</Chip> : q ? <Chip tone="mute">Not sent yet</Chip> : <Chip tone="mute">Not created</Chip>;
 
   return (
-    <Sheet xl onClose={onClose} title={<span class="flex items-center gap-2.5 flex-wrap"><span>Quotation · {o.no}</span>{status}</span>}
-      footer={<div class="flex-1 min-w-0 !h-auto flex items-center gap-3 flex-wrap [&_button]:!h-9">
-        <p class="text-meta min-w-0 flex-1 break-words">{msg || (q ? `Total ${inr(total)} incl. GST` : "Create the quotation to see the document.")}</p>
+    <Sheet flush onClose={onClose} title={<span class="flex items-center gap-2.5 flex-wrap"><span>Quotation · {o.no}</span>{status}</span>}
+      footer={<>
+        <p class="text-body font-medium min-w-0 mr-auto max-md:!basis-full break-words">{msg || (q ? `Total ${inr(total)} incl. GST` : "Create the quotation to see the document.")}</p>
         <Button variant="outline" onClick={onClose}>Close</Button>
-      </div>}>
-      <div class="h-full min-h-0 lg:grid lg:grid-cols-[minmax(360px,460px)_minmax(0,1fr)]">
-        <div class="h-full min-h-0 overflow-y-auto overscroll-contain p-4 grid gap-3 content-start lg:border-r lg:border-line">
+        {ready && outcome === "open" && !mode && !done && (q?.sent ? <Button icon="check" onClick={answer}>Client approved</Button> : <Button icon="in" disabled={!!busy} onClick={() => run("download")}>{busy === "download" ? "Making PDF…" : "Download PDF"}</Button>)}
+      </>}>
+      <div class="h-full min-h-0 xl:grid xl:grid-cols-[minmax(400px,1fr)_minmax(0,1.1fr)]">
+        <div ref={left} class="h-full min-h-0 overflow-y-auto overscroll-contain p-4 md:px-6 grid gap-3 content-start xl:border-r xl:border-line">
           {o.blocked && /declined/i.test(o.blocked) && <div class="rounded-xl bg-red-bg text-red px-3 py-2 text-body flex items-center gap-2"><span class="flex-1 min-w-0 break-words">{o.blocked}</span><button type="button" class="underline font-semibold cursor-pointer !min-h-0" onClick={() => reopenQuote(o)}>Reopen</button></div>}
-          {done && <div class="rounded-xl bg-grn-bg text-grn px-3 py-2 text-body font-medium">Approved and in {stage === "production" ? "Production" : stage}. Start printing from the Floor button on the Client tab.</div>}
+          {done && <div class="rounded-xl bg-grn-bg text-grn px-3 py-2 text-body font-medium">Approved and in {stage === "production" ? "Production" : stage}. <button type="button" class="underline font-semibold cursor-pointer !min-h-0" onClick={() => { onClose(); openOrderSig.value = o.no; navigate("/work"); }}>Open the order</button></div>}
+          {expired && <div class="rounded-xl bg-amb-bg text-amb px-3 py-2 text-body">This quote ended on {shortDate(q!.valid)}. Set a new “Valid until” date below before sending it, or approve it if the client still agrees.</div>}
 
           <Block n={1} title="Client" state={named ? <Chip tone="grn">Ready</Chip> : <Chip tone="amb">Name needed</Chip>}>
             <Field label="Name"><input class={inputCls} value={name} placeholder="Client name" onInput={(e) => setName((e.target as HTMLInputElement).value)} onBlur={commitClient} /></Field>
@@ -91,7 +100,7 @@ export function QuoteFlow({ order, onClose, start }: { order: Order; onClose: ()
                 <div class="grid grid-cols-2 gap-2.5"><Field label="Valid until"><input class={inputCls} type="date" value={q.valid} onInput={(e) => upd({ valid: (e.target as HTMLInputElement).value })} /></Field>
                   <label class="flex items-end gap-2 text-meta pb-1.5 cursor-pointer"><input type="checkbox" checked={!!q.inclGst} onChange={(e) => setGst((e.target as HTMLInputElement).checked)} /><span>Order prices already include {q.gstRate}% GST</span></label></div>
                 <div class="grid gap-1.5">{q.lines.map((l, k) => (
-                  <div key={k} class="grid grid-cols-[minmax(0,1fr)_3.5rem_5.5rem] gap-1.5 items-end">
+                  <div key={k} class="grid grid-cols-[minmax(0,1fr)_4.5rem_6rem] gap-1.5 items-end">
                     <Field label={k === 0 ? "Item" : ""}><input class={inputCls} value={l.desc} onInput={(e) => upd({ lines: q.lines.map((x, j) => (j === k ? { ...x, desc: (e.target as HTMLInputElement).value } : x)) })} /></Field>
                     <Field label={k === 0 ? "Qty" : ""}><input class={`${inputCls} num`} type="number" min={1} value={l.qty} onInput={(e) => upd({ lines: q.lines.map((x, j) => (j === k ? { ...x, qty: Number((e.target as HTMLInputElement).value) || 0 } : x)) })} /></Field>
                     <Field label={k === 0 ? "Price ex-GST" : ""}><input class={`${inputCls} num`} type="number" step="any" value={l.rate} onInput={(e) => upd({ lines: q.lines.map((x, j) => (j === k ? { ...x, rate: Number((e.target as HTMLInputElement).value) || 0 } : x)) })} /></Field>
@@ -145,7 +154,7 @@ export function QuoteFlow({ order, onClose, start }: { order: Order; onClose: ()
             </div>}
           </Block>
         </div>
-        <div class="h-full min-h-0 overflow-auto bg-canvas p-4 max-lg:hidden">
+        <div class="h-full min-h-0 overflow-auto bg-canvas p-4 max-xl:hidden">
           {q ? <div class="mx-auto max-w-[820px]"><DocSheet d={fromQuote(q)} /></div>
             : <div class="h-full min-h-[260px] rounded-2xl border border-dashed border-c2/60 flex items-center justify-center text-center p-6 text-c3 text-body"><span><Icon name="doc" size={22} /><br />The quotation document appears here once you create it.</span></div>}
         </div>

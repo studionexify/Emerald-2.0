@@ -1,12 +1,12 @@
 /** The design view: a side column on desktop, a centred window on tablet and phone. Loaded only when a design is opened. */
 import { useEffect, useRef, useState } from "preact/hooks";
-import { ask, Button, DetailHead, Icon, Sheet } from "../ui";
+import { ask, Button, Icon, Sheet } from "../ui";
 import { inr, shortDate } from "../data";
 import { buildPack, catName, catsOf, cleanLink, deleteDesign, downloadFile, downloadPhoto, materialUsage, openSink, reupload, usedIn, type NxDesign } from "../data/nexder";
 import { isQueued } from "../data/nexder-queue";
 import { chipCls, g, kind, mb, mins, Pic } from "./nexder-ui";
 
-export function ViewPanel({ d, writable, inline, hidden, onClose, onEdit, onShare, onAssign }: { d: NxDesign; writable: boolean; /** shown in the side column on desktop (several designs can be compared by clicking one after another); otherwise a centred window */ inline?: boolean; /** another dialog (share, assign) is open on top */ hidden?: boolean; onClose: () => void; onEdit: () => void; onShare: () => void; onAssign: () => void }) {
+export function ViewPanel({ d, writable, hidden, onClose, onEdit, onShare, onAssign }: { d: NxDesign; writable: boolean; /** another dialog (share, assign) is open on top */ hidden?: boolean; onClose: () => void; onEdit: () => void; onShare: () => void; onAssign: () => void }) {
   const [i, setI] = useState(0), [busy, setBusy] = useState(""), [missing, setMissing] = useState(""), asking = useRef(false);
   const ph = d.photos[Math.min(i, d.photos.length - 1)];
   const usage = materialUsage(d.id), total = usage.reduce((a, u) => a + u.total, 0), link = d.source ? cleanLink(d.source) : null;
@@ -24,15 +24,15 @@ export function ViewPanel({ d, writable, inline, hidden, onClose, onEdit, onShar
   const del = async () => { asking.current = true; const yes = await ask(`Delete “${d.name}”? It goes to the Bin, and its files to Google Drive's trash until the Bin is emptied. ${usedIn(d).length ? `It is used in ${usedIn(d).join(", ")}, so the number ${d.no} is retired: it stays blank and is never given to another design.` : `It is not used anywhere, so the number ${d.no} goes to the next design added.`}`, { ok: "Delete design" }); asking.current = false; if (yes) { const e = await deleteDesign(d); if (e) setMissing(e); else onClose(); } };
   const pend = d.photos.filter((p) => p.pend && !p.drive);
   const photos = (
-        <div class={`min-w-0 flex flex-col gap-2 ${inline ? "" : "md:min-h-0"}`}>
-          <div class={`rounded-2xl overflow-hidden bg-c1 ${inline ? "aspect-[4/3]" : "aspect-square md:aspect-auto md:flex-1 md:min-h-0"}`}><div class="relative w-full h-full"><Pic id={ph?.id} alt={d.name} class="!object-contain" />
+        <div class={`min-w-0 flex flex-col gap-2 md:min-h-0`}>
+          <div class={`rounded-2xl overflow-hidden bg-c1 aspect-square md:aspect-auto md:flex-1 md:min-h-0`}><div class="relative w-full h-full"><Pic id={ph?.id} alt={d.name} class="!object-contain" />
             {ph && writable && <button type="button" aria-label={`Download photo ${i + 1}`} title="Download this photo" disabled={busy === "ph" + ph.id} onClick={() => getPhoto(ph)} class="absolute right-2 bottom-2 h-8 px-3 !min-h-0 rounded-full bg-c0/90 border border-line text-meta font-semibold inline-flex items-center gap-1 cursor-pointer shadow"><Icon name="in" size={13} />{busy === "ph" + ph.id ? "…" : "Download"}</button>}</div></div>
           {d.photos.length > 1 && <div class="flex gap-1.5 overflow-x-auto shrink-0">{d.photos.map((p, k) => (
             <button key={p.id} type="button" onClick={() => setI(k)} aria-label={`Photo ${k + 1}`} aria-pressed={k === i} class={`w-11 h-11 !min-h-0 shrink-0 rounded-lg overflow-hidden bg-c1 p-0 cursor-pointer ${k === i ? "ring-2 ring-c4" : ""}`}><Pic id={p.id} alt="" /></button>))}</div>}
         </div>
   );
   const details = (
-        <div class={`min-w-0 flex flex-col gap-3 text-body ${inline ? "" : "md:min-h-0 md:overflow-y-auto overscroll-contain"}`}>
+        <div class={`min-w-0 flex flex-col gap-3 text-body md:min-h-0 md:overflow-y-auto overscroll-contain`}>
           <div class="flex items-end gap-3 flex-wrap shrink-0"><div><div class="t-meta">Number</div><div class="num text-fig font-semibold leading-none mt-0.5">{d.no}</div></div>
             <div class="ml-auto flex flex-wrap justify-end gap-1">{catsOf(d).length ? catsOf(d).map((id) => <span key={id} class={`${chipCls} bg-c1 text-c3`}>{catName(id)}</span>) : <span class="t-meta">No category</span>}</div></div>
           {(d.price || d.designer || link || d.sizes?.length) ? <div class="grid gap-1 rounded-xl bg-c1/50 px-3 py-2 shrink-0">
@@ -67,22 +67,12 @@ export function ViewPanel({ d, writable, inline, hidden, onClose, onEdit, onShar
             {writable && <button type="button" onClick={del} class="text-meta text-red underline underline-offset-2 cursor-pointer !min-h-0">Delete design</button>}</div>
         </div>
   );
-  if (inline) return (
-    <div class="flex flex-col min-h-full gap-3.5">
-      <DetailHead title={d.name} onClose={onClose} />
-      {photos}
-      {details}
-      <div class="sticky -bottom-4 -mx-4 -mb-4 mt-auto border-t border-line bg-c0 px-4 py-3 flex gap-2 [&>*]:flex-1">{<><Button variant="outline" icon="share" onClick={onShare}>Share</Button>
-        {writable && <Button variant="outline" icon="edit" onClick={onEdit}>Edit</Button>}
-        {writable && <Button icon="link" onClick={onAssign}>Assign to order</Button>}</>}</div>
-    </div>
-  );
   return (
-    <Sheet win open={!hidden} onClose={() => { if (!asking.current) onClose(); }} title={<span title={d.name}>{d.name}</span>}
-      footer={<div class="flex-1 min-w-0 !h-auto flex gap-2 [&>*]:flex-1 [&_button]:!h-9 pb-1">{<><Button variant="outline" icon="share" onClick={onShare}>Share</Button>
+    <Sheet flush open={!hidden} onClose={() => { if (!asking.current) onClose(); }} title={<span title={d.name}>{d.name}</span>}
+      footer={<><Button variant="outline" icon="share" onClick={onShare}>Share</Button>
         {writable && <Button variant="outline" icon="edit" onClick={onEdit}>Edit</Button>}
-        {writable && <Button icon="link" onClick={onAssign}>Assign to order</Button>}</>}</div>}>
-      <div class="md:h-full grid md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] gap-x-5 gap-y-3 px-4 pb-3 md:pb-2">
+        {writable && <Button icon="link" onClick={onAssign}>Assign to order</Button>}</>}>
+      <div class="md:h-full grid md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] gap-x-6 gap-y-3 px-4 md:px-6 py-4">
         {photos}
         {details}
       </div>

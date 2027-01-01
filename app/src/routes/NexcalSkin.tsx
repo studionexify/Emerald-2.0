@@ -2,6 +2,8 @@
  *  Its settings are Emerald's own: the skin reads and writes nexcalSig / nexresSig instead of its private localStorage. */
 import skinRaw from "./nexcal-skin.html?raw";
 import { nexcalSig, nexresSig } from "../data/pricing";
+import { OTHERS_TABS } from "../nav";
+import { SectionTabs } from "../ui";
 
 const LOAD_OLD = `function load(){let s={};try{s=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){}`;
 const SAVE_OLD = `function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}`;
@@ -21,7 +23,7 @@ const doc = (tab: string) =>
   `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body><script>location.hash="${tab}"<\/script>${skin}</body></html>`;
 
 function Skin({ tab }: { tab: "fdm" | "resin" }) {
-  return <iframe title="Nexcal" srcDoc={doc(tab)} class="block w-full h-full border-0 bg-canvas" />;
+  return <div class="h-full min-h-0 flex flex-col"><div class="shrink-0 px-3 md:px-5 2xl:px-6 pt-1 bg-canvas"><SectionTabs tabs={OTHERS_TABS} /></div><iframe title="Nexcal" srcDoc={doc(tab)} class="block w-full flex-1 min-h-0 border-0 bg-canvas" /></div>;
 }
 export const NexcalFdm = () => <Skin tab="fdm" />;
 export const NexcalResin = () => <Skin tab="resin" />;

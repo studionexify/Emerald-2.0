@@ -29,7 +29,7 @@ function MoveSheet({ l, onClose }: { l: WhLine; onClose: () => void }) {
     onClose();
   };
   const inp = "h-10 w-full px-2.5 rounded-lg border border-line bg-c0 text-body";
-  return <Sheet onClose={onClose} title={`Move ${l.item}`} footer={<div class="flex gap-2 justify-end"><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={!ok} onClick={save}>{off ? "Write off" : "Move"}</Button></div>}>
+  return <Sheet guard onClose={onClose} title={`Move ${l.item}`} footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={!ok} onClick={save}>{off ? "Write off" : "Move"}</Button></>}>
     <div class="grid gap-3 text-body">
       <p class="t-meta">From {l.orderNo} · {l.customer || TYPE_LABEL[l.type]} · {l.onHand} on hand ({l.reserved} reserved for its order, {l.free} free)</p>
       <label class="grid gap-1">Pieces<input type="number" min={1} max={l.onHand} value={qty} onInput={(e) => setQty(Number((e.target as HTMLInputElement).value))} class={inp} /></label>

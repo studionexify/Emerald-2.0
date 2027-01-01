@@ -7,7 +7,7 @@ import { booksModeSig, canSwitchMode, MODE_LABEL, type BooksMode } from "../data
 import { ask, askText, KV, Pick, Button, Card, Empty, Field, Icon, inputCls, Page, Section, Status, Disclosure, Waterfall } from "../ui";
 import { Table } from "../ui/table";
 import { Actions, Inspect } from "../ui/record";
-import { binSig, restoreBin, purgeBin, canRestore, today, log, type Log, type Binned, attention, batchesSig, can, changePassword, isLastOwner, logsSig, MATRIX, me, moduleOf, packSig, resetAll, resetPassword, ROLE_LABEL, saveUser, shortDate, spoolsSig, usersSig, type Role, type User } from "../data";
+import { binSig, restoreBin, purgeBin, canRestore, today, log, type Log, type Binned, openFrom, attention, batchesSig, can, changePassword, isLastOwner, logsSig, MATRIX, me, moduleOf, packSig, resetAll, resetPassword, ROLE_LABEL, saveUser, shortDate, spoolsSig, usersSig, type Role, type User } from "../data";
 
 const LOG_GROUP: Record<string, [string, string, string]> = { order: ["Orders & production", "work", "#6B8DB5"], stock: ["Stock & store", "box", "#C49A5A"], consumption: ["Consumption", "scale", "#9A86B8"], money: ["Money", "money", "#6E9C7C"] };
 const groupOfLog = (l: Log) => (l.kind && l.kind !== "order" ? l.kind : /task/i.test(l.action) ? "task" : /bin|deleted|restored/i.test(l.action) ? "bin" : "order");
@@ -94,7 +94,7 @@ export function Alerts() {
           <Disclosure key={g} open={list.length > 0} title={<span class="inline-flex items-center gap-2">{g}{list.some((a) => a.t === "danger") && <span class="w-1.5 h-1.5 rounded-full bg-warn" />}</span>} meta={`${list.length} · ${list.filter((a) => a.t === "danger").length} critical`}>
             <ul class="-mx-4 -mb-4 border-t border-line">
               {[...list].sort((a, b) => ["danger", "warn", "info"].indexOf(a.t) - ["danger", "warn", "info"].indexOf(b.t)).map((a, i) => (
-                <li key={i} class="border-t border-line first:border-0"><a href={a.href} class="flex items-center gap-2.5 min-h-9 py-1.5 px-4 hover:bg-c1/60 min-w-0"><span class={`w-1.5 h-1.5 rounded-full shrink-0 ${a.t === "danger" ? "bg-warn" : a.t === "warn" ? "bg-c4" : "bg-c2"}`} /><span class="text-body min-w-0 truncate flex-1">{a.text}</span><span class="t-meta whitespace-nowrap">{tone[a.t] === "blocked" ? "Critical" : tone[a.t] === "waiting" ? "Action" : "Upcoming"}</span></a></li>
+                <li key={i} class="border-t border-line first:border-0"><a href={a.href} onClick={() => openFrom(a)} class="flex items-center gap-2.5 min-h-9 py-1.5 px-4 hover:bg-c1/60 min-w-0"><span class={`w-1.5 h-1.5 rounded-full shrink-0 ${a.t === "danger" ? "bg-warn" : a.t === "warn" ? "bg-c4" : "bg-c2"}`} /><span class="text-body min-w-0 truncate flex-1">{a.text}</span><span class="t-meta whitespace-nowrap">{tone[a.t] === "blocked" ? "Critical" : tone[a.t] === "waiting" ? "Action" : "Upcoming"}</span></a></li>
               ))}
               {!list.length && <li class="t-meta px-3 py-2">All clear.</li>}
             </ul>

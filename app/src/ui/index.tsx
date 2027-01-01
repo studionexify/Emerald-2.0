@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/ho
 import { can, moduleOf } from "../data/auth";
 import { useLocation } from "../router";
 import { Icon } from "./icon";
-import { FilterSheet, isPhone, Sheet } from "./sheet";
+import { FilterSheet, isPhone, leaveTyped, Sheet } from "./sheet";
 
 export { Icon };
 export { toast } from "./toast";
@@ -67,7 +67,7 @@ export function Chip({ active, children, onClick }: { active?: boolean; children
 export type Tab = { href: string; label: string; /** similar tabs sit together: a divider on the bar, a heading under "More" */ group?: string; /** always under "More", however wide the screen */ more?: boolean };
 /** Section tabs: as many as fit stay visible, the rest open from "More". Same control on every screen size. */
 const split = (l: Tab[], i: number) => i > 0 && l[i].group !== l[i - 1].group;
-function SectionTabs({ tabs: all }: { tabs: Tab[] }) {
+export function SectionTabs({ tabs: all }: { tabs: Tab[] }) {
   const { path } = useLocation();
   const at = [...all].sort((a, b) => b.href.length - a.href.length).find((t) => path === t.href || path.startsWith(t.href + "/")), current = at?.href;
   const tabs = useMemo(() => all.filter((t) => can(moduleOf(t.href))), [all]);
@@ -188,52 +188,27 @@ export function Collapse({ open, children, id }: { open: boolean; children: Comp
   );
 }
 
-/** Detail: iPad/desktop put it in a fixed right column; phone slides it up as a full-height bottom sheet over the list.
-    The sheet closes through the detail's own DetailHead close button, so routes need no phone-specific code. */
+/** A page's list; its open record shows in the window. Closing (Esc, outside, Back) presses the record's own Close, so an unsaved form can ask first. */
 export function Split({ detail, children }: { detail: ComponentChildren | null; children: ComponentChildren }) {
-  const phone = isPhone.value;
   const ref = useRef<HTMLDivElement>(null);
-  const close = () => ref.current?.querySelector<HTMLButtonElement>("[data-close]")?.click();
-  const [hide, setHide] = useState(false);
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "i") { e.preventDefault(); setHide((h) => !h); } };
-    addEventListener("keydown", k); return () => removeEventListener("keydown", k);
-  }, []);
-  useEffect(() => setHide(false), [!!detail]);
-  if (hide && !phone) detail = null;
-  const [w, setW] = useState(() => { try { return Number(localStorage.getItem("emerald:inspW")) || 0; } catch { return 0; } });
-  const drag = (e: PointerEvent) => {
-    e.preventDefault(); const el = e.currentTarget as HTMLElement, x0 = e.clientX, w0 = el.parentElement!.getBoundingClientRect().width, cw = el.parentElement!.parentElement!.getBoundingClientRect().width;
-    const mv = (m: PointerEvent) => setW(Math.round(Math.max(320, Math.min(cw - 560, w0 + x0 - m.clientX))));
-    const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); document.body.style.cursor = ""; setW((v) => { try { localStorage.setItem("emerald:inspW", String(v)); } catch {} return v; }); };
-    document.body.style.cursor = "col-resize"; addEventListener("pointermove", mv); addEventListener("pointerup", up);
-  };
-  /* Too narrow for two columns (tablet, small laptop): the detail slides over the list instead of squeezing it. */
-  const root = useRef<HTMLDivElement>(null), [over, setOver] = useState(false);
-  useLayoutEffect(() => {
-    const el = root.current!, m = () => setOver(el.clientWidth < 1200); m();
-    const ro = new ResizeObserver(m); ro.observe(el); return () => ro.disconnect();
-  }, []);
-  const side = detail && !phone && !over;
   return (
-    <div ref={root} style={side && w ? { gridTemplateColumns: `minmax(0,1fr) min(${w}px, max(320px, calc(100% - 560px)))` } : undefined} class={`relative min-h-0 h-full ${side ? "md:grid md:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[minmax(0,1fr)_460px]" : ""}`}>
+    <div class="relative min-h-0 h-full">
       <div data-split-main class="page-scroll relative min-w-0 min-h-0 h-full overflow-y-auto overflow-x-auto overscroll-contain px-3 md:px-5 2xl:px-6 py-3 md:py-4">
         <div class="flex flex-col gap-5">{children}</div>
       </div>
-      {detail && !phone && over && <div class="absolute inset-0 z-10 bg-black/20 sheet-fade" onClick={close} aria-hidden="true" />}
-      {detail && !phone && <div ref={ref} class={over ? "absolute inset-y-0 right-0 z-20 w-[min(420px,88%)] shadow-2xl" : "relative min-w-0 min-h-0 h-full"}>
-        {!over && <div onPointerDown={drag} onDblClick={() => { setW(0); try { localStorage.removeItem("emerald:inspW"); } catch {} }} title="Drag to resize · double-click to reset" class="absolute -left-1.5 top-0 bottom-0 w-3 z-10 cursor-col-resize group"><span class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-1 h-10 rounded-full bg-line group-hover:bg-c3 transition-colors" /></div>}
-        <aside aria-label="Inspector (⌘I to hide)" class="sheet-fade relative min-w-0 min-h-0 h-full overflow-y-auto overscroll-contain bg-c0 border-l border-line p-4">{detail}</aside></div>}
-      {detail && phone && <Sheet full onClose={close}><div ref={ref} class="pt-1">{detail}</div></Sheet>}
+      {detail && <Sheet onClose={() => ref.current?.querySelector<HTMLButtonElement>("[data-close]")?.click()}><div ref={ref} data-rec>{detail}</div></Sheet>}
     </div>
   );
 }
 
-export function DetailHead({ title, onClose }: { title: ComponentChildren; onClose: () => void }) {
+/** Title and Close of a record shown in the window. */
+export function DetailHead({ title, onClose, guard }: { title: ComponentChildren; onClose: () => void; /** a form: ask before losing what was typed */ guard?: boolean }) {
+  const el = useRef<HTMLDivElement>(null), win = () => el.current!.closest<HTMLElement>("[data-window]");
+  useEffect(() => { delete win()?.dataset.typed; }, [guard]);
   return (
-    <div class="flex items-start gap-2 mb-3">
-      <h2 class="flex-1 text-head font-semibold tracking-tight min-w-0 break-words leading-snug pt-0.5">{title}</h2>
-      <button data-close class="w-11 h-11 md:w-8 md:h-8 -mr-1.5 max-md:-mt-1.5 shrink-0 rounded-lg text-c2 hover:text-c4 hover:bg-c1 flex items-center justify-center cursor-pointer" onClick={onClose} aria-label="Close details"><Icon name="close" size={17} /></button>
+    <div ref={el} class="win-head">
+      <h2 class="flex-1 min-w-0 text-head font-semibold tracking-tight break-words leading-snug">{title}</h2>
+      <button data-close class="win-x" onClick={() => (guard ? leaveTyped(win(), onClose) : onClose())} aria-label="Close"><Icon name="close" size={17} /></button>
     </div>
   );
 }

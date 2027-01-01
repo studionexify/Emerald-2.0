@@ -1,17 +1,17 @@
 import { sortAbc } from "../../mock/types";
 import { canSwitchMode, PAY_LABEL } from "../../data/mode";
-import { itemLabel, ordersSig, log, clientsSig, invoicesSig, quotesSig, shipmentsSig, openOrderSig, returnSig } from "../../data";
+import { itemLabel, ordersSig, log, clientsSig, invoicesSig, quotesSig, shipmentsSig, openOrderSig, openRecSig, RETURNED, returnSig } from "../../data";
 import { navigate, path, lazy } from "../../router";
 import { segmentOf, type Segment } from "../../data/inventory";
 import { vOrders } from "../../data";
 import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
-import { ask, askText, Button, DetailHead, Fold, Icon, Page, Status, type Tab } from "../../ui";
-import { startRun, finishRun, runHours, undoRun, gramsPerPiece, runSpools, spoolLabel, printersSig, lineProgress, orderProgress, storeMedia, shrinkImage, batchesSig, consume, duplicateOrder, inr, orderConsumption, orderTotal, packSig, patchOrder, shortDate, spoolsSig, STAGE_LABEL, historySig, designSig, photosSig, nowS, uid, UNIT, type ConKind, type Order } from "../../data";
+import { ask, askText, Button, DetailHead, Fold, Icon, isPhone, Page, Status, type Tab } from "../../ui";
+import { startRun, finishRun, runHours, undoRun, gramsPerPiece, runSpools, spoolLabel, printersSig, lineProgress, orderProgress, storeMedia, shrinkImage, batchesSig, consume, inr, isCancelled, orderConsumption, orderTotal, packSig, patchOrder, shortDate, spoolsSig, STAGE_LABEL, historySig, designSig, photosSig, nowS, uid, UNIT, type ConKind, type Order } from "../../data";
 import { Thumb } from "../../ui/media";
 import { PartsButton } from "./Parts";
 import { advancesOf } from "../../data/ledger";
-const AdvanceCard = lazy<{ order: Order; total: number }>(() => import("./Advance").then((m) => m.AdvanceCard));
+const AdvanceCard = lazy<{ order: Order }>(() => import("./Advance").then((m) => m.AdvanceCard));
 
 /** Order panel state for a list page: reopens the order you came back to (and its scroll). */
 export function useOpenOrder() {
@@ -26,18 +26,21 @@ export function useOpenOrder() {
 }
 export function WorkShell({ title, sub, actions, toolbar, detail, children, tabs }: { /** pages of the same section */ tabs?: Tab[]; title: string; sub?: string; actions?: ComponentChildren; toolbar?: ComponentChildren; detail?: ComponentChildren | null; children: ComponentChildren }) {
   const r = returnSig.value; const back = r && r.path !== path.value ? r : null;
-  return <Page title={title} sub={sub} actions={<>{back && <Button variant="outline" icon="left" onClick={() => navigate(back.path)}>Back to {back.no}</Button>}{actions}</>} tabs={tabs} toolbar={toolbar} detail={detail}>{children}</Page>;
+  return <Page title={title} sub={sub} actions={<>{back && <Button variant="outline" icon="back" onClick={() => navigate(back.path)}>Back to {back.no}</Button>}{actions}</>} tabs={tabs} toolbar={toolbar} detail={detail}>{children}</Page>;
 }
 
 
 import { RecordSheet } from "./RecordForms";
 import { STEP_LABEL, STEP_STAGE, stepOf, type Step } from "../../data/steps";
-import { ActHost, actOf, BY_HAND, moveWithUndo, type ActKind } from "./Act";
-import { PURPOSES } from "./NewOrder";
+import { ActHost, actOf, BY_HAND, moreFor, runAct, stepTo, type ActKind } from "./Act";
+import { EditOrder } from "./EditOrder";
+import { PURPOSES } from "./InHouseParts";
+import { Menu } from "../../ui/disclose";
+import { goQuote, owedOn } from "../../data/quoting";
 const MOVES: Step[] = ["quote", "print", "ready", "done"];
-/** One order, beside the list: its next step, its items, client, payment, papers. Render via the page's `detail` prop. */
+/** One order in its window: steps on top, items and papers side by side, its next step at the foot. Render via the page's `detail` prop. */
 export function OrderDetail({ order, onClose, onOpen }: { order: Order; onClose: () => void; onOpen: (o: Order) => void }) {
-  const [msg, setMsg] = useState(""); const [rec, setRec] = useState<string | null>(null), [doing, setDoing] = useState<ActKind | null>(null);
+  const [edit, setEdit] = useState(false), [rec, setRec] = useState<string | null>(null), [doing, setDoing] = useState<ActKind | null>(null);
   const step = stepOf(order), act = actOf(order);
   const cons = orderConsumption(order.no);
   const used = cons.reduce((s, c) => s + c.cost, 0);
@@ -53,35 +56,19 @@ export function OrderDetail({ order, onClose, onOpen }: { order: Order; onClose:
   const F = (id: string) => `${order.no}:${id}`;
   const seg = segmentOf(order);
   const Row = ({ k, v }: { k: string; v?: ComponentChildren }) => <div class="flex justify-between gap-3 py-1 border-t border-line first:border-0 text-body"><span class="text-c3 shrink-0">{k}</span><span class="text-right min-w-0 break-words">{v || "—"}</span></div>;
-  const Doc = ({ label, sub, href }: { label: string; sub?: string; href: string }) => <button class="w-full flex items-center justify-between gap-2 py-1.5 border-t border-line first:border-0 text-left text-body cursor-pointer !min-h-0" onClick={() => { returnSig.value = { path: path.value, no: order.no, scroll: document.querySelector("[data-split-main]")?.scrollTop ?? 0 }; navigate(href); }}><span class="min-w-0"><b>{label}</b>{sub && <span class="t-meta"> · {sub}</span>}</span><Icon name="right" size={12} /></button>;
+  const Doc = ({ label, sub, go }: { label: string; sub?: string; go: () => void }) => <button class="w-full flex items-center justify-between gap-2 py-1.5 border-t border-line first:border-0 text-left text-body cursor-pointer !min-h-0" onClick={() => { returnSig.value = { path: path.value, no: order.no, scroll: document.querySelector("[data-split-main]")?.scrollTop ?? 0 }; go(); }}><span class="min-w-0"><b>{label}</b>{sub && <span class="t-meta"> · {sub}</span>}</span><Icon name="right" size={12} /></button>;
   return (
     <div>
-      <DetailHead title={<>{order.no} <span class="text-c3 font-medium">· {order.customer}</span></>} onClose={() => { setMsg(""); onClose(); }} />
+      <DetailHead title={<>{order.no} <span class="text-c3 font-medium">· {order.customer}</span></>} onClose={onClose} />
       {doing && <ActHost order={order} kind={doing} onClose={() => { setDoing(null); onOpen(vOrders().find((o) => o.id === order.id) ?? order); }} />}
       {rec && <RecordSheet order={order} field={rec} onClose={() => setRec(null)} onDone={(n) => onOpen(n)} />}
-      <div class="t-meta -mt-2 mb-2">Due {shortDate(order.due)}{seg !== "inhouse" && total ? ` · ${inr(total)}` : ""}</div>
-      <ol class="grid grid-cols-4 gap-1.5 mb-3" aria-label="Steps">{MOVES.map((m, k) => { const at = MOVES.indexOf(step === "printing" ? "print" : step); return <li key={m}><button type="button" aria-current={k === at ? "step" : undefined} disabled={k === at} title={`Move to ${STEP_LABEL[m]}`} onClick={() => onOpen(moveWithUndo(order, STEP_STAGE[m]))}
+      {edit && <EditOrder order={order} onDone={(o) => { setEdit(false); if (o) onOpen(o); }} />}
+      <div class="t-meta mb-3">Due {shortDate(order.due)}{seg !== "inhouse" && total ? ` · ${inr(total)}` : ""}</div>
+      {order.blocked && <p class="rounded-lg bg-red-bg text-red px-3 py-2 text-body font-medium mb-3">{order.blocked}</p>}
+      <ol class="grid grid-cols-4 gap-1.5 mb-3" aria-label="Steps">{MOVES.map((m, k) => { const at = MOVES.indexOf(step === "printing" ? "print" : step); return <li key={m}><button type="button" aria-current={k === at ? "step" : undefined} disabled={k === at} title={`Move to ${STEP_LABEL[m]}`} onClick={() => stepTo(order, STEP_STAGE[m]).then((n) => n && onOpen(n))}
         class="group w-full !min-h-0 py-1 text-left cursor-pointer disabled:cursor-default"><span class={`block h-1.5 rounded-full ${k <= at ? "bg-acc" : "bg-c2/25 group-hover:bg-c2/60"}`} /><span class={`block mt-1 text-meta ${k === at ? "font-semibold text-c4" : "text-c2"}`}>{k === at ? STEP_LABEL[step] : m === "print" ? "Print" : STEP_LABEL[m]}</span></button></li>; })}</ol>
-      {(act || (seg !== "inhouse" && (!order.paid || !invs.length))) && <div class="flex flex-wrap gap-2 mb-3">
-        {act && <Button onClick={() => setDoing(act.kind)}>{act.label}</Button>}
-        {(step === "print" || step === "printing") && act?.kind !== "floor" && <Button variant="outline" onClick={() => setDoing("floor")}>Print floor</Button>}
-        {seg !== "inhouse" && step !== "quote" && !invs.length && !order.invoiced && <Button variant="outline" onClick={() => setRec("invoiced")}>Raise invoice</Button>}
-        {seg !== "inhouse" && step !== "quote" && !order.paid && <Button variant="outline" onClick={() => setRec("paid")}>Record payment</Button>}
-      </div>}
-      {msg && <p class="text-body mb-2 font-medium" role="status">{msg}</p>}
-
-      {seg !== "inhouse" && <Fold id={F("client")} hue={H.client} title="Client" meta={cl?.city || order.medium}>
-        <Row k="Name" v={order.customer} />
-        <Row k="Phone" v={cl?.phone && <a class="underline" href={`tel:${cl.phone}`}>{cl.phone}</a>} />
-        <Row k="Email" v={cl?.email && <a class="underline" href={`mailto:${cl.email}`}>{cl.email}</a>} />
-        <Row k="Delivery address" v={cl?.address} />
-        <Row k="City" v={cl?.city} />
-        <Row k="GSTIN" v={cl?.gstin} />
-        <Row k="Came via" v={order.medium} />
-        <button class="text-meta underline mt-1.5 cursor-pointer" onClick={() => { returnSig.value = { path: path.value, no: order.no, scroll: 0 }; navigate("/work/clients"); }}>{cl ? "Edit client" : "Add to clients"}</button>
-        {seg === "client" && <Row k="Payment" v={order.paid ? "Paid" : `Unpaid · ${inr(total)} due`} />}
-      </Fold>}
-
+      <div class="grid gap-x-8 xl:grid-cols-2 items-start pb-4">
+      <div class="min-w-0">
       <Fold id={F("order")} hue={H.order} open title={`${seg === "inhouse" ? "Build" : "Items"} · ${order.items.length}`} meta={total ? inr(total) : "Internal"}>
         {(() => { const t = orderProgress(order); if (!(t.printed || t.failed || seg === "bulk")) return null;
           return <div class="mb-1">
@@ -92,18 +79,32 @@ export function OrderDetail({ order, onClose, onOpen }: { order: Order; onClose:
         {seg !== "inhouse" && <div class="flex justify-between text-body pt-2 mt-1 border-t border-line"><span class="text-c3">Total</span><b class="num">{inr(total)}</b></div>}
       </Fold>
 
-      {seg !== "inhouse" && <Fold id={F("pay")} hue={H.client} title="Payment & advance" meta={(() => { const adv = advancesOf(order.no).reduce((x, m) => x + m.amount, 0); return adv ? `${inr(adv)} received` : "no advance"; })()}><AdvanceCard order={order} total={total} /></Fold>}
-      <Fold id={F("docs")} hue={H.docs} title="Documents & photos" meta={String(docN)} action={<label class="text-meta underline cursor-pointer">+ Photo<input type="file" accept="image/*" capture="environment" class="sr-only" onChange={(e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return; shrinkImage(f).then((data) => { photosSig.value = [...photosSig.value, { id: uid(), ref: order.no, stage: STAGE_LABEL[order.stage], name: f.name, data: storeMedia(data, order.no + " " + f.name), at: nowS() }]; onOpen({ ...order }); }); }} /></label>}>
-        {qs.map((q) => <Doc key={q.id} label={`Quotation ${q.no}`} sub={`${shortDate(q.date)} · ${q.outcome}`} href="/quotation" />)}
+      <Fold id={F("docs")} hue={H.docs} open={!isPhone.value} title="Documents & photos" meta={String(docN)} action={<label class="text-meta underline cursor-pointer">+ Photo<input type="file" accept="image/*" capture="environment" class="sr-only" onChange={(e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return; shrinkImage(f).then((data) => { photosSig.value = [...photosSig.value, { id: uid(), ref: order.no, stage: STAGE_LABEL[order.stage], name: f.name, data: storeMedia(data, order.no + " " + f.name), at: nowS() }]; onOpen({ ...order }); }); }} /></label>}>
+        {qs.map((q) => <Doc key={q.id} label={`Quotation ${q.no}`} sub={`${shortDate(q.date)} · ${q.outcome === "lost" ? "rejected" : q.outcome}`} go={() => goQuote(q.id)} />)}
         {order.po && <Row k="Purchase order" v={order.po} />}
-        {invs.map((i) => <Doc key={i.id} label={`${i.kind === "credit" ? "Credit note" : "Invoice"} ${i.no}`} sub={`${shortDate(i.date)}${i.paidOn ? " · paid" : ""}${i.status === "cancelled" ? " · cancelled" : ""}`} href="/work/invoice" />)}
-        {ships.map((x) => <Row key={x.id} k={`Sent ${shortDate(x.date)} · ${x.courier}`} v={x.courier === BY_HAND ? `${x.lines.reduce((a, l) => a + l.qty, 0)} pcs` : <button type="button" class="underline cursor-pointer !min-h-0" onClick={async () => { const t = await askText("Tracking number", { value: x.tracking }); if (t === null || t === undefined) return; shipmentsSig.value = shipmentsSig.value.map((y) => (y.id === x.id ? { ...y, tracking: t.trim() } : y)); log("Updated tracking", `${order.no} · ${x.courier}`); onOpen(patchOrder(order, { tracking: t.trim() })); }}>{x.tracking || "Add tracking"}</button>} />)}
+        {invs.map((i) => <Doc key={i.id} label={`${i.kind === "credit" ? "Credit note" : "Invoice"} ${i.no}`} sub={`${shortDate(i.date)}${i.kind === "credit" || i.status === "cancelled" ? "" : i.paidOn ? " · paid" : " · unpaid"}${i.status === "cancelled" ? " · cancelled" : ""}`} go={() => { openRecSig.value = i.id; navigate("/work/invoice"); }} />)}
+        {ships.map((x) => <Row key={x.id} k={x.courier === RETURNED ? `Returned ${shortDate(x.date)} · ${x.service}` : `Sent ${shortDate(x.date)} · ${x.courier}`} v={x.courier === RETURNED ? `${-x.lines.reduce((a, l) => a + l.qty, 0)} pcs` : x.courier === BY_HAND ? `${x.lines.reduce((a, l) => a + l.qty, 0)} pcs` : <button type="button" class="underline cursor-pointer !min-h-0" onClick={async () => { const t = await askText("Tracking number", { value: x.tracking }); if (t === null || t === undefined) return; shipmentsSig.value = shipmentsSig.value.map((y) => (y.id === x.id ? { ...y, tracking: t.trim() } : y)); log("Updated tracking", `${order.no} · ${x.courier}`); onOpen(patchOrder(order, { tracking: t.trim() })); }}>{x.tracking || "Add tracking"}</button>} />)}
         {!qs.length && !invs.length && !ships.length && !order.po && <p class="text-meta text-c3 mb-1">No documents yet.</p>}
         <div class="grid grid-cols-4 gap-2 mt-2">{photos.map((p) => <figure key={p.id} class="text-meta text-c3"><Thumb full={p.data} alt={p.name} class="w-full aspect-square" /><figcaption class="truncate">{p.stage}</figcaption></figure>)}
           {Array.from({ length: Math.max(0, 4 - photos.length) }, (_, k) => <figure key={`ph${k}`} class="text-meta text-c3"><Thumb alt="Photo" class="w-full aspect-square" onAdd={(f) => shrinkImage(f).then((data) => { photosSig.value = [...photosSig.value, { id: uid(), ref: order.no, stage: STAGE_LABEL[order.stage], name: f.name, data: storeMedia(data, order.no + " " + f.name), at: nowS() }]; onOpen({ ...order }); })} /><figcaption>{["QC", "Packing", "Shipping", "Other"][photos.length + k] ?? "Photo"}</figcaption></figure>)}</div>
       </Fold>
 
-      <Fold id={F("internal")} hue={H.internal} title="Internal" meta={total && used > 0 ? `${inr(used)} used · ${Math.round((1 - used / total) * 100)}% margin` : used > 0 ? `${inr(used)} used` : "Nothing recorded yet"}>
+      </div>
+      <div class="min-w-0">
+      {seg !== "inhouse" && <Fold id={F("client")} hue={H.client} open={!isPhone.value} title="Client" meta={cl?.city || order.medium}>
+        <Row k="Name" v={order.customer} />
+        <Row k="Phone" v={cl?.phone && <a class="underline" href={`tel:${cl.phone}`}>{cl.phone}</a>} />
+        <Row k="Email" v={cl?.email && <a class="underline" href={`mailto:${cl.email}`}>{cl.email}</a>} />
+        <Row k="Delivery address" v={cl?.address} />
+        <Row k="City" v={cl?.city} />
+        <Row k="GSTIN" v={cl?.gstin} />
+        <Row k="Came via" v={order.medium} />
+        <button class="text-meta underline mt-1.5 cursor-pointer" onClick={() => { returnSig.value = { path: path.value, no: order.no, scroll: 0 }; openRecSig.value = order.customer; navigate("/work/clients"); }}>{cl ? "Edit client" : "Add to clients"}</button>
+        {seg === "client" && <Row k="Payment" v={order.paid ? "Paid" : `Unpaid · ${inr(owedOn(order).due)} due`} />}
+      </Fold>}
+
+      {seg !== "inhouse" && <Fold id={F("pay")} hue={H.client} open={!isPhone.value} title="Payment & advance" meta={(() => { const adv = advancesOf(order.no).reduce((x, m) => x + m.amount, 0); return adv ? `${inr(adv)} received` : "no advance"; })()}><AdvanceCard order={order} /></Fold>}
+      <Fold id={F("internal")} hue={H.internal} open={!isPhone.value} title="Internal" meta={total && used > 0 ? `${inr(used)} used · ${Math.round((1 - used / total) * 100)}% margin` : used > 0 ? `${inr(used)} used` : "Nothing recorded yet"}>
         {canSwitchMode() && order.type !== "inhouse" && <label class="flex items-center gap-2 text-meta mb-2"><span class="text-c3 w-24">Payment mode</span>
           <select class={`${sel} flex-1`} value={order.pay ?? "alpha"} onChange={(e) => { const m = (e.target as HTMLSelectElement).value as "alpha" | "beta"; ordersSig.value = ordersSig.value.map((x) => (x.id === order.id ? { ...x, pay: m } : x)); log("Payment mode", `${order.no} → ${PAY_LABEL[m]}`); onOpen({ ...order, pay: m }); }}>
             {(["alpha", "beta"] as const).map((m) => <option key={m} value={m}>{PAY_LABEL[m]}</option>)}</select></label>}
@@ -115,9 +116,17 @@ export function OrderDetail({ order, onClose, onOpen }: { order: Order; onClose:
         <details class="text-meta"><summary class="cursor-pointer font-semibold py-1">Stage history · {hist.length}</summary>
           <ul>{hist.map((h) => <li key={h.id} class="py-1 border-t border-line">{h.at} · {h.by}: {STAGE_LABEL[h.from]} → {STAGE_LABEL[h.to]}{h.reason ? ` — “${h.reason}”` : ""}</li>)}{!hist.length && <li class="text-c3">No moves yet.</li>}</ul>
         </details>
-        <div class="flex justify-between items-center text-meta mt-2 pt-2 border-t border-line"><span class="text-c3">Created {shortDate(order.created)}</span>
-          <button class="underline cursor-pointer" onClick={() => { const c = duplicateOrder(order); setMsg(`Created ${c.no}`); onOpen(c); }}>Duplicate order</button></div>
+        <div class="flex justify-between items-center text-meta mt-2 pt-2 border-t border-line"><span class="text-c3">Created {shortDate(order.created)}</span></div>
       </Fold>
+      </div>
+      </div>
+      <div class="win-foot">
+        <Menu label={`More for ${order.no}`} items={moreFor(order, setDoing, () => setEdit(true), onOpen)} />
+        {(step === "print" || step === "printing") && act?.kind !== "floor" && <Button variant="outline" onClick={() => setDoing("floor")}>Print floor</Button>}
+        {seg !== "inhouse" && step !== "quote" && !isCancelled(order) && !invs.some((i) => i.status === "issued") && !order.invoiced && <Button variant="outline" onClick={() => setRec("invoiced")}>Raise invoice</Button>}
+        {seg !== "inhouse" && step !== "quote" && !isCancelled(order) && !order.paid && <Button variant="outline" onClick={() => setRec("paid")}>Record payment</Button>}
+        {act && <Button onClick={() => runAct(order, act.kind, setDoing)}>{act.label}</Button>}
+      </div>
     </div>
   );
 }

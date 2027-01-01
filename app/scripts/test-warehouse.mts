@@ -14,4 +14,7 @@ assert.deepEqual([w["C1:Vase"].onHand, w["C1:Vase"].reserved], [200, 200]);
 // in-house never holds stock; a shipped order keeps only its over-print as free stock
 assert.equal(w["I1:Jig"], undefined);
 assert.deepEqual([w["S1:Cup"].onHand, w["S1:Cup"].free], [2, 2]);
+// a cancelled order keeps nothing reserved: everything printed for it is free stock
+const c = warehouse([{ ...order("X1", "client", "archived", [line("Cup", 10)]), blocked: "Cancelled: changed mind" }] as any, () => 6)[0];
+assert.deepEqual([c.onHand, c.free], [6, 6]);
 console.log("ok warehouse stock and moves");

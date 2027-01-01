@@ -4,6 +4,7 @@
  * Pure (the moves live in whMovesSig, data/index.ts), so it can be tested alone.
  */
 import type { Order } from "../mock/types";
+import { isCancelled } from "./flows.ts"; // .ts: the test runs this file in plain Node
 
 /** One move of finished pieces out of an order line. `toNo`/`toItem` absent = written off (R&D, sample, gift, lost). */
 export type WhMove = { id: string; at: string; by?: string; fromNo: string; fromItem: string; qty: number; toNo?: string; toItem?: string; note?: string };
@@ -23,8 +24,8 @@ export function warehouse(orders: Order[], good: (o: Order, i: Order["items"][nu
     if (o.type === "inhouse") continue;
     for (const i of o.items) {
       const left = good(o, i);
-      // shipped: the order took what it needed; anything over its quantity stays as spare stock
-      const onHand = Math.max(0, GONE.has(o.stage) ? left - i.qty : left), reserved = GONE.has(o.stage) ? 0 : Math.min(onHand, i.qty);
+      // cancelled: everything printed is free stock. shipped: the order took what it needed; anything over its quantity stays as spare stock
+      const off = isCancelled(o), onHand = Math.max(0, GONE.has(o.stage) && !off ? left - i.qty : left), reserved = GONE.has(o.stage) ? 0 : Math.min(onHand, i.qty);
       if (onHand > 0) out.push({ orderNo: o.no, customer: o.customer, type: o.type, stage: o.stage, item: i.name, material: i.material, colour: (i.colours ?? []).join(" + ") || i.colour, thumb: i.thumb, onHand, reserved, free: onHand - reserved });
     }
   }

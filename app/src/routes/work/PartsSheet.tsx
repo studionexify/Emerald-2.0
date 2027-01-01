@@ -29,7 +29,7 @@ export function PartsSheet({ o, k, onClose }: { o: Order; k: number; onClose: ()
   const machines = uniq(printersSig.value.filter((p) => p.active !== false).map((p) => p.name));
   const plan = parts.reduce((a, p) => ({ g: a.g + (p.g ?? 0), min: a.min + (p.min ?? 0) }), { g: 0, min: 0 });
   const make = (names?: string[], printers: string[] = []) => { const next = cutParts(cur, k, names?.length ?? n, printers); if (names) saveParts(next, k, (next.items[k].parts ?? []).map((p, j) => ({ ...p, name: names[j] ?? p.name }))); };
-  return <Sheet huge open onClose={onClose} title={`Parts · ${i.name}`} footer={<Button onClick={onClose}>Done</Button>}>
+  return <Sheet open onClose={onClose} title={`Parts · ${i.name}`} footer={<Button onClick={onClose}>Done</Button>}>
     <div class="max-w-[820px] mx-auto">
       {!parts.length ? <div class="rounded-2xl bg-c1 p-4 grid gap-3">
         <b class="text-body">Cut this into how many parts?</b>

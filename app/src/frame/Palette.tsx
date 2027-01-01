@@ -31,9 +31,9 @@ export function Palette({ onClose }: { onClose: () => void }) {
   };
   let i = -1;
   return (
-    <div class="fixed inset-0 z-[60] md:p-4 md:pt-[12vh] flex justify-center items-start" onKeyDown={key}>
+    <div class="fixed inset-0 z-[60] flex justify-center items-center" onKeyDown={key}>
       <div class="absolute inset-0 bg-black/35 sheet-fade" onClick={onClose} aria-hidden="true" />
-      <div role="dialog" aria-modal="true" aria-label="Search" class="relative w-full md:max-w-[620px] max-md:h-full md:max-h-[66vh] bg-c0 md:rounded-2xl shadow-lift flex flex-col overflow-hidden pop-in max-md:pt-[env(safe-area-inset-top)]">
+      <div role="dialog" aria-modal="true" aria-label="Search" data-window class="window relative bg-c0 rounded-2xl shadow-2xl flex flex-col overflow-hidden win-in">
         <div class="shrink-0 flex items-center gap-3 px-4 h-14 border-b border-line">
           <span class="text-c2"><Icon name="search" size={19} /></span>
           <input ref={input} value={q} onInput={(e) => { setQ((e.target as HTMLInputElement).value); setAt(0); }} role="combobox" aria-expanded="true" aria-controls="pal-list" aria-activedescendant={rows.length ? `pal-${at}` : undefined} aria-label="Search" autocomplete="off" spellcheck={false} enterKeyHint="go"

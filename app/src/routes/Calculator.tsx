@@ -1,8 +1,8 @@
 import { sortAbc } from "../mock/types";
 import { useState } from "preact/hooks";
-import { CALC_TABS } from "../nav";
+import { OTHERS_TABS } from "../nav";
 import { Button, Card, CardTitle, Field, Flow, Icon, inputCls, isPhone, KV, Page, Sheet } from "../ui";
-import { navigate } from "../router";
+import { goQuote } from "../data/quoting";
 import { Reveal } from "../ui/disclose";
 import { clientsSig, ordersSig, createOrder, type Delivery, inr, spoolsSig, spoolGross, rate, RATE_DEFS, ratesSig, resetRates, setRate } from "../data";
 import { ladder, machineRate, nexcalSig, nexres, nexresSig, NEXCAL_DEFAULTS, NEXRES_DEFAULTS, type NexcalSettings, type NexResSettings } from "../data/pricing";
@@ -31,9 +31,9 @@ type Rows = [string, number][];
 /** Create the quotation order (shared by desktop card and phone review sheet). */
 function useQuote(price: number, qty: number) {
   return (q: Quote) => {
-    createOrder({ type: "client", customer: q.customer.trim() || "New client", item: q.item.trim() || "Calculated item", qty, price: Math.round(price), medium: "Instagram", due: q.due,
+    const o = createOrder({ type: "client", customer: q.customer.trim() || "New client", item: q.item.trim() || "Calculated item", qty, price: Math.round(price), medium: "Instagram", due: q.due,
       delivery: q.delivery.method === "courier" ? q.delivery : { method: q.delivery.method }, supports: q.supports, material: q.material, colour: q.colour });
-    navigate("/work");
+    goQuote(o.id);
   };
 }
 
@@ -145,7 +145,7 @@ export function DeliveryFields({ q, setQ }: { q: Quote; setQ: (q: Quote) => void
 
 function Shell({ children, bar }: { children: preact.ComponentChildren; bar: preact.ComponentChildren }) {
   return (
-    <Page title="Nexcal" sub="Price a job before you quote it" tabs={CALC_TABS} actions={isPhone.value ? bar : undefined}>
+    <Page title="Nexcal" sub="Price a job before you quote it" tabs={OTHERS_TABS} actions={isPhone.value ? bar : undefined}>
       <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] items-start">{children}</div>
     </Page>
   );
@@ -237,7 +237,7 @@ function NumGrid<T extends Record<string, any>>({ sig, defaults, title }: { sig:
 export function PricingSettings() {
   const ns = nexcalSig.value;
   return (
-    <Page title="Nexcal" sub="Engine settings, then the rates every quote and consumption cost uses" tabs={CALC_TABS}>
+    <Page title="Nexcal" sub="Engine settings, then the rates every quote and consumption cost uses" tabs={OTHERS_TABS}>
       <label class="flex items-center gap-2 text-body"><input type="checkbox" checked={ns.printTimeRateMode === "manual"} onChange={() => (nexcalSig.value = { ...ns, printTimeRateMode: ns.printTimeRateMode === "manual" ? "auto" : "manual" })} /> Type the FDM machine rate by hand (otherwise derived: ₹{machineRate(ns)}/h)</label>
       <Flow w={420}>
         <NumGrid<NexcalSettings> sig={nexcalSig} defaults={NEXCAL_DEFAULTS} title="Nexcal · FDM" />

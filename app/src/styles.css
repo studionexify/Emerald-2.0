@@ -103,6 +103,7 @@ html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent;
 .hide-scroll { scrollbar-width: none; } .hide-scroll::-webkit-scrollbar { display: none; }
 body { margin: 0; background: var(--bg); color: var(--c-4); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
 :focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.window:focus-visible { outline: none; }
 ::selection { background: color-mix(in srgb, var(--acc) 28%, transparent); }
 *, *::before { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--c-2) 40%, transparent) transparent; }
 .num { font-variant-numeric: tabular-nums; }
@@ -147,9 +148,27 @@ tbody td:first-child { font-weight: 600; }
 .listbox > * + * { border-top: 1px solid var(--line); }
 
 /* Sheets: slide/fade in, off for reduced motion (global rule above). */
-@keyframes sheet-up { from { transform: translateY(100%); } }
+@keyframes win-in { from { opacity: 0; transform: scale(.985); } }
 @keyframes sheet-fade { from { opacity: 0; } }
-.sheet-up { animation: sheet-up .28s cubic-bezier(.32,.72,0,1); transition: transform .2s ease; }
+.win-in { animation: win-in .16s ease-out; }
+/* One window size everywhere: 80% of the screen. A phone keeps the 80% height and uses the width it has. */
+.window { width: 80vw; height: 80dvh; max-height: 100%; }
+@media (max-width: 767.98px) { .window { width: calc(100vw - 24px); height: 84dvh; } }
+.win-head { flex-shrink: 0; display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 6px 8px 6px 16px; border-bottom: 1px solid var(--line); background: var(--c-0); }
+.win-x { width: 44px; height: 44px; flex-shrink: 0; display: grid; place-items: center; border-radius: 10px; color: var(--c-2); cursor: pointer; }
+.win-x:hover { background: var(--c-1); color: var(--c-4); }
+.win-foot { flex-shrink: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; min-height: 60px; padding: 10px 16px; border-top: 1px solid var(--line); background: var(--c-0); }
+@media (min-width: 768px) { .win-head { padding-left: 24px; } .win-foot { padding-inline: 24px; } }
+@media (max-width: 767.98px) { .win-foot > * { flex: 1; min-width: fit-content; } }
+/* A record shown inside a window brings its own title and buttons: same places, kept in view while it scrolls. */
+.win-body > [data-rec] > div { min-height: 100%; display: flex; flex-direction: column; }
+.win-body > [data-rec] { height: 100%; }
+.win-body > [data-rec] .win-head, .win-body > [data-rec] .win-foot { position: sticky; z-index: 6; margin-inline: -12px; }
+.win-body > [data-rec] .win-head { top: 0; margin-bottom: 16px; }
+.win-body > [data-rec] .win-foot { bottom: 0; margin-top: auto; }
+@media (min-width: 768px) { .win-body > [data-rec] .win-head, .win-body > [data-rec] .win-foot { margin-inline: calc(var(--spacing) * -6); } }
+/* a window opened from a record sits inside it in the page tree: it keeps its own head and foot */
+.win-body > [data-rec] [data-window] .win-head, .win-body > [data-rec] [data-window] .win-foot { position: static; margin: 0; }
 .sheet-fade { animation: sheet-fade .2s ease; }
 
 /* Touch ergonomics: every control gets a 44px hit box on coarse pointers (phone + tablet); desktop density untouched. */
@@ -175,7 +194,7 @@ tbody td:first-child { font-weight: 600; }
 .pop-in { animation: pop-in .12s ease-out; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(12px); } }
 .toast-in { animation: toast-in .22s cubic-bezier(.22,1,.36,1); }
-@media (prefers-reduced-motion: reduce) { .head-float, .disc-x, .pop-in, .sheet-up { transition: none; animation: none; } }
+@media (prefers-reduced-motion: reduce) { .head-float, .disc-x, .pop-in, .win-in { transition: none; animation: none; } }
 
 /* No clipped text anywhere: `truncate` wraps instead of cutting with an ellipsis. Unlayered, so it wins over the utility. */
 .truncate { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }

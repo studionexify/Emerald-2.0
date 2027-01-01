@@ -2,13 +2,14 @@ import type { Tab } from "./ui";
 
 export type NavItem = { href: string; label: string; icon: string };
 
-/** The whole menu: same five on the sidebar and the phone bar. Everything else is a tab inside one of them, or under your picture. */
+/** The whole menu: same six on the sidebar and the phone bar. Everything else is a tab inside one of them, or under your picture. */
 export const NAV: NavItem[] = [
   { href: "/", label: "Home", icon: "home" },
   { href: "/work", label: "Production", icon: "printer" },
   { href: "/quotation", label: "Sales", icon: "receipt" },
   { href: "/workshop", label: "Store", icon: "spool" },
   { href: "/mauny", label: "Mauny", icon: "money" },
+  { href: "/calculator", label: "Others", icon: "grid" },
 ];
 /** Under your picture, top right. */
 export const YOURS: NavItem[] = [
@@ -23,8 +24,6 @@ export const SALES_TABS: Tab[] = [
   { href: "/work/invoice", label: "Invoice" },
   { href: "/work/clients", label: "Clients" },
   { href: "/retail", label: "Shop Retail" },
-  { href: "/calculator", label: "Nexcal" },
-  { href: "/work/documents", label: "Documents", more: true },
 ];
 
 export const WORKSHOP_TABS: Tab[] = [
@@ -52,11 +51,10 @@ export const MAUNY_TABS: Tab[] = [
   { href: "/mauny/accounts", label: "Wallets", more: true },
 ];
 
-export const CALC_TABS: Tab[] = [
-  { href: "/quotation", label: "‹ Sales" },
-  { href: "/calculator", label: "FDM", group: "Calculators" },
-  { href: "/calculator/nexres", label: "Resin", group: "Calculators" },
-  { href: "/calculator/settings", label: "Pricing settings", group: "Setup" },
+export const OTHERS_TABS: Tab[] = [
+  { href: "/calculator", label: "Nexcal" },
+  { href: "/calculator/settings", label: "Pricing settings" },
+  { href: "/work/documents", label: "Documents" },
 ];
 
 export const SETTINGS_TABS = [
@@ -67,8 +65,8 @@ export const SETTINGS_TABS = [
   { href: "/settings/integrations", label: "Integrations" },
 ];
 
-/** Which of the five a page belongs to. */
+/** Which of the six a page belongs to. */
 export function sectionOf(path: string): string {
   const at = (tabs: { href: string }[]) => tabs.some((t) => path === t.href || path.startsWith(t.href + "/"));
-  return path === "/" || path === "/todo" || path === "/more" ? "/" : at(MAUNY_TABS) ? "/mauny" : at(WORKSHOP_TABS) ? "/workshop" : at(SALES_TABS) || path === "/work/quotes" ? "/quotation" : path.startsWith("/work") ? "/work" : "";
+  return path === "/" || path === "/todo" || path === "/more" ? "/" : at(MAUNY_TABS) ? "/mauny" : at(WORKSHOP_TABS) ? "/workshop" : at(OTHERS_TABS) ? "/calculator" : at(SALES_TABS) || path === "/work/quotes" ? "/quotation" : path.startsWith("/work") ? "/work" : "";
 }

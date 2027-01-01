@@ -2,7 +2,6 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { Icon } from "./icon";
-import { isPhone, Sheet } from "./sheet";
 import { Collapse } from "./index";
 
 /** "a · b · c" — 2–3 critical values, no field labels. Falsy parts are dropped. */
@@ -28,16 +27,15 @@ export function Reveal({ label, children, open: init = false, meta }: { label: s
 }
 
 export type MenuItem = { label: string; on: () => void; danger?: boolean; hidden?: boolean };
-/** Contextual "…" menu for non-primary actions. Popover on desktop (arrow keys, Esc), sheet on phone. */
+/** Contextual "…" menu for non-primary actions. A small list beside its button (arrow keys, Esc). */
 export function Menu({ items, label = "More actions" }: { items: MenuItem[]; label?: string }) {
   const [open, setOpen] = useState(false);
-  const [pos, setPos] = useState<{ top?: number; bottom?: number; right: number }>({ right: 0 });
+  const [pos, setPos] = useState<{ top?: number; bottom?: number; left?: number; right?: number }>({ right: 0 });
   const box = useRef<HTMLDivElement>(null);
   const btn = useRef<HTMLButtonElement>(null);
   const xs = items.filter((i) => !i.hidden);
-  const phone = isPhone.value;
   useEffect(() => {
-    if (!open || phone) return;
+    if (!open) return;
     const els = () => [...(box.current?.querySelectorAll<HTMLButtonElement>("[role=menuitem]") ?? [])];
     els()[0]?.focus();
     const key = (e: KeyboardEvent) => {
@@ -53,7 +51,7 @@ export function Menu({ items, label = "More actions" }: { items: MenuItem[]; lab
     document.addEventListener("pointerdown", out, true);
     addEventListener("scroll", close, true); addEventListener("resize", close);
     return () => { document.removeEventListener("keydown", key, true); document.removeEventListener("pointerdown", out, true); removeEventListener("scroll", close, true); removeEventListener("resize", close); };
-  }, [open, phone]);
+  }, [open]);
   if (!xs.length) return null;
   const run = (i: MenuItem) => { setOpen(false); i.on(); };
   const row = (i: MenuItem) => (
@@ -62,12 +60,11 @@ export function Menu({ items, label = "More actions" }: { items: MenuItem[]; lab
   );
   return (
     <div ref={box} class="relative inline-block" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-      <button ref={btn} aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => { const r = btn.current!.getBoundingClientRect(); const up = innerHeight - r.bottom < 40 * xs.length + 24; setPos({ right: Math.max(8, innerWidth - r.right), ...(up ? { bottom: innerHeight - r.top + 4 } : { top: r.bottom + 4 }) }); setOpen(!open); }}
+      <button ref={btn} aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => { const r = btn.current!.getBoundingClientRect(); const up = innerHeight - r.bottom < 48 * xs.length + 24; setPos({ ...(r.right < innerWidth / 2 ? { left: Math.max(8, r.left) } : { right: Math.max(8, innerWidth - r.right) }), ...(up ? { bottom: innerHeight - r.top + 4 } : { top: r.bottom + 4 }) }); setOpen(!open); }}
         class="w-11 h-11 md:w-7 md:h-7 rounded-md inline-flex items-center justify-center text-c3 hover:bg-c1 hover:text-c4 cursor-pointer">
         <span class="text-fig leading-none tracking-tighter" aria-hidden="true">···</span>
       </button>
-      {open && !phone && <div role="menu" style={{ right: `${pos.right}px`, top: pos.top === undefined ? undefined : `${pos.top}px`, bottom: pos.bottom === undefined ? undefined : `${pos.bottom}px` }} class="fixed z-[60] flex flex-col whitespace-nowrap text-left min-w-44 max-w-[calc(100vw-16px)] p-1 rounded-lg bg-c0 border border-line shadow-xl pop-in">{xs.map(row)}</div>}
-      {phone && <Sheet open={open} onClose={() => setOpen(false)} title={label}><div role="menu" class="flex flex-col divide-y divide-line">{xs.map(row)}</div></Sheet>}
+      {open && <div role="menu" style={{ right: `${pos.right}px`, top: pos.top === undefined ? undefined : `${pos.top}px`, bottom: pos.bottom === undefined ? undefined : `${pos.bottom}px` }} class="fixed z-[60] flex flex-col whitespace-nowrap text-left min-w-44 max-w-[calc(100vw-16px)] p-1 rounded-lg bg-c0 border border-line shadow-xl pop-in">{xs.map(row)}</div>}
     </div>
   );
 }

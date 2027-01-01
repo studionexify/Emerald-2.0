@@ -12,3 +12,8 @@ export type Step = "quote" | "print" | "printing" | "ready" | "done";
 /** `started`: something was printed, failed or is on a printer now. */
 export const stepFrom = (stage: Stage, started: boolean): Step =>
   stage === "quotation" || stage === "po" ? "quote" : stage === "archived" ? "done" : stage !== "production" ? "ready" : started ? "printing" : "print";
+
+/** A cancelled order stays on record (step Done, reason kept) but counts for no money. */
+export const isCancelled = (o: { blocked?: string }) => !!o.blocked?.startsWith("Cancelled");
+/** A shipment row for pieces that came back: its quantities are negative, so they can be sent again. */
+export const RETURNED = "Returned";

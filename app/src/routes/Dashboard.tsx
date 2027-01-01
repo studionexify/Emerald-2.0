@@ -6,7 +6,7 @@ import { InOut } from "../charts";
 import { navigate } from "../router";
 import { stepLabel } from "../data/steps";
 import { addDays } from "../data/store";
-import { attention, batchesSig, can, inr, machineLive, machineWork, openOrderSig, orderProgress, packSig, printersSig, shortDate, spoolsSig, today, unpaidTotal, vMoney, vOrders, type Printer } from "../data";
+import { attention, batchesSig, can, inr, machineLive, machineWork, openFrom, openOrderSig, orderProgress, packSig, printersSig, shortDate, spoolsSig, today, unpaidTotal, vMoney, vOrders, type Printer } from "../data";
 
 /** Open an order on its production page. */
 const goOrder = (no?: string) => { const o = vOrders().find((x) => x.no === no); if (!o) return navigate("/work"); openOrderSig.value = o.no; navigate("/work"); };
@@ -63,7 +63,7 @@ function NeedsYou() {
     <Section title="Needs you" action={<Pick value={tab} on={setTab} items={["now", "soon"]} label={(k) => (k === "now" ? `Now ${now.length}` : `Soon ${soon.length}`)} />}>
       <div class="listbox">
         {list.slice(0, 5).map((a, i) => (
-          <a key={i} href={a.href} class="flex items-center gap-3 px-3.5 min-h-11 pointer-fine:min-h-9 py-1.5 hover:bg-c1/60">
+          <a key={i} href={a.href} onClick={() => openFrom(a)} class="flex items-center gap-3 px-3.5 min-h-11 pointer-fine:min-h-9 py-1.5 hover:bg-c1/60">
             <span class={`shrink-0 ${a.t === "danger" ? "text-late" : a.t === "warn" ? "text-warn" : "text-c2"}`}><Icon name={a.t === "info" ? "info" : "alert"} size={15} /></span>
             <span class="flex-1 min-w-0 text-body leading-snug">{a.text}</span><span class="text-c2"><Icon name="right" size={13} /></span>
           </a>))}

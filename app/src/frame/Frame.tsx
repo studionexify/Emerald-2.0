@@ -31,14 +31,15 @@ const toggleNav = () => {
 
 addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k" && !isExternal()) { e.preventDefault(); finding.value = !finding.value; } });
 
+/** The menu a person sees: the outside accountant has only the GST desk. */
+const menu = () => (isExternal() ? [{ href: "/mauny/gst", label: "GST desk", icon: "money" }, { href: "/settings", label: "Settings", icon: "settings" }] : NAV.filter((n) => can(moduleOf(n.href))));
 const urgentCount = () => Object.values(attention(vOrders(), spoolsSig.value, packSig.value, batchesSig.value)).flat().filter((a) => a.t === "danger").length;
 const openOrders = () => vOrders().filter((o) => o.stage !== "archived").length;
 const Logo = ({ size }: { size: number }) => <img src={logo} alt="" width={size} height={size} class="shrink-0" />;
 
 function Sidebar() {
   const { path } = useLocation();
-  const c = collapsed.value, here = sectionOf(path);
-  if (isExternal()) return null;
+  const c = collapsed.value, here = isExternal() ? path : sectionOf(path);
   /* narrow: icon with its name below; open: icon and name on one line */
   const row = c ? "flex-col justify-center gap-1 h-[54px] text-meta !leading-none text-center" : "gap-3 h-11 pointer-fine:h-9 px-3 text-body";
   const item = (n: NavItem) => {
@@ -55,7 +56,7 @@ function Sidebar() {
   return (
     <aside aria-label="Main navigation" class={`hidden md:flex flex-col shrink-0 min-h-0 bg-rail text-rail-fg pl-[env(safe-area-inset-left)] pt-[env(safe-area-inset-top)] ${c ? "w-[84px]" : "w-[196px]"}`}>
       <a href="/" aria-label="Emerald home" class={`h-14 shrink-0 flex items-center gap-2 ${c ? "justify-center" : "px-4"}`}><Logo size={28} />{!c && <span class="text-head font-semibold tracking-tight">Emerald</span>}</a>
-      <nav class={`flex-1 min-h-0 overflow-y-auto overscroll-contain hide-scroll flex flex-col gap-1 pt-1 pb-2 ${c ? "px-1.5" : "px-2"}`}>{NAV.filter((n) => can(moduleOf(n.href))).map(item)}</nav>
+      <nav class={`flex-1 min-h-0 overflow-y-auto overscroll-contain hide-scroll flex flex-col gap-1 pt-1 pb-2 ${c ? "px-1.5" : "px-2"}`}>{menu().map(item)}</nav>
     </aside>
   );
 }
@@ -149,12 +150,10 @@ function NewMenu({ path }: { path: string }) {
   );
 }
 
-/** Phone-only dock (< 768px): 5 thumb-zone tabs, in layout flow so it never covers content. */
+/** Phone-only dock (< 768px): the same menu as thumb-zone tabs, in layout flow so it never covers content. */
 function Dock() {
   const { path } = useLocation();
-  const items = isExternal()
-    ? [{ href: "/mauny/gst", label: "GST desk", icon: "money" }, { href: "/settings", label: "Settings", icon: "settings" }]
-    : NAV.filter((n) => can(moduleOf(n.href)));
+  const items = menu();
   const here = isExternal() ? path : sectionOf(path);
   return (
     <nav class="md:hidden relative z-30 isolate shrink-0 bg-c0 border-t border-line [transform:translateZ(0)] flex px-[max(4px,env(safe-area-inset-left))] pb-[env(safe-area-inset-bottom)]" aria-label="Main">

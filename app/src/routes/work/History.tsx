@@ -18,7 +18,7 @@ export function PrintHistory({ o, k, onClose }: { o: Order; k: number; onClose: 
   const i = o.items[k], f = floorLine(o, i), runs = [...runsOf(o, i), ...pastRuns(o, i)];
   const spoolsOf = (b: Batch) => (b.spoolIds?.length ? b.spoolIds.map((id, j) => { const n = spoolName(id); return { id, t: n?.t ?? (b.spool?.split(" + ")[j] ?? "Spool removed from store"), hex: n?.s.hex ?? colourHex(n?.s.colour ?? b.colours?.[j] ?? ""), ref: b.colours?.[j], g: b.grams?.[id] }; }) : b.spool ? b.spool.split(" + ").map((t) => ({ id: t, t, hex: undefined as string | undefined, ref: undefined as string | undefined, g: undefined as number | undefined })) : []);
   const tot = runs.filter((b) => !b.running).reduce((a, b) => ({ good: a.good + b.done, bad: a.bad + (b.failed ?? 0), h: a.h + (b.hours ?? 0), g: a.g + Object.values(b.grams ?? {}).reduce((x, y) => x + y, 0) }), { good: 0, bad: 0, h: 0, g: 0 });
-  return <Sheet huge open onClose={onClose} title={`🕘 Print history · ${i.name}`} footer={<Button onClick={onClose}>Close</Button>}>
+  return <Sheet open onClose={onClose} title={`Print history · ${i.name}`} footer={<Button onClick={onClose}>Close</Button>}>
     <div class="max-w-[820px] mx-auto"><Head i={i} k={k} f={f} />
       <div class="flex flex-wrap gap-x-6 gap-y-1 mb-3 text-body num"><span><b>{runs.length}</b> runs</span><span class="text-grn"><b>{tot.good}</b> good</span><span class={tot.bad ? "text-red" : ""}><b>{tot.bad}</b> failed</span><span><b>{tot.g}</b> g used</span><span><b>{Math.round(tot.h * 10) / 10}</b> h</span></div>
       {!runs.length && <p class="t-meta">No runs logged for this line yet. Counts typed in Edit line items have no run behind them.</p>}

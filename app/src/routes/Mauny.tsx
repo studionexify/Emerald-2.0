@@ -145,7 +145,7 @@ export function Purchases() {
         <div>
           <DetailHead title={`Review · ${open.vendor || "new bill"}`} onClose={() => setOpen(null)} />
           <div class="rounded-xl bg-c1 h-44 flex items-center justify-center text-meta text-c3 mb-3 overflow-hidden"><MediaFile v={open.file} alt="Bill" class="h-full object-contain" fallback="Document preview" /></div>
-          <div class="grid grid-cols-2 gap-2">
+          <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
             <Field label="Vendor"><input {...txt("vendor")} list="mem-vendors" onChange={(e) => { const v = (e.target as HTMLInputElement).value; const last = recall(billsSig.value, { vendor: v }, open.id); if (last) upd({ vendor: v, ...(open.gstin ? {} : { gstin: last.gstin }), cat: last.cat }); }} /><VendorList /></Field><Field label="GSTIN"><input {...txt("gstin")} placeholder="24AAA…" /></Field>
             <Field label="Bill no."><input {...txt("no")} /></Field><Field label="Date"><input {...txt("date")} type="date" /></Field>
             <Field label="Subtotal"><input {...num("subtotal")} /></Field><Field label="Tax"><input {...num("tax")} /></Field>
@@ -169,7 +169,7 @@ export function Purchases() {
           {[...chk.block.map((t) => ["Blocks", t]), ...chk.warn.map((t) => ["Check", t])].map(([k, t]) => <div key={t} class={`mt-2 rounded-xl p-2 text-meta ${k === "Blocks" ? "bg-acc text-on-acc" : "bg-c1"}`}><b>{k}:</b> {t}</div>)}
           {open.status !== "logged" && <>
             <Field label="Paid from"><select class={`${inputCls} mt-2`} value={paidFrom} onChange={(e) => setPaidFrom((e.target as HTMLSelectElement).value)}><option value="">Not paid yet</option>{modeAccounts().map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></Field>
-            <div class="flex gap-2 mt-3"><Button variant="outline" onClick={() => { upd({ status: "rejected" }); setOpen(null); }}>Reject</Button><Button disabled={chk.block.length > 0} onClick={() => { confirmBill(open, paidFrom); setOpen(null); }}>Log expense</Button></div>
+            <div class="win-foot"><Button variant="outline" onClick={() => { upd({ status: "rejected" }); setOpen(null); }}>Reject</Button><Button disabled={chk.block.length > 0} onClick={() => { confirmBill(open, paidFrom); setOpen(null); }}>Log expense</Button></div>
           </>}
           {open.status === "logged" && <p class="text-meta mt-3">Logged. Deleting this document would bin the file but leave its expense alone.</p>}
         </div>
@@ -266,8 +266,8 @@ export function Goals() {
       toolbar={<div class="inline-flex gap-0.5 p-0.5 rounded-lg bg-c1"><Chip active={!arch} onClick={() => setArch(false)}>Active</Chip><Chip active={arch} onClick={() => setArch(true)}>Archived</Chip></div>}
       detail={edit && (
         <div>
-          <DetailHead title={edit.title || "New goal"} onClose={() => setEdit(null)} />
-          <div class="flex flex-col gap-2">
+          <DetailHead guard title={edit.title || "New goal"} onClose={() => setEdit(null)} />
+          <div class="grid md:grid-cols-2 xl:grid-cols-3 gap-3">
             <Field label="Title"><input class={inputCls} value={edit.title} onInput={(e) => setEdit({ ...edit, title: (e.target as HTMLInputElement).value })} /></Field>
             <Field label="Metric"><select class={inputCls} value={edit.metric} onChange={(e) => setEdit({ ...edit, metric: (e.target as HTMLSelectElement).value as GoalMetric })}>{(Object.keys(GOAL_LABEL) as GoalMetric[]).map((m) => <option key={m} value={m}>{GOAL_LABEL[m]}</option>)}</select></Field>
             <Field label="Target"><input class={inputCls} type="number" value={edit.target} onInput={(e) => setEdit({ ...edit, target: Number((e.target as HTMLInputElement).value) || 0 })} /></Field>
@@ -275,8 +275,8 @@ export function Goals() {
             <Field label="Period name"><input class={inputCls} value={edit.period} placeholder="Q3 · Oct–Dec" onInput={(e) => setEdit({ ...edit, period: (e.target as HTMLInputElement).value })} /></Field>
             {edit.metric === "custom" && <Field label="Current value (by hand)"><input class={inputCls} type="number" value={edit.manual ?? 0} onInput={(e) => setEdit({ ...edit, manual: Number((e.target as HTMLInputElement).value) || 0 })} /></Field>}
             <Field label="Note"><input class={inputCls} value={edit.note} onInput={(e) => setEdit({ ...edit, note: (e.target as HTMLInputElement).value })} /></Field>
-            <Button onClick={() => save(edit)}>Save goal</Button>
           </div>
+          <div class="win-foot"><Button variant="outline" onClick={() => setEdit(null)}>Cancel</Button><Button onClick={() => save(edit)}>Save goal</Button></div>
         </div>
       )}>
       {!list.length ? <Empty title={arch ? "No archived goals" : "No active goals"} /> : (
@@ -405,14 +405,14 @@ export function Gst() {
       detail={m && (
         <div>
           <DetailHead title={`GST · ${m.label}`} onClose={() => setOpen(null)} />
-          <div class="grid grid-cols-2 gap-2 text-body mb-3"><Fact label="Taxable" value={inr(m.taxable)} /><Fact label="Output tax" value={inr(m.cgst + m.sgst + m.igst)} /><Fact label="ITC" value={inr(m.itc)} /><Fact label="Net payable" value={inr(m.net)} />{m.carry > 0 && <Fact label="ITC brought forward" value={inr(m.carry)} />}{m.noGstin > 0 && <Fact label="Bills without vendor GSTIN (no ITC)" value={String(m.noGstin)} />}</div>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-body mb-3"><Fact label="Taxable" value={inr(m.taxable)} /><Fact label="Output tax" value={inr(m.cgst + m.sgst + m.igst)} /><Fact label="ITC" value={inr(m.itc)} /><Fact label="Net payable" value={inr(m.net)} />{m.carry > 0 && <Fact label="ITC brought forward" value={inr(m.carry)} />}{m.noGstin > 0 && <Fact label="Bills without vendor GSTIN (no ITC)" value={String(m.noGstin)} />}</div>
           <SubTabs value={tab} onChange={setTab} items={[["b2b", `B2B (${m.b2b})`], ["b2c", `B2C (${m.b2c})`], ["cn", `Credit notes (${m.credits})`], ["purch", `Purchases (${m.purch.length})`]]} />
           <ul class="text-meta mt-2">
             {(tab === "purch" ? m.purch.map((b) => ({ k: b.id, a: `${b.vendor} · ${b.no}`, b: inr(b.tax), c: inr(b.total) }))
               : m.inv.filter((i) => (tab === "cn" ? i.kind === "credit" : i.kind === "invoice" && (tab === "b2b" ? !!i.gstin : !i.gstin))).map((i) => ({ k: i.id, a: `${i.no} · ${i.customer}${i.gstin ? " · " + i.gstin : ""}${i.status === "cancelled" ? " (cancelled)" : ""}`, b: inr(invTax(i).cgst + invTax(i).sgst + invTax(i).igst), c: inr(invTax(i).total) })))
               .map((r) => <li key={r.k} class="flex justify-between gap-2 py-1.5 border-t border-line"><span>{r.a}</span><span class="num whitespace-nowrap">{r.b} · {r.c}</span></li>)}
           </ul>
-          <div class="flex flex-wrap gap-2 mt-3">
+          <div class="win-foot">
             <Button variant="outline" onClick={() => monthPack(m.k)}>Month pack</Button><Button variant="outline" onClick={() => window.print()}>Print</Button>
             {full && !m.filed.locked && <><Button variant={m.filed.r1 ? "ghost" : "outline"} onClick={() => setGst(m.k, { r1: !m.filed.r1 })}>{m.filed.r1 ? "GSTR-1 filed ✓" : "Mark GSTR-1 filed"}</Button><Button variant={m.filed.r3b ? "ghost" : "outline"} onClick={() => setGst(m.k, { r3b: !m.filed.r3b })}>{m.filed.r3b ? "GSTR-3B filed ✓" : "Mark GSTR-3B filed"}</Button><Button disabled={!(m.filed.r1 && m.filed.r3b)} onClick={() => setGst(m.k, { locked: true })}>Lock month</Button></>}
             {full && m.filed.locked && !isExternal() && <Button variant="ghost" onClick={() => setGst(m.k, { locked: false })}>Unlock</Button>}

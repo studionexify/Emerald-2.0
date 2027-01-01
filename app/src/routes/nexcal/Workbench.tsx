@@ -6,8 +6,7 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { Button, Field, Icon, inputCls } from "../../ui";
 import { createOrder, inr, patchOrder } from "../../data";
-import { navigate } from "../../router";
-import { openQuoteSig } from "../../data/quoting";
+import { goQuote } from "../../data/quoting";
 import { nexcalSig } from "../../data/pricing";
 import {
   aggregateUploadedParts, applyAggregateToInputs, buildBulkPriceTable, calculateNexcal, ceilToNearest, emptyNexcalInputs, estimatorParams, getPartsPerSpool, longestDimensionMm,
@@ -180,7 +179,7 @@ export function Workbench({ mode, onUse, onFiles: told, feed }: WorkbenchProps) 
       supports: files.some((f) => f.supportEnabled) || sheets.some((s) => s.support), material: q.material ?? inputs.material, colour: q.colour });
     /* the print planner needs the weight and size the calculator just worked out */
     if (inputs.filamentGrams > 0) patchOrder(o, { items: o.items.map((i, k) => (k ? i : { ...i, roughG: Math.round(inputs.filamentGrams * 10) / 10, ...(sizeMm > 0 ? { heightMm: sizeMm } : {}) })) });
-    openQuoteSig.value = o.id; navigate("/work");
+    goQuote(o.id);
   };
 
   /* ---------------------------------------------------------------- the price */

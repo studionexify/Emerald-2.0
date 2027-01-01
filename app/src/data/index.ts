@@ -3,7 +3,7 @@ import { effect } from "@preact/signals";
 import { persisted as P } from "./store";
 import type { Batch, ConKind, Consumption, Log, LogKind, Order, OrderType, Stage } from "../mock/types";
 import { STAGE_LABEL } from "./flows";
-import { expensesSig } from "./ledger";
+import { expensesSig, shipmentsSig } from "./ledger";
 import { movedNet, type WhMove } from "./warehouse";
 export * from "./warehouse";
 
@@ -45,12 +45,19 @@ export function duplicateOrder(o: Order): Order {
   const today = ymd(new Date());
   const copy: Order = {
     ...o, id: crypto.randomUUID(), no: `EM-${max + 1}`, stage: o.type === "inhouse" ? "production" : "quotation",
-    created: today, due: today, items: o.items.map((i) => ({ ...i })), blocked: undefined, invoiced: false,
+    created: today, due: today, items: o.items.map((i) => ({ ...i, printed: undefined, failed: undefined })), blocked: undefined, invoiced: false,
     approved: false, jobsDone: false, qcLogged: false, packed: false, tracking: undefined, po: undefined, paid: false,
   };
   ordersSig.value = [copy, ...ordersSig.value];
   log("Duplicated order", `${o.no} → ${copy.no}`);
   return copy;
+}
+
+/** A line got a new name: its prints and shipments follow, or the order would look unprinted. */
+export function renameLine(o: Order, from: string, to: string) {
+  if (!from || !to || from === to) return;
+  batchesSig.value = batchesSig.value.map((b) => (b.orderNo === o.no && b.name === from ? { ...b, name: to } : b));
+  shipmentsSig.value = shipmentsSig.value.map((s) => (s.orderNo === o.no && s.lines.some((l) => l.name === from) ? { ...s, lines: s.lines.map((l) => (l.name === from ? { ...l, name: to } : l)) } : s));
 }
 
 export * from "./flows";

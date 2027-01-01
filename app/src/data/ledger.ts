@@ -2,7 +2,8 @@
 import { computed } from "@preact/signals";
 import { persisted, uid, today, nowStamp, addMonths, ymd } from "./store";
 import { rate } from "./rates";
-import { itemsSig, jobsSig, qcSig, machineStats, printersSig } from "./inventory";
+import { isCancelled, RETURNED } from "./flows";
+import { itemsSig, jobsSig, openOrderSig, qcSig, machineStats, printersSig } from "./inventory";
 import type { Order, Stage } from "../mock/types";
 
 /* ---------------------------------------------------------------- types */
@@ -77,7 +78,8 @@ export function invTax(i: Invoice) {
 /** Taxable value already credited against an invoice by credit notes. */
 export const creditedOn = (no: string) => invoicesSig.value.filter((c) => c.kind === "credit" && c.status === "issued" && c.against === no).reduce((s, c) => s + invTax({ ...c, kind: "invoice" }).taxable, 0);
 /** Advances taken on an order, before or during production (any stage). Printing never waits for them. */
-export const advancesOf = (orderNo: string) => moneySig.value.filter((m) => m.ref === orderNo && m.kind === "advance" && m.amount > 0);
+/** Money taken on an order before its invoice: advances, and payments recorded while there was no invoice yet. */
+export const advancesOf = (orderNo: string) => moneySig.value.filter((m) => m.ref === orderNo && (m.kind === "advance" || m.kind === "receipt") && m.amount > 0);
 export function recordAdvance(o: { no: string; customer: string }, a: { amount: number; account: string; date: string; note?: string }) {
   moneySig.value = [...moneySig.value, { id: uid(), date: a.date, account: a.account, kind: "advance", amount: Math.round(a.amount * 100) / 100, cat: "Advance", note: a.note?.trim() || o.customer, ref: o.no, source: "order" }];
 }
@@ -275,7 +277,7 @@ export function confirmLine(l: StatementLine) {
 export const rejectLine = (l: StatementLine) => (statementSig.value = statementSig.value.map((x) => (x.id === l.id ? { ...x, state: "rejected" } : x)));
 
 /* ---------------------------------------------------------------- finance summary (one rule, every caller) */
-export const orderValue = (o: Order) => o.items.reduce((s, i) => s + i.qty * i.price, 0);
+export const orderValue = (o: Order) => (isCancelled(o) ? 0 : o.items.reduce((s, i) => s + i.qty * i.price, 0));
 export function financeSummary(win: [string, string], orders: Order[]) {
   const inv = invoicesSig.value.filter((i) => inWin(i.date, win));
   const linked = new Set(invoicesSig.value.filter((i) => i.status === "issued").map((i) => i.orderNo));
@@ -308,6 +310,8 @@ export function monthly(fy: string) {
 export const monthLocked = (d: string) => !!gstSig.value[d.slice(0, 7)]?.locked;
 /* ---------------------------------------------------------------- Attention (derived, never stored) */
 export type Alert = { t: "danger" | "warn" | "info"; text: string; href: string };
+/** An alert about one order opens that order, not only its page. */
+export const openFrom = (a: Alert) => { const no = a.text.match(/^EM-\S+/)?.[0]; if (no && a.href !== "/work/invoice") openOrderSig.value = no; };
 export function attention(orders: Order[], spools: { material: string; colour: string; grams: number; spoolNo: string }[], pack: { name: string; qty: number; reorderAt: number; unit: string }[], batches: { orderNo: string; name: string; stage: string; invoiceNo?: string }[]): Record<string, Alert[]> {
   const t = today(), terms = rate("terms");
   const linked = new Set(invoicesSig.value.filter((i) => i.status === "issued").map((i) => i.orderNo));
@@ -335,9 +339,9 @@ export function attention(orders: Order[], spools: { material: string; colour: s
   // Two devices issuing offline can take the same number; the books must not carry both unnoticed.
   const seen = new Map<string, number>(); invoicesSig.value.forEach((i) => seen.set(i.no, (seen.get(i.no) ?? 0) + 1));
   [...seen].filter(([, n]) => n > 1).forEach(([no]) => flow.push({ t: "warn", text: `Invoice number ${no} exists twice (issued on two devices) — cancel one and re-issue it under a new number`, href: "/work/invoice" }));
-  orders.filter((o) => o.blocked).forEach((o) => flow.push({ t: "warn", text: `${o.no} on hold — ${o.blocked}`, href: "/work" }));
+  orders.filter((o) => o.blocked && o.stage !== "archived").forEach((o) => flow.push({ t: "warn", text: `${o.no} on hold — ${o.blocked}`, href: "/work" }));
   orders.filter((o) => o.stage === "shipping" && !o.tracking).forEach((o) => flow.push({ t: "warn", text: `${o.no} shipping — tracking missing`, href: "/work/done" }));
-  shipmentsSig.value.filter((s) => s.eta < t && daysBetween(s.eta, t) < 30 && !s.tracking && s.courier !== "Hand delivery").forEach((s) => flow.push({ t: "warn", text: `${s.orderNo} shipment past delivery date`, href: "/work/done" }));
+  shipmentsSig.value.filter((s) => s.eta < t && daysBetween(s.eta, t) < 30 && !s.tracking && s.courier !== "Hand delivery" && s.courier !== RETURNED).forEach((s) => flow.push({ t: "warn", text: `${s.orderNo} shipment past delivery date`, href: "/work/done" }));
   const stock: Alert[] = [];
   const byCol = new Map<string, number>();
   spools.filter((s) => (s as { active?: boolean }).active !== false).forEach((s) => { const k = `${s.material} ${s.colour}`; byCol.set(k, (byCol.get(k) ?? 0) + s.grams); });

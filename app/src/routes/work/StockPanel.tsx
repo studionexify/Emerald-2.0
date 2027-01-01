@@ -11,7 +11,7 @@ const chip = "inline-flex items-center rounded-full px-2 h-5 text-meta font-semi
 const STATE: Record<string, string> = { free: "In store", loaded: "On machine", plate: "On a plate", weigh: "Weigh pending" };
 const prog = (o: Order, i: Order["items"][number], b: Parameters<typeof lineProgress>[2]) => { const p = lineProgress(o, i, b); return { printed: p.printed, printing: p.printing }; };
 
-export function StockPanel({ order, onClose }: { order?: Order; onClose?: () => void }) {
+export function StockPanel({ order }: { order?: Order }) {
   const [mat, setMat] = useState(""), [mode, setMode] = useState<Mode>("deadline"), [q, setQ] = useState("");
   const [secs, setSecs] = useState<Set<string>>(new Set(["next"])), [cols, setCols] = useState<Set<string>>(new Set()), [rowsOpen, setRowsOpen] = useState<Set<string>>(new Set());
   const flip = (set: Set<string>, put: (s: Set<string>) => void, k: string) => { const n = new Set(set); n.has(k) ? n.delete(k) : n.add(k); put(n); };
@@ -67,12 +67,11 @@ export function StockPanel({ order, onClose }: { order?: Order; onClose?: () => 
     : { t: "Free stock covers this order", s: `All ${needed.length} colour${needed.length > 1 ? "s are" : " is"} covered for the pending pieces.`, c: "text-grn", bg: "bg-grn-bg" };
 
   return <aside aria-label="Filament stock" class="h-full min-h-0 flex flex-col bg-c0 text-c4">
-    <div class={`shrink-0 flex items-center gap-2 py-2.5 border-b border-line pl-3 ${onClose ? "pr-3" : "pr-14"}`}>
-      <h3 class="text-head font-semibold mr-auto min-w-0 truncate">Filament{order ? ` · ${order.no}` : " stock · all live orders"}</h3>
+    <div class="shrink-0 flex items-center gap-2 py-2.5 border-b border-line px-4 md:px-6">
+      <h3 class="text-head font-semibold mr-auto min-w-0 truncate">Filament{order ? ` · ${order.no}` : " for all live orders"}</h3>
       <select value={mat} aria-label="Material" onChange={(e) => setMat((e.target as HTMLSelectElement).value)} class="h-8 px-2 rounded-lg border border-line bg-c0 text-meta cursor-pointer max-w-[9rem]"><option value="">All materials</option>{mats.map((m) => <option key={m} value={m}>{m}</option>)}</select>
-      {onClose && <button type="button" aria-label="Close stock panel" onClick={onClose} class="w-8 h-8 !min-h-0 rounded-full hover:bg-c1 cursor-pointer text-head leading-none">✕</button>}
     </div>
-    <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 py-3 max-md:pb-24 grid gap-2 content-start">
+    <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 md:px-6 py-4 grid gap-2 content-start">
       {verdict && <div class={`rounded-xl px-3 py-2.5 ${verdict.bg}`}>
         <div class={`text-body font-semibold ${verdict.c}`}>{verdict.t}</div><div class="text-meta text-c4 mt-0.5">{verdict.s}</div>
         {unk.length > 0 && needed.length > 0 && <button type="button" onClick={() => setSecs(new Set([...secs, "unk"]))} class="mt-1 text-meta underline cursor-pointer !min-h-0 text-c4">{unk.length} design{unk.length > 1 ? "s" : ""} without grams, so this may be understated</button>}

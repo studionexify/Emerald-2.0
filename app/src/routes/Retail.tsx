@@ -78,7 +78,7 @@ function ShopView({ s, write }: { s: RtShop; write: boolean }) {
     {tab === "visits" && (s.visits.length ? s.visits.map((v, i) => <VisitCard key={v.id} s={s} v={v} write={write} latest={i === 0} onEdit={() => setFix(v)} onReport={() => setReport({ v })} />) : <Empty title="No visits yet" />)}
     {tab === "money" && <Money s={s} write={write} onPay={() => setPay(true)} />}
     {tab === "log" && <ShopLog s={s} />}
-    {(visit || fix) && <Sheet full onClose={closeVisit} title={fix ? `Correct visit · ${shortDate(fix.d)}` : `Visit · ${s.name}`}>
+    {(visit || fix) && <Sheet onClose={closeVisit} title={fix ? `Correct visit · ${shortDate(fix.d)}` : `Visit · ${s.name}`}>
       <StockLines s={s} edit={fix ?? undefined} flow done={saved} /></Sheet>}
     {report && <ReportView s={s} v={report.v} saved={report.saved} close={() => setReport(null)} />}
     {msg && <Snackbar text={msg} close={() => setMsg("")} />}
@@ -96,7 +96,7 @@ function ReportView({ s, v, saved, close }: { s: RtShop; v: RtVisit; saved?: boo
     try { await navigator.share({ files: [new File([r!.blob], r!.name, { type: "application/pdf" })], title: r!.name, text: `Visit report · ${s.name} · ${shortDate(v.d)}` }); }
     catch (e) { if ((e as Error).name !== "AbortError") { saveBlob(r!.blob, r!.name); setNote("Sharing is not allowed here, so the PDF was saved to your downloads. Send it from there."); } }
   };
-  return <Sheet full onClose={close} title={saved ? "Visit saved" : `Visit report · ${shortDate(v.d)}`}
+  return <Sheet onClose={close} title={saved ? "Visit saved" : `Visit report · ${shortDate(v.d)}`}
     footer={<div class="flex gap-2 w-full">
       <Button class="flex-1 !h-12 !text-head" disabled={!r} onClick={download}>Download PDF</Button>
       {canShare && <Button variant="outline" class="flex-1 !h-12 !text-head" disabled={!r} onClick={share}>Share PDF</Button>}
@@ -428,7 +428,7 @@ function PaySheet({ s, close }: { s: RtShop; close: () => void }) {
   const due = Math.max(0, Math.round(toCollect(s)));
   const [a, setA] = useState(due ? String(due) : ""), [m, setM] = useState("UPI"), [d, setD] = useState(today());
   const ok = num(a) > 0;
-  return <Sheet onClose={close} title="Payment received" footer={<Button disabled={!ok} onClick={() => { putShop({ ...s, pays: [{ id: uid(), d, a: num(a), m }, ...s.pays] }); close(); }}>Save</Button>}>
+  return <Sheet guard onClose={close} title="Payment received" footer={<Button disabled={!ok} onClick={() => { putShop({ ...s, pays: [{ id: uid(), d, a: num(a), m }, ...s.pays] }); close(); }}>Save</Button>}>
     <div class="flex flex-col gap-3">
       <Field label="Amount (₹)"><input class={inputCls} inputMode="numeric" value={a} onInput={(e) => setA(e.currentTarget.value)} /></Field>
       <Field label="How"><select class={inputCls} value={m} onChange={(e) => setM(e.currentTarget.value)}>{["UPI", "Cash", "Bank", "Cheque"].map((x) => <option key={x}>{x}</option>)}</select></Field>
@@ -444,7 +444,7 @@ function ProfileSheet({ s, close }: { s: RtShop; close: (saved?: RtShop) => void
   const g = (f.gst ?? "").toUpperCase();
   const err = !f.name.trim() ? "Enter the shop name" : f.margin < 0 || f.margin >= 100 ? "Margin must be 0–99%" : f.reg !== "Unregistered" && g && !gstinOk(g) ? "This GSTIN is not valid" : f.reg !== "Unregistered" && g && g.slice(0, 2) !== f.stc ? "GSTIN state does not match the state chosen" : "";
   const inp = (k: keyof RtShop, label: string, extra = {}) => <Field label={label}><input class={inputCls + " h-10"} value={(f[k] as string) ?? ""} onInput={(e) => up({ [k]: e.currentTarget.value })} {...extra} /></Field>;
-  return <Sheet full onClose={() => close()} title={s.name ? "Shop profile" : "Add shop"} footer={<div class="flex gap-2 items-center w-full"><span class="text-red text-meta flex-1">{err}</span><Button disabled={!!err} onClick={() => { const x = { ...f, name: f.name.trim(), gst: f.reg === "Unregistered" ? "" : g }; putShop(x); close(x); }}>Save</Button></div>}>
+  return <Sheet guard onClose={() => close()} title={s.name ? "Shop profile" : "Add shop"} footer={<div class="flex gap-2 items-center w-full"><span class="text-red text-meta flex-1">{err}</span><Button disabled={!!err} onClick={() => { const x = { ...f, name: f.name.trim(), gst: f.reg === "Unregistered" ? "" : g }; putShop(x); close(x); }}>Save</Button></div>}>
     <div class="flex flex-col gap-3">
       <div class="flex items-center gap-3"><Thumb src={f.logo} name={f.name || "?"} size={56} />
         <label class="underline cursor-pointer text-body">Change logo<input type="file" accept="image/*" class="hidden" onChange={async (e) => { const file = e.currentTarget.files?.[0]; if (file) up({ logo: await shrinkImage(file, 256, 0.8) }); }} /></label></div>

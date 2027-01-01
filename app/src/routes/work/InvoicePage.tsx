@@ -1,7 +1,7 @@
 import { typeLabel, typeOfOrder, blankParty, canInvoice, COPIES, deleteDraft, draftOutdated, draftsSig, fixKnownInvoices, hsnSig, invoiceBiz, issueDraft, lookupParty, newDraft, problems, reserveInvoiceNo, sellerNow, STATES, stateOfGstin, updateDraft , missingAddress, setMissingAddress } from "../../data/invoicing";
 import { sortAbc } from "../../mock/types";
 import {ordersSig} from "../../data";
-import {vOrders} from "../../data";
+import { isCancelled, openRecSig, orderValue, vOrders } from "../../data";
 import { useEffect, useState } from "preact/hooks";
 import { ask, askText, Pick, Button, Card, CardTitle, Field, Icon, inputCls, Section, Sheet, Status } from "../../ui";
 import { Table } from "../../ui/table";
@@ -141,8 +141,8 @@ function DraftWindow({ d, onClose, onIssued }: { d: Invoice; onClose: () => void
     : <><Button variant="outline" onClick={() => setStep("edit")}>← Edit</Button>
         {allowed ? <Button disabled={busy || errs.length > 0} onClick={issue}>{busy ? "Preparing PDF…" : `Issue ${next} & download PDF`}</Button> : <Button disabled>Only Owner / Partner can issue</Button>}</>;
   return (
-    <Sheet huge open onClose={onClose} title={step === "edit" ? (d.customer ? `Invoice · ${d.customer}` : "New invoice") : `Review · ${next}`} footer={footer}>
-      <div class="w-full md:w-[min(980px,86vw)]">
+    <Sheet open onClose={onClose} title={step === "edit" ? (d.customer ? `Invoice · ${d.customer}` : "New invoice") : `Review · ${next}`} footer={footer}>
+      <div>
         {step === "edit" ? <DraftForm d={d} /> : <>
           <p class="rounded-xl bg-c1 p-2.5 text-meta mb-3">Check every detail. Issuing gives it number <b>{next}</b>, locks it and downloads the PDF to this device.</p>
           <FitA4><DocSheet d={{ ...fromInvoice(d), no: next, draft: false }} /></FitA4>
@@ -154,7 +154,7 @@ function DraftWindow({ d, onClose, onIssued }: { d: Invoice; onClose: () => void
 
 /** Pick an order and the lines to bill. */
 function FromOrder({ pre, onMade }: { pre?: Order; onMade: (d: Invoice) => void }) {
-  const open = vOrders().filter((o) => o.type !== "inhouse" && !o.invoiced);
+  const open = vOrders().filter((o) => o.type !== "inhouse" && !o.invoiced && !isCancelled(o));
   const [no, setNo] = useState(pre?.no ?? ""), [sel, setSel] = useState<Set<number>>(new Set());
   const o = open.find((x) => x.no === no) ?? (pre && pre.no === no ? pre : undefined);
   const lines = o ? linesOf(o) : [];
@@ -247,9 +247,9 @@ function ViewWindow({ cur, onClose, onOpen }: { cur: Invoice; onClose: () => voi
   const allowed = canInvoice(me.value?.role);
   const run = async (what: string, copy?: string) => { setBusy(what); await savePdf(cur, copy); setBusy(""); };
   return (
-    <Sheet huge open onClose={onClose} title={`${cur.no} · ${cur.customer}`}
+    <Sheet open onClose={onClose} title={`${cur.no} · ${cur.customer}`}
       footer={<><Button variant="outline" onClick={onClose}>Close</Button><Button disabled={!!busy} onClick={() => run("dl")}>{busy === "dl" ? "Preparing PDF…" : "Download PDF"}</Button></>}>
-      <div class="w-full md:w-[min(860px,86vw)] flex flex-col gap-3">
+      <div class="flex flex-col gap-3">
         {allowed && missingAddress(cur) && <MissingAddress i={cur} />}
         <div class="rounded-xl bg-c1 p-2 text-meta">{cur.status === "cancelled" ? "Cancelled — the number stays used in the series." : "Issued — locked. Correct mistakes by cancelling or with a credit note."}</div>
         <div class="flex flex-wrap gap-2">
@@ -280,10 +280,13 @@ export function Invoice() {
   useEffect(() => { fixKnownInvoices(); }, []);
   const allowed = canInvoice(me.value?.role);
   const close = () => setWin(null);
+  const want = openRecSig.value; // an order's papers, or a search result
+  useEffect(() => { if (!want) return; openRecSig.value = null; if (invoicesSig.value.some((i) => i.id === want)) setWin({ k: "view", id: want }); else if (draftsSig.value.some((i) => i.id === want)) setWin({ k: "draft", id: want }); }, [want]);
   const draft = win?.k === "draft" ? draftsSig.value.find((x) => x.id === win.id) : undefined;
   const viewed = win?.k === "view" ? invoicesSig.value.find((x) => x.id === win.id) : undefined;
   const drafted = (o: string, b?: string) => draftsSig.value.some((d) => d.orderNo === o && d.batch === b);
-  const waiting = vOrders().filter((o) => o.stage === "invoice" && !o.invoiced && !invoicesSig.value.some((i) => i.orderNo === o.no && i.status === "issued" && !i.batch) && !drafted(o.no));
+  /* everything printed or already sent that has no invoice yet, ready orders first */
+  const waiting = vOrders().filter((o) => ["packing", "invoice", "shipping", "archived"].includes(o.stage) && o.type !== "inhouse" && orderValue(o) > 0 && !o.invoiced && !invoicesSig.value.some((i) => i.orderNo === o.no && i.status === "issued" && !i.batch) && !drafted(o.no)).sort((a, b) => Number(a.stage === "archived") - Number(b.stage === "archived") || b.created.localeCompare(a.created));
   const bw = batchesSig.value.filter((b) => b.stage === "invoice" && !b.invoiceNo && !drafted(b.orderNo, b.name));
   const reg = [...invoicesSig.value].filter((i) => tf === "all" || (i.type ?? typeOfOrder(i.orderNo)) === tf).filter((i) => f === "all" || (f === "paid" ? !!i.paidOn : f === "credit" ? i.kind === "credit" : f === "cancelled" ? i.status === "cancelled" : !i.paidOn && i.kind === "invoice" && i.status === "issued")).sort((a, b) => b.no.localeCompare(a.no, undefined, { numeric: true }));
   const dup = new Set(invoicesSig.value.map((i) => i.no).filter((n, k, a) => a.indexOf(n) !== k));
@@ -297,9 +300,9 @@ export function Invoice() {
     <WorkShell tabs={SALES_TABS} title="Invoice" sub={`Tax invoices · gapless series per FY · next ${nextNo("invoice")}`}
       actions={allowed && <><Button variant="outline" onClick={() => setWin({ k: "settings" })}>Invoice settings</Button><Button icon="plus" onClick={() => setWin({ k: "new" })}>New invoice</Button></>}
       toolbar={<div class="flex flex-wrap gap-2"><Pick value={f} on={setF} items={["all", "unpaid", "paid", "credit", "cancelled"]} label={(s) => s[0].toUpperCase() + s.slice(1)} /><Pick value={tf} on={setTf} items={["all", "client", "bulk", "b2b", "inhouse"]} label={(s) => s === "all" ? "All types" : INV_TYPE_LABEL[s as keyof typeof INV_TYPE_LABEL]} /></div>}>
-      {win?.k === "settings" && <Sheet huge open onClose={close} title="Invoice settings" footer={<Button onClick={close}>Done</Button>}><div class="w-full md:w-[min(760px,86vw)]"><InvoiceSettings /></div></Sheet>}
-      {win?.k === "new" && <Sheet huge open onClose={close} title="New invoice">
-        <div class="w-full md:w-[min(720px,86vw)] grid gap-4 md:grid-cols-2 items-start">
+      {win?.k === "settings" && <Sheet open onClose={close} title="Invoice settings" footer={<Button onClick={close}>Done</Button>}><InvoiceSettings /></Sheet>}
+      {win?.k === "new" && <Sheet open onClose={close} title="New invoice" footer={<Button variant="outline" onClick={close}>Cancel</Button>}>
+        <div class="grid gap-4 md:grid-cols-2 items-start">
           <Card><CardTitle>From scratch</CardTitle><p class="t-meta mb-3">Fill in the client, items and tax state yourself.</p><Button onClick={() => setWin({ k: "draft", id: newDraft().id })}>Start blank invoice</Button></Card>
           <Card><CardTitle>From a running order</CardTitle><FromOrder pre={win.order} onMade={(d) => setWin({ k: "draft", id: d.id })} /></Card>
         </div>
@@ -310,15 +313,15 @@ export function Invoice() {
         <div class="listbox">{draftsSig.value.map((d) => <button key={d.id} class="w-full flex items-center justify-between gap-3 px-3 h-10 text-body text-left cursor-pointer" onClick={() => setWin({ k: "draft", id: d.id })}>
           <span class="min-w-0 truncate"><b>{d.customer || "New invoice"}</b>{d.orderNo && <span class="t-meta"> · {d.orderNo}{d.batch ? " · " + d.batch : ""}</span>}</span><span class="num">{inr(invTax({ ...d, status: "issued" }).total)}</span></button>)}</div>
       </Section>}
-      <Section title="Awaiting invoice" note={`${waiting.length + bw.length} · orders + batch dispatches`}>
+      <Section title="Awaiting invoice" note={`${waiting.length + bw.length} · ready or sent, not invoiced`}>
         {waiting.length + bw.length === 0 ? <p class="text-body text-c3">Nothing waiting.</p> : (
-          <div class="listbox">
+          <div class="listbox max-h-[45vh] overflow-y-auto overscroll-contain">
             {waiting.map((o) => (
               <div key={o.id} class="w-full grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.6fr)_100px_auto] gap-x-3 items-center px-3 py-2 md:py-0 md:h-10 text-body">
                 <span class="min-w-0 truncate"><span class="font-mono text-meta font-bold mr-2">{o.no}</span><span class="font-medium">{o.customer}</span></span>
                 <span class="hidden md:block t-meta truncate">{o.items.map((i) => `${i.name} ×${i.qty}`).join(", ")}</span>
                 <span class="hidden md:block num text-right">{inr(o.items.reduce((s, i) => s + i.qty * i.price, 0))}</span>
-                {allowed ? <Button variant="outline" class="!h-7" onClick={() => setWin({ k: "new", order: o })}>Draft invoice</Button> : <span />}
+                {allowed ? <Button variant="outline" class="!h-7" onClick={() => draftFor(o)}>Draft invoice</Button> : <span />}
               </div>
             ))}
             {bw.map((b) => { const o = vOrders().find((x) => x.no === b.orderNo); return o && (

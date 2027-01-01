@@ -4,7 +4,7 @@ import type { Signal } from "@preact/signals";
 import { WORKSHOP_TABS } from "../nav";
 import { path } from "../router";
 import { navigate } from "../router";
-import { Flow, Sheet, Pick, Button, Card, Icon, isPhone, Field, inputCls, Page, Progress, Section, Stat, Status } from "../ui";
+import { Flow, Sheet, Pick, Button, Card, DetailHead, Icon, isPhone, Field, inputCls, Page, Progress, Section, Stat, Status } from "../ui";
 import { Table, type Col } from "../ui/table";
 import { Menu, MetaRow, Stepper } from "../ui/disclose";
 import { Actions, Facts, Inspect, PaneSection, useRecord, type FDef } from "../ui/record";
@@ -440,7 +440,7 @@ function FilSettings({ close }: { close: () => void }) {
   </div>; };
   const list = tab !== "sizes" && tab !== "defaults" ? tab : null;
   const sugg = list ? SUGGEST[list].filter((x) => !names(list).some((n) => n.toLowerCase() === x.toLowerCase())) : [];
-  return <Sheet wide onClose={close} title="Filament settings" footer={<div class="flex justify-end"><Button onClick={close}>Done</Button></div>}>
+  return <Sheet onClose={close} title="Filament settings" footer={<Button onClick={close}>Done</Button>}>
     <nav class="sticky top-0 z-10 bg-c0 flex flex-wrap gap-1.5 pb-3">{TABS.map(([k, l]) => <button key={k} onClick={() => { setTab(k); setNw(""); setNwN(""); }} class={`shrink-0 h-8 !min-h-0 px-3 rounded-full border text-body font-semibold ${tab === k ? "bg-acc text-on-acc border-acc" : "border-line"}`}>{l}</button>)}</nav>
     {tab === "sizes" ? <div class="flex flex-col gap-5">
       <section><b class="text-body">Spool sizes (net filament)</b><div class="mt-2">{chips("sizes", "g")}</div></section>
@@ -596,7 +596,7 @@ export function Movements() {
   const names = stockNames(d.cat);
   const detail = form ? (
     <div>
-      <div class="flex items-center justify-between gap-2 mb-3"><h2 class="text-head md:text-fig font-extrabold tracking-tight">Log movement</h2><Button variant="ghost" icon="close" onClick={() => setForm(false)}>Close</Button></div>
+      <DetailHead guard title="Log movement" onClose={() => setForm(false)} />
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Field label="Category"><select class={inputCls} value={d.cat} onChange={(e) => { const c = (e.target as HTMLSelectElement).value; set({ cat: c, item: stockNames(c)[0] ?? "", unit: c === "filament" ? "g" : "pcs" }); }}>{CATS.map((c) => <option key={c}>{c}</option>)}</select></Field>
         <div class="sm:col-span-2"><Field label="Item"><select class={inputCls} value={d.item} onChange={(e) => set({ item: (e.target as HTMLSelectElement).value })}>{names.map((n) => <option key={n} value={n}>{itemLabel(n)}</option>)}</select></Field></div>
@@ -608,7 +608,7 @@ export function Movements() {
         {d.cat === "filament" && <Field label="Colour · brand"><input class={inputCls} value={`${d.colour ?? ""}${d.brand ? " · " + d.brand : ""}`} onInput={(e) => { const [c, b] = val(e).split("·").map((x) => x.trim()); set({ colour: c, brand: b ?? "" }); }} /></Field>}
         <div class="sm:col-span-2"><Field label="Notes"><input class={inputCls} value={d.notes} onInput={(e) => set({ notes: val(e) })} /></Field></div>
       </div>
-      <div class="mt-4"><Actions><Button icon="check" disabled={!d.qty || !d.item} onClick={() => { applyMove(d); log(`Stock ${d.dir} ${d.qty} ${d.unit}`, d.item, "stock"); setOpen(d); setForm(false); setD(blank()); }}>Save movement</Button><Button variant="outline" onClick={() => setForm(false)}>Cancel</Button></Actions></div>
+      <div class="win-foot"><Button variant="outline" onClick={() => setForm(false)}>Cancel</Button><Button icon="check" disabled={!d.qty || !d.item} onClick={() => { applyMove(d); log(`Stock ${d.dir} ${d.qty} ${d.unit}`, d.item, "stock"); setOpen(d); setForm(false); setD(blank()); }}>Save movement</Button></div>
     </div>
   ) : open && <Inspect title={`${open.dir === "in" ? "In" : "Out"} · ${itemLabel(open.item)}`} row={{ date: open.date, category: open.cat, direction: open.dir, quantity: `${open.qty} ${open.unit}`, unitCost: `₹${open.unitCost}`, value: inr(open.qty * open.unitCost), vendor: open.vendor, colour: open.colour ?? "", brand: open.brand ?? "", notes: open.notes, loggedBy: open.by }} onClose={() => setOpen(null)} />;
   return (

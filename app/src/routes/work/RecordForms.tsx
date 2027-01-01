@@ -1,8 +1,9 @@
 /** Real forms for the order checklist: each step asks for what it needs and records it (QC entry, packing record, shipment, payment …). Nothing is ticked without the work. */
 import { useState } from "preact/hooks";
 import { Button, Field, inputCls, Sheet } from "../../ui";
-import { navigate } from "../../router";
-import { accountsSig, addMoney, consume, inr, invDue, invoicesSig, log, me, orderProgress, orderTotal, packRecSig, packSig, patchOrder, qcSig, shipmentsSig, today, uid, updateInvoice, vMoney, type Order } from "../../data";
+import { owedOn } from "../../data/quoting";
+import { navigate, path } from "../../router";
+import { accountsSig, addMoney, openRecSig, returnSig, consume, inr, invDue, invoicesSig, log, me, orderProgress, packRecSig, packSig, patchOrder, qcSig, shipmentsSig, today, uid, updateInvoice, type Order } from "../../data";
 
 import { approveOrder } from "../../data/quoting";
 const val = (e: Event) => (e.target as HTMLInputElement).value;
@@ -17,8 +18,7 @@ export function RecordSheet({ order: o, field, onClose, onDone }: Props) {
   const done = (p: Partial<Order>, what: string) => { const n = patchOrder(o, p); log(what, o.no); onDone(n); onClose(); };
   const fail = (m: string) => setErr(m);
   const invs = invoicesSig.value.filter((i) => i.orderNo === o.no && invDue(i) > 0);
-  const paidSoFar = vMoney().filter((m) => m.ref === o.no && m.amount > 0).reduce((s, m) => s + m.amount, 0);
-  const due = invs.length ? invs.reduce((s, i) => s + invDue(i), 0) : Math.max(0, orderTotal(o) - paidSoFar);
+  const due = owedOn(o).due;
   const prog = orderProgress(o);
   const item = o.items[0]?.name ?? "";
   const accs = accountsSig.value;
@@ -65,7 +65,7 @@ export function RecordSheet({ order: o, field, onClose, onDone }: Props) {
   } else if (field === "invoiced") {
     title = "Invoice";
     body = <p class="text-body">{invoicesSig.value.some((i) => i.orderNo === o.no && i.status === "issued") ? "An invoice is already issued for this order." : "The order is ticked as invoiced when its invoice is issued. Create the draft, check it, and issue it."}</p>;
-    save = () => { import("../../data/invoicing").then(({ newDraft, lookupParty, blankParty }) => { newDraft({ billTo: lookupParty({ name: o.customer }) ?? { ...blankParty(), name: o.customer }, orderNo: o.no, lines: o.items.map((i) => ({ desc: `${i.name} (${i.material} ${i.colour})`, hsn: "491199", qty: i.qty, rate: i.price })) }); onClose(); navigate("/work/invoice"); }); }; label = "Create invoice draft";
+    save = () => { import("../../data/invoicing").then(({ draftsSig, newDraft, lookupParty, blankParty }) => { const have = draftsSig.value.find((x) => x.orderNo === o.no && !x.batch); openRecSig.value = (have ?? newDraft({ billTo: lookupParty({ name: o.customer }) ?? { ...blankParty(), name: o.customer }, orderNo: o.no, lines: o.items.map((i) => ({ desc: `${i.name} (${i.material} ${i.colour})`, hsn: "491199", qty: i.qty, rate: i.price })) })).id; onClose(); returnSig.value = { path: path.value, no: o.no, scroll: 0 }; navigate("/work/invoice"); }); }; label = "Create invoice draft";
   } else if (field === "tracking") {
     title = "Courier handover";
     body = <div class="flex flex-col gap-2">
@@ -86,16 +86,17 @@ export function RecordSheet({ order: o, field, onClose, onDone }: Props) {
       <Field label="Amount received ₹"><input class={inputCls} type="number" min="0" value={g("amt", String(Math.round(due)))} onInput={set("amt")} /></Field>
       <Field label="Into"><select class={inputCls} value={acc} onChange={set("acc")}>{accs.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></Field>
       <Field label="Date"><input class={inputCls} type="date" max={today()} value={g("date", today())} onInput={set("date")} /></Field></div>;
-    save = () => { const a = Number(g("amt", String(Math.round(due)))); if (!(a > 0) || !acc) return fail("Enter the amount and the account.");
-      const inv = invs[0], date = g("date", today());
-      addMoney({ date, account: acc, kind: "receipt", amount: a, note: o.customer, ref: inv?.no ?? o.no, source: "order_panel" });
-      if (inv && a >= invDue(inv) - 1) updateInvoice(inv, { paidOn: date, paidAccount: acc }, "Marked invoice paid");
+    save = () => { const a = Number(g("amt", String(Math.round(due)))); if (!acc) return fail("There is no account to put the money in yet. Add one in Mauny › Accounts first."); if (!(a > 0)) return fail("Enter the amount.");
+      const date = g("date", today()), book = (amount: number, ref: string) => addMoney({ date, account: acc, kind: "receipt", amount, note: o.customer, ref, source: "order_panel" });
+      let left = a; // oldest invoice first; what is over stays on the order for its next invoice
+      for (const inv of invs) { const owed = invDue(inv), x = Math.min(left, owed); if (x <= 0) continue; book(x, inv.no); left = Math.round((left - x) * 100) / 100; if (x >= owed - 1) updateInvoice(inv, { paidOn: date, paidAccount: acc }, "Marked invoice paid"); }
+      if (left > 0) book(left, o.no);
       done(a >= due - 1 ? { paid: true } : {}, `Received ${inr(a)}`); };
     label = "Record payment";
   }
   return (
-    <Sheet open onClose={onClose} title={`${title} · ${o.no}`} footer={<><Button variant="outline" onClick={onClose}>Cancel</Button>{save && <Button onClick={() => { setErr(""); save!(); }}>{label}</Button>}</>}>
-      <div class="w-full md:w-[min(440px,86vw)] flex flex-col gap-3">{body}{err && <p role="alert" class="text-body font-semibold text-red">{err}</p>}</div>
+    <Sheet open guard onClose={onClose} title={`${title} · ${o.no}`} footer={<><Button variant="outline" onClick={onClose}>Cancel</Button>{save && <Button onClick={() => { setErr(""); save!(); }}>{label}</Button>}</>}>
+      <div class="flex flex-col gap-3 [&>div]:grid! md:[&>div]:grid-cols-2 [&>div]:gap-3 [&>div>p]:col-span-full [&>div>div]:col-span-full">{body}{err && <p role="alert" class="text-body font-semibold text-red">{err}</p>}</div>
     </Sheet>
   );
 }
