@@ -5,8 +5,7 @@ import { StageStrip } from "../ui/stage-strip";
 import { InOut } from "../charts";
 import { navigate } from "../router";
 import { addDays } from "../data/store";
-import { attention, batchesSig, can, inr, log, machineLive, machineWork, me, openOrderSig, orderProgress, packSig, printersSig, segmentOf, SEGMENT_HREF, shortDate, spoolsSig, STAGE_LABEL, tasksSig, today, uid, unpaidTotal, vMoney, vOrders, type Printer } from "../data";
-import { Check } from "./Todo";
+import { attention, batchesSig, can, inr, machineLive, machineWork, openOrderSig, orderProgress, packSig, printersSig, segmentOf, SEGMENT_HREF, shortDate, spoolsSig, STAGE_LABEL, today, unpaidTotal, vMoney, vOrders, type Printer } from "../data";
 
 /** Open an order on its production page. */
 const goOrder = (no?: string) => { const o = vOrders().find((x) => x.no === no); if (!o) return navigate("/work/production"); openOrderSig.value = o.no; navigate(SEGMENT_HREF[segmentOf(o)]); };
@@ -25,7 +24,6 @@ export default function Dashboard() {
       {/* fixed weights: a card never changes column (and loses focus) while you work in it */}
       <Waterfall min={290} max={4} items={[
         [3, <NeedsYou />],
-        [4, <Today />],
         [4, <Section title="Due next" action={<All href="/work/orders" />}>
           <div class="listbox">{due.map((o) => { const late = o.due < t; return (
             <button key={o.id} onClick={() => goOrder(o.no)} class="w-full flex items-center gap-3 px-3.5 py-2 pointer-fine:py-1.5 text-left cursor-pointer hover:bg-c1/60">
@@ -70,20 +68,6 @@ function NeedsYou() {
           </a>))}
         {!list.length && <Empty title="All clear" />}
         {list.length > 5 && <div class="px-3.5 h-11 pointer-fine:h-9 flex items-center"><All href="/alerts">{`${list.length - 5} more`}</All></div>}
-      </div>
-    </Section>
-  );
-}
-
-function Today() {
-  const [v, setV] = useState(""), t = today();
-  const open = tasksSig.value.filter((x) => !x.done).sort((a, b) => (a.due || "9").localeCompare(b.due || "9"));
-  const add = (e: Event) => { e.preventDefault(); const title = v.trim(); if (!title) return; tasksSig.value = [{ id: uid(), title, due: t, done: false, who: me.value?.name ?? "You", priority: "Normal", notes: "", created: t, myDay: t }, ...tasksSig.value]; log("Added task", title); setV(""); };
-  return (
-    <Section title="To-do" note={String(open.length)} action={<All href="/todo" />}>
-      <div class="listbox">
-        {open.slice(0, 5).map((x) => <div key={x.id} class="flex items-center gap-1 pl-1 pr-3.5 min-h-11 pointer-fine:min-h-9"><span class="w-10 h-10 pointer-fine:h-9 grid place-items-center shrink-0"><Check t={x} /></span><span class="flex-1 min-w-0 text-body leading-snug py-1.5">{x.title}</span>{x.due && <span class={`num text-meta whitespace-nowrap ${x.due < t ? "text-late" : "text-c2"}`}>{x.due === t ? "Today" : shortDate(x.due)}</span>}</div>)}
-        <form onSubmit={add} class="flex items-center gap-3 px-3.5 h-12 pointer-fine:h-9 text-c2 focus-within:text-acc"><Icon name="plus" size={15} /><input value={v} onInput={(e) => setV((e.target as HTMLInputElement).value)} aria-label="Add a task" placeholder="Add a task" class="flex-1 min-w-0 bg-transparent !outline-none text-body text-c4 placeholder:text-c2" /></form>
       </div>
     </Section>
   );

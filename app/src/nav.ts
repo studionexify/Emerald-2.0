@@ -6,7 +6,6 @@ export type NavItem = { href: string; label: string; icon: string; /** nested un
 export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   { label: "", items: [
     { href: "/", label: "Home", icon: "home" },
-    { href: "/todo", label: "To-do", icon: "check" },
   ] },
   { label: "Work", items: [
     { href: "/work/orders", label: "Orders", icon: "work" },

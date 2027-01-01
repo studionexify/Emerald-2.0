@@ -6,7 +6,6 @@ import { quoteOf } from "../../data/quoting";
 import { segmentOf, type Segment } from "../../data/inventory";
 import { STAGE_HREF } from "../../ui/stage-strip";
 import { vOrders } from "../../data";
-import { LinkedTasks } from "../Todo";
 import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
 import { WORK_TABS } from "../../nav";
@@ -186,7 +185,6 @@ export function OrderDetail({ order, onClose, onOpen, onStage }: { order: Order;
           <ConsumeForm orderNo={order.no} batches={mine.map((b) => b.name)} />
           <ul class="flex flex-col mt-2">{cons.map((c) => <li key={c.id} class="flex justify-between gap-2 py-1 border-t border-line"><span class="min-w-0"><b class="capitalize">{c.kind}</b> · {itemLabel(c.item)}{c.batch ? ` · ${c.batch}` : ""}<span class="block text-c3">{c.at} · {c.who}</span></span><span class="num whitespace-nowrap text-right">{c.qty} {c.unit}<span class="block text-c3">{inr(c.cost)}</span></span></li>)}{!cons.length && <li class="text-c3">Nothing logged yet.</li>}</ul>
         </details>
-        <details class="text-meta"><summary class="cursor-pointer font-semibold py-1">Tasks</summary><LinkedTasks kind={order.stage === "quotation" ? "Quotation" : "Order"} refNo={order.no} /></details>
         <details class="text-meta"><summary class="cursor-pointer font-semibold py-1">Stage history · {hist.length}</summary>
           <ul>{hist.map((h) => <li key={h.id} class="py-1 border-t border-line">{h.at} · {h.by}: {STAGE_LABEL[h.from]} → {STAGE_LABEL[h.to]}{h.reason ? ` — “${h.reason}”` : ""}</li>)}{!hist.length && <li class="text-c3">No moves yet.</li>}</ul>
         </details>

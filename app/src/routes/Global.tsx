@@ -6,45 +6,8 @@ import { adminUsers, cloudEnabled, cloudSignOut, deviceSyncPlan, fullSync, cloud
 import { booksModeSig, canSwitchMode, MODE_LABEL, type BooksMode } from "../data/mode";
 import { ask, askText, KV, Pick, Button, Card, Empty, Field, Icon, inputCls, Page, Section, Status, Disclosure, Waterfall } from "../ui";
 import { Table } from "../ui/table";
-import { Actions, Inspect, useRecord, type FDef } from "../ui/record";
-import { tasksSig, binSig, restoreBin, purgeBin, canRestore, teamNames, today, uid, log, type Task, type Log, type Binned, attention, batchesSig, can, changePassword, isLastOwner, logsSig, MATRIX, me, moduleOf, packSig, resetAll, resetPassword, ROLE_LABEL, saveUser, shortDate, spoolsSig, usersSig, type Role, type User } from "../data";
-
-const tFields: FDef<Task>[] = [
-  { k: "title", label: "Task", wide: true }, { k: "due", label: "Due", type: "date" },
-  { k: "who", label: "Assigned to", type: "select", options: () => ["You", ...teamNames()] },
-  { k: "priority", label: "Priority", type: "select", options: ["Normal", "High", "Low"] },
-  { k: "repeat", label: "Repeats", type: "select", options: ["", "Daily", "Weekly", "Monthly"] },
-  { k: "notes", label: "Notes", type: "textarea" },
-];
-export function Todo() {
-  const [f, setF] = useState<"open" | "done" | "repeat" | "mine">("open");
-  const tasks = tasksSig.value;
-  const r = useRecord<Task>({ sig: tasksSig, kind: "Task", title: (t) => t.title || "Task", fields: tFields, logKind: "order", noDuplicate: true,
-    blank: () => ({ id: uid(), title: "", due: today(), done: false, who: me.value?.name ?? "You", priority: "Normal", repeat: "", notes: "" }),
-    facts: (t) => [["State", <Status tone={t.done ? "done" : t.due < today() ? "blocked" : "waiting"}>{t.done ? "Done" : t.due < today() ? "Overdue" : "Open"}</Status>], ["Linked to", t.link ? `${t.link.kind} · ${t.link.ref}` : "—"]],
-    actions: (t, put) => <Button variant="outline" icon="check" onClick={() => put({ done: !t.done }, t.done ? "Reopened task" : "Completed task")}>{t.done ? "Reopen" : "Mark done"}</Button> });
-  const list = tasks.filter((t) => (f === "repeat" ? !!t.repeat : f === "mine" ? t.who === (me.value?.name ?? "You") || t.who === "You" : f === "open" ? !t.done : t.done)).sort((x, y) => x.due.localeCompare(y.due));
-  return (
-    <Page title="To-do" sub="Master list — every task can link to an order, job, printer, bill…" actions={<Button icon="plus" onClick={() => r.add()}>New task</Button>} detail={r.detail}
-      toolbar={<Pick title="Show" value={f} on={setF} items={["open", "mine", "done", "repeat"] as const} label={(k) => ({ open: `Open (${tasks.filter((t) => !t.done).length})`, mine: "Mine", done: "Done", repeat: "Recurring" })[k]} />}>
-      <Card class="tbl">
-        {list.length ? <ul>
-          {list.map((t) => (
-            <li key={t.id} class="flex items-center gap-3 min-h-10 py-1.5 border-t border-line first:border-0">
-              <button aria-label={t.done ? "Mark open" : "Mark done"} onClick={() => { tasksSig.value = tasks.map((x) => (x.id === t.id ? { ...x, done: !x.done } : x)); log(t.done ? "Reopened task" : "Completed task", t.title); }}
-                class={`w-4 h-4 rounded-full border-[1.5px] border-c3 shrink-0 cursor-pointer flex items-center justify-center ${t.done ? "bg-acc text-on-acc" : ""}`}>{t.done && <Icon name="check" size={10} />}</button>
-              <button class="flex-1 min-w-0 text-left cursor-pointer" onClick={() => r.open(t)}>
-                <div class={`text-body font-medium truncate ${t.done ? "line-through text-c3 font-normal" : ""}`}>{t.title}{t.priority === "High" && <span class="ml-2 text-meta tracking-wider font-extrabold">High</span>}</div>
-                <div class="t-meta">{t.who} · due {shortDate(t.due)}{t.repeat ? ` · repeats ${t.repeat}` : ""}</div>
-              </button>
-              {t.link && <span class="hidden sm:inline text-meta bg-c1 rounded px-1.5 h-5 leading-5 whitespace-nowrap">{t.link.kind} · {t.link.ref}</span>}
-            </li>
-          ))}
-        </ul> : <Empty title="Nothing here" action={<Button icon="plus" onClick={() => r.add()}>New task</Button>} />}
-      </Card>
-    </Page>
-  );
-}
+import { Actions, Inspect } from "../ui/record";
+import { binSig, restoreBin, purgeBin, canRestore, today, log, type Log, type Binned, attention, batchesSig, can, changePassword, isLastOwner, logsSig, MATRIX, me, moduleOf, packSig, resetAll, resetPassword, ROLE_LABEL, saveUser, shortDate, spoolsSig, usersSig, type Role, type User } from "../data";
 
 const LOG_GROUP: Record<string, [string, string, string]> = { order: ["Orders & production", "work", "#6B8DB5"], stock: ["Stock & store", "box", "#C49A5A"], consumption: ["Consumption", "scale", "#9A86B8"], money: ["Money", "money", "#6E9C7C"] };
 const groupOfLog = (l: Log) => (l.kind && l.kind !== "order" ? l.kind : /task/i.test(l.action) ? "task" : /bin|deleted|restored/i.test(l.action) ? "bin" : "order");
@@ -83,14 +46,14 @@ export function Logs() {
   );
 }
 
-const BIN_ICON: Record<string, [string, string]> = { Order: ["work", "#6B8DB5"], Job: ["printer", "#6FA39C"], Task: ["check", "#6E9C7C"], Client: ["user", "#9A86B8"], Printer: ["printer", "#8A93A3"], Spool: ["box", "#C49A5A"], "Packing item": ["box", "#B39567"], "Accessory / part": ["wrench", "#7D8796"], Movement: ["rows", "#74A7B8"], "QC entry": ["shield", "#C49A5A"], "Packing record": ["box", "#9A86B8"] };
+const BIN_ICON: Record<string, [string, string]> = { Order: ["work", "#6B8DB5"], Job: ["printer", "#6FA39C"], Client: ["user", "#9A86B8"], Printer: ["printer", "#8A93A3"], Spool: ["box", "#C49A5A"], "Packing item": ["box", "#B39567"], "Accessory / part": ["wrench", "#7D8796"], Movement: ["rows", "#74A7B8"], "QC entry": ["shield", "#C49A5A"], "Packing record": ["box", "#9A86B8"] };
 export function Bin() {
   const left = (d: string) => Math.max(0, 7 - Math.round((Date.parse(today()) - Date.parse(d)) / 864e5));
-  const items = binSig.value;
+  const items = binSig.value.filter((b) => b.kind !== "Task"); // To-do was removed; its old Bin items stay stored
   const kinds = [...new Set(items.map((b) => b.kind))].sort();
   const [open, setOpen] = useState<Binned | null>(null);
   const [msg, setMsg] = useState("");
-  const restore = (b: Binned) => { restoreBin(b); log("Restored from Bin", b.label); setMsg(`Restored “${b.label}” to ${b.kind === "Task" ? "To-do" : b.kind.toLowerCase() + "s"}.`); if (open?.id === b.id) setOpen(null); };
+  const restore = (b: Binned) => { restoreBin(b); log("Restored from Bin", b.label); setMsg(`Restored “${b.label}” to ${b.kind.toLowerCase()}s.`); if (open?.id === b.id) setOpen(null); };
   const purge = (b: Binned) => ask(`Delete “${b.label}” forever? This can't be undone.`, { ok: "Delete" }).then((ok) => { if (ok) { purgeBin(b); log("Deleted forever", b.label); if (open?.id === b.id) setOpen(null); } });
   return (
     <Page title="Bin" sub="Recoverable for 7 days · grouped by type" actions={items.length ? <Button variant="outline" onClick={() => { const r = items.filter(canRestore); r.forEach(restoreBin); log("Restored from Bin", `${r.length} items`); setMsg(`Restored ${r.length} items.`); }}>Restore all</Button> : undefined}

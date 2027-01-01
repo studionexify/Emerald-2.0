@@ -8,7 +8,7 @@ import { NAV, NAV_GROUPS, OTHERS, SETTINGS, type NavItem } from "../nav";
 import { AskHost, Icon } from "../ui";
 import { ToastHost } from "../ui/toast";
 import { segmentOf } from "../data/inventory";
-import { attention, batchesSig, tasksSig, can, isExternal, me, moduleOf, packSig, spoolsSig } from "../data";
+import { attention, batchesSig, can, isExternal, me, moduleOf, packSig, spoolsSig } from "../data";
 import { theme, toggleTheme } from "./theme";
 import { uploadsSig } from "../data/upload-state";
 import { newFor, runNew } from "./create";
@@ -43,8 +43,7 @@ const navOn = (path: string, href: string) => (href === "/work/orders" ? isActiv
 const urgentCount = () => Object.values(attention(vOrders(), spoolsSig.value, packSig.value, batchesSig.value)).flat().filter((a) => a.t === "danger").length;
 function navCount(href: string) {
   const seg = ({ "/work": "client", "/work/b2b": "bulk", "/work/inhouse": "inhouse" } as Record<string, string>)[href];
-  if (seg) return vOrders().filter((o) => o.stage !== "archived" && segmentOf(o) === seg).length;
-  return href === "/todo" ? tasksSig.value.filter((t) => !t.done).length : 0;
+  return seg ? vOrders().filter((o) => o.stage !== "archived" && segmentOf(o) === seg).length : 0;
 }
 const Logo = ({ size }: { size: number }) => <img src={logo} alt="" width={size} height={size} class="shrink-0" />;
 

@@ -70,7 +70,7 @@ const routes: [string, any][] = [
   ["/mauny/books", L(mauny, "Books")],
   ["/mauny/gst", L(mauny, "Gst")],
   ["/mauny/reports", L(mauny, "Reports")],
-  ["/todo", L(() => import("./routes/Todo"), "Todo")],
+  ["/todo", D(() => import("./routes/Dashboard"))], // old link
   ["/logs", L(g, "Logs")],
   ["/bin", L(g, "Bin")],
   ["/settings", L(g, "SettingsPage")],
