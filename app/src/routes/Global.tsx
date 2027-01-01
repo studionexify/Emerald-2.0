@@ -4,7 +4,8 @@ import { useEffect, useState } from "preact/hooks";
 import { rtShopsSig } from "../data/retail";
 import { adminUsers, cloudEnabled, cloudSignOut, deviceSyncPlan, fullSync, cloudUser, syncState, type SyncState } from "../data/sync";
 import { booksModeSig, canSwitchMode, MODE_LABEL, type BooksMode } from "../data/mode";
-import { ask, askText, KV, Pick, Button, Card, Empty, Field, Icon, inputCls, Page, Section, Status, Table, Disclosure, Waterfall } from "../ui";
+import { ask, askText, KV, Pick, Button, Card, Empty, Field, Icon, inputCls, Page, Section, Status, Disclosure, Waterfall } from "../ui";
+import { Table } from "../ui/table";
 import { Actions, Inspect, useRecord, type FDef } from "../ui/record";
 import { tasksSig, binSig, restoreBin, purgeBin, canRestore, teamNames, today, uid, log, type Task, type Log, type Binned, attention, batchesSig, can, changePassword, isLastOwner, logsSig, MATRIX, me, moduleOf, packSig, resetAll, resetPassword, ROLE_LABEL, saveUser, shortDate, spoolsSig, usersSig, type Role, type User } from "../data";
 

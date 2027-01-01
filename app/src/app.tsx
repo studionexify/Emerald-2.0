@@ -10,8 +10,9 @@ import { storageFailed } from "./data/store";
 const slowCheck = signal(false);
 if (cloudEnabled) setTimeout(() => (slowCheck.value = true), 5000);
 import { SignIn } from "./frame/SignIn";
-import { OwnerSetup } from "./frame/OwnerSetup";
-import { LocalSignIn } from "./frame/LocalSignIn";
+/* rarely needed: first-ever start, and sign-in without the cloud */
+const OwnerSetup = lazy<Record<string, never>>(() => import("./frame/OwnerSetup").then((m) => m.OwnerSetup));
+const LocalSignIn = lazy<Record<string, never>>(() => import("./frame/LocalSignIn").then((m) => m.LocalSignIn));
 
 const L = <T extends Record<string, any>>(load: () => Promise<T>, name: keyof T) => lazy(() => load().then((m) => m[name]));
 const D = (load: () => Promise<{ default: any }>) => lazy(() => load().then((m) => m.default));

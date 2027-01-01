@@ -2,7 +2,8 @@ import { sortAbc } from "../mock/types";
 /** Store · Stock Audit: count every spool / item on the shelf and reconcile Emerald against it. */
 import { useState } from "preact/hooks";
 import { WORKSHOP_TABS } from "../nav";
-import { ask, Button, Card, Field, inputCls, Page, Pick, Progress, Section, Stat, Status, Table } from "../ui";
+import { ask, Button, Card, Field, inputCls, Page, Pick, Progress, Section, Stat, Status } from "../ui";
+import { Table } from "../ui/table";
 import {
   applyMove, bodyTare, defaultBody, filMasterSig, inr, itemsSig, log, masterMat, me, movesSig, nextSpoolNo, packSig, persisted, spoolGroup, spoolsSig, spoolValue, spHex, toBin, today, uid,
   type PackItem, type Spool,

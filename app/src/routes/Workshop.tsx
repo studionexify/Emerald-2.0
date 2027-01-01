@@ -4,7 +4,8 @@ import type { Signal } from "@preact/signals";
 import { WORKSHOP_TABS } from "../nav";
 import { path } from "../router";
 import { navigate } from "../router";
-import { Flow, Sheet, Pick, Button, Card, Icon, isPhone, Field, inputCls, Page, Progress, Section, Stat, Status, Table, type Col } from "../ui";
+import { Flow, Sheet, Pick, Button, Card, Icon, isPhone, Field, inputCls, Page, Progress, Section, Stat, Status } from "../ui";
+import { Table, type Col } from "../ui/table";
 import { Menu, MetaRow, Stepper } from "../ui/disclose";
 import { Actions, Facts, Inspect, PaneSection, useRecord, type FDef } from "../ui/record";
 import { itemLabel, spoolGross, isSpoolItem, nextSpoolNo, bodyTare, filMasterSig, masterMat, masterColour, spHex, defaultBody, clashIds, renameMaster, masterUse, type FilMaster,

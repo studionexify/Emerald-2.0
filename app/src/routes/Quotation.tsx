@@ -1,7 +1,8 @@
 /** Quotation: every quote, from the first draft to the client's answer. A quote is the start of an order, and approving it sends that order to Production. */
 import { WORK_TABS } from "../nav";
 import { useEffect, useState } from "preact/hooks";
-import { Button, Card, Icon, Page, Pick, Sheet, Status, Table, askText } from "../ui";
+import { Button, Card, Icon, Page, Pick, Sheet, Status, askText } from "../ui";
+import { Table } from "../ui/table";
 import { Menu } from "../ui/disclose";
 import { lazy, navigate } from "../router";
 import { inr, log, openOrderSig, ordersSig, quotesSig, shortDate, today, type Order, type Quote } from "../data";
