@@ -1,12 +1,12 @@
 import { byAbc } from "../mock/types";
 /** Identity & roles. Fixed studio accounts, no self sign-up. Phase 2 moves hashes and sessions to the server. */
-import { computed } from "@preact/signals";
+import { computed, signal } from "@preact/signals";
 import { persisted } from "./store";
 
 export type Role = "owner" | "partner" | "manager" | "operator" | "accountant" | "ca" | "shop";
 export type Module = "dashboard" | "work" | "workshop" | "calculator" | "nexder" | "mauny" | "books" | "gst" | "logs" | "bin" | "settings" | "alerts" | "reports" | "retail";
 export type Level = "full" | "view" | "none";
-export type User = { id: string; name: string; email: string; role: Role; pass: string; active: boolean; login: boolean; job: string; contact?: string; cloud?: boolean };
+export type User = { id: string; name: string; email: string; role: Role; pass: string; active: boolean; login: boolean; job: string; contact?: string; cloud?: boolean; /** a shop login: the one shop it opens */ shop_id?: string; /** must choose an own password first */ must?: boolean };
 
 export const MATRIX: Record<Role, Partial<Record<Module, Level>>> = {
   owner: { retail: "full", dashboard: "full", work: "full", workshop: "full", calculator: "full", nexder: "full", mauny: "full", books: "full", gst: "full", logs: "full", bin: "full", settings: "full", alerts: "full", reports: "full" },
@@ -24,7 +24,7 @@ const hash = (s: string) => { let h = 5381; for (const c of s) h = ((h << 5) + h
 export const usersSig = persisted<User[]>("users", []);
 if (usersSig.value.some((u) => u.login === undefined)) usersSig.value = usersSig.value.map((u) => ({ ...u, login: u.login ?? true, job: u.job ?? "" }));
 /** The floor roster: everyone active except external roles — fills every "who did this?" picker. */
-export const teamNames = () => usersSig.value.filter((u) => u.active && u.role !== "ca").map((u) => u.name).sort(byAbc);
+export const teamNames = () => usersSig.value.filter((u) => u.active && u.role !== "ca" && u.role !== "shop").map((u) => u.name).sort(byAbc);
 export const sessionSig = persisted<{ userId: string; at: number } | null>("session", null);
 const attempts = persisted<{ n: number; until: number }>("loginAttempts", { n: 0, until: 0 });
 /** First run on this computer: any logins left over from earlier versions (the built-in owner, old users, old session) are deleted once, then the owner creates the first account. */
@@ -49,10 +49,20 @@ export function login(email: string, pass: string): string | null {
   if (!u || u.pass !== hash(pass)) { const n = attempts.value.n + 1; attempts.value = { n, until: n >= 5 ? Date.now() + 60000 : 0 }; return "Email or password is wrong"; }
   attempts.value = { n: 0, until: 0 }; sessionSig.value = { userId: u.id, at: Date.now() }; return null;
 }
+/** This device was used by a shop, so signed out it shows the shop's own sign-in. Kept outside "emerald:", so signing out does not forget it. */
+export const shopDoorSig = signal((() => { try { return !!localStorage.getItem("shopDoor"); } catch { return false; } })());
+export const setShopDoor = (on: boolean) => { shopDoorSig.value = on; try { if (on) localStorage.setItem("shopDoor", "1"); else localStorage.removeItem("shopDoor"); } catch {} };
 export const logout = () => (sessionSig.value = null);
 export function changePassword(cur: string, next: string): string | null {
   const u = me.value; if (!u) return "Not signed in"; if (u.pass !== hash(cur)) return "Current password is wrong"; if (next.length < 8) return "Use at least 8 characters";
-  usersSig.value = usersSig.value.map((x) => (x.id === u.id ? { ...x, pass: hash(next) } : x)); return null;
+  usersSig.value = usersSig.value.map((x) => (x.id === u.id ? { ...x, pass: hash(next), must: undefined } : x)); return null;
+}
+/** Without the cloud (the artifact): create a shop's login, or set a new one-time password on it. */
+export function localShopLogin(shop_id: string, name: string, username: string, pass: string): string | null {
+  const had = usersSig.value.find((u) => u.shop_id === shop_id);
+  if (usersSig.value.some((u) => u !== had && u.email.toLowerCase() === username)) return "That username is taken";
+  const u: User = { ...(had ?? { id: crypto.randomUUID(), role: "shop", job: "", active: true, login: true }), shop_id, name, email: username, pass: hash(pass), must: true };
+  usersSig.value = had ? usersSig.value.map((x) => (x === had ? u : x)) : [...usersSig.value, u]; return null;
 }
 export const resetPassword = (id: string) => (usersSig.value = usersSig.value.map((x) => (x.id === id ? { ...x, pass: hash("emerald") } : x)));
 /** There must always be one active owner, otherwise nobody can manage the team or open Settings. */

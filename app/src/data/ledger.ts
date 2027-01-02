@@ -4,6 +4,8 @@ import { persisted, uid, today, nowStamp, addMonths, ymd } from "./store";
 import { rate } from "./rates";
 import { isCancelled, RETURNED } from "./flows";
 import { itemsSig, jobsSig, openOrderSig, qcSig, machineStats, printersSig } from "./inventory";
+import { can, me } from "./auth";
+import { openShopSig, shopAlerts, type ShopTab } from "./retail";
 import type { Order, Stage } from "../mock/types";
 
 /* ---------------------------------------------------------------- types */
@@ -309,9 +311,9 @@ export function monthly(fy: string) {
 
 export const monthLocked = (d: string) => !!gstSig.value[d.slice(0, 7)]?.locked;
 /* ---------------------------------------------------------------- Attention (derived, never stored) */
-export type Alert = { t: "danger" | "warn" | "info"; text: string; href: string };
+export type Alert = { t: "danger" | "warn" | "info"; text: string; href: string; shop?: { id: string; tab?: ShopTab } };
 /** An alert about one order opens that order, not only its page. */
-export const openFrom = (a: Alert) => { const no = a.text.match(/^EM-\S+/)?.[0]; if (no && a.href !== "/work/invoice") openOrderSig.value = no; };
+export const openFrom = (a: Alert) => { if (a.shop) { openShopSig.value = a.shop; return; } const no = a.text.match(/^EM-\S+/)?.[0]; if (no && a.href !== "/work/invoice") openOrderSig.value = no; };
 export function attention(orders: Order[], spools: { material: string; colour: string; grams: number; spoolNo: string }[], pack: { name: string; qty: number; reorderAt: number; unit: string }[], batches: { orderNo: string; name: string; stage: string; invoiceNo?: string }[]): Record<string, Alert[]> {
   const t = today(), terms = rate("terms");
   const linked = new Set(invoicesSig.value.filter((i) => i.status === "issued").map((i) => i.orderNo));
@@ -349,7 +351,7 @@ export function attention(orders: Order[], spools: { material: string; colour: s
   pack.filter((p) => p.qty <= p.reorderAt).forEach((p) => stock.push({ t: "warn", text: `${p.name} ${p.qty} ${p.unit} — at reorder point`, href: "/workshop/packing" }));
   itemsSig.value.filter((a) => a.active !== false && a.qty <= a.reorderAt).forEach((a) => stock.push({ t: "warn", text: `${a.name} — below reorder`, href: "/workshop/parts" }));
   const order = (l: Alert[]) => l.sort((a, b) => ["danger", "warn", "info"].indexOf(a.t) - ["danger", "warn", "info"].indexOf(b.t));
-  return { Money: order(money), Quality: order(quality), Flow: order(flow), Stock: order(stock) };
+  return { Money: order(money), Quality: order(quality), Flow: order(flow), Stock: order(stock), ...(can("retail") && { Shops: order(shopAlerts(me.value?.role === "owner", can("mauny", "full"))) }) };
 }
 
 export const nowS = nowStamp;

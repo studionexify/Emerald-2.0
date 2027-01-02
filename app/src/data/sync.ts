@@ -25,7 +25,7 @@ export const rejectedWrites = signal<string[]>([]);
 export const staleTaken = signal<string[]>([]);
 export const DOMAIN = "emerald.app";
 export const toEmail = (username: string) => (username.includes("@") ? username : `${username.trim().toLowerCase()}@${DOMAIN}`);
-type Member = { user_id: string; org: string; role: Role; username: string; name: string; active: boolean; email?: string | null };
+type Member = { user_id: string; org: string; role: Role; username: string; name: string; active: boolean; email?: string | null; shop_id?: string | null };
 
 let sb: SupabaseClient | null = null;
 let channel: RealtimeChannel | null = null;
@@ -181,7 +181,7 @@ function mirrorMembers(ms: Member[]) {
   const byId = new Map(usersSig.value.map((u) => [u.id, u]));
   for (const m of ms) {
     const prev = byId.get(m.user_id);
-    byId.set(m.user_id, { ...(prev ?? { job: "", pass: "" }), id: m.user_id, name: m.name || m.username, email: m.username, contact: m.email ?? "", cloud: true, role: m.role, active: m.active, login: true } as any);
+    byId.set(m.user_id, { ...(prev ?? { job: "", pass: "" }), id: m.user_id, name: m.name || m.username, email: m.username, contact: m.email ?? "", cloud: true, role: m.role, active: m.active, login: true, shop_id: m.shop_id ?? undefined } as any);
   }
   // A login deleted by the owner (here or on another device) disappears from the roster.
   const ids = new Set(ms.map((m) => m.user_id));
@@ -364,10 +364,18 @@ export async function cloudSignOut() {
   location.reload();
 }
 /** Shop portal: the signed-in shop's own data, and its activity log. */
-export async function shopRpc<T>(fn: "shop_portal" | "shop_log", args?: Record<string, unknown>): Promise<T> {
+export async function shopRpc<T>(fn: "shop_portal" | "shop_log" | "shop_sold" | "shop_password_done" | "request_password", args?: Record<string, unknown>): Promise<T> {
   const { data, error } = await (await client()).rpc(fn, args);
   if (error) throw new Error(error.message);
   return data as T;
+}
+/** The signed-in shop chooses its own password. `cur` is checked first, except on the first sign-in, when it was typed a moment ago. */
+export async function shopPassword(next: string, cur?: string): Promise<"old" | "fail" | null> {
+  const auth = (await client()).auth;
+  if (cur !== undefined) { const { error } = await auth.signInWithPassword({ email: toEmail(cloudUser.value!.username), password: cur }); if (error) return "old"; }
+  const { error } = await auth.updateUser({ password: next });
+  if (error) return "fail";
+  return shopRpc("shop_password_done").then(() => null, () => "fail" as const);
 }
 /** Owner-only account actions, executed by the admin-users Edge Function. */
 export async function adminUsers(body: Record<string, unknown>): Promise<string | null> {

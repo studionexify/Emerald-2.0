@@ -1,5 +1,5 @@
 import { lazy, navigate, path } from "./router";
-import { can, isExternal, me, mediaUnsaved, moduleOf, sessionSig, usersSig } from "./data";
+import { can, isExternal, me, mediaUnsaved, moduleOf, sessionSig, shopDoorSig, usersSig } from "./data";
 import { Frame } from "./frame/Frame";
 import { Empty, Page } from "./ui";
 import { cloudEnabled, cloudUser, rejectedWrites, staleTaken, syncState } from "./data/sync";
@@ -72,6 +72,9 @@ const routes: [string, any][] = [
 ];
 
 const ShopPortal = D(() => import("./routes/ShopPortal"));
+/* A shop signs in on its own page (#shop); its phone remembers that. */
+const ShopSignIn = L(() => import("./routes/ShopPortal"), "ShopSignIn");
+const shopDoor = () => path.value === "/shop" || shopDoorSig.value;
 
 function NotFound() {
   return <Page title="Not found"><Empty title="This page doesn't exist" action={<a class="underline" href="/">Go home</a>} /></Page>;
@@ -86,16 +89,18 @@ function NoAccess() {
 export function App() {
   if (!cloudEnabled) {
     if (!usersSig.value.length) return <OwnerSetup />;
-    if (!me.value) return <LocalSignIn />;
+    if (!me.value) return shopDoor() ? <ShopSignIn /> : <LocalSignIn />;
+    if (me.value.role === "shop") return <ShopPortal />;
   }
   if (cloudEnabled) {
     const st = syncState.value;
     // A device that was signed in opens straight away from its local copy; the cloud check finishes in the background.
     if (cloudUser.value?.role === "shop") return <ShopPortal />;
-    if (!me.value) return st === "signed-out" || st === "error" || slowCheck.value ? <SignIn /> : null;
+    if (!me.value) return st === "signed-out" || st === "error" || slowCheck.value ? (shopDoor() ? <ShopSignIn /> : <SignIn />) : null;
   }
   if (!me.value) { const o = usersSig.value.find((u) => u.role === "owner"); if (o) sessionSig.value = { userId: o.id, at: Date.now() }; return null; }
   if (isExternal() && !path.value.startsWith("/mauny/gst") && path.value !== "/settings") { navigate("/mauny/gst"); return null; }
+  if (path.value === "/shop") { navigate("/retail"); return null; }
   const C = path.value === "/search" ? SearchPage : table.get(path.value) ?? NotFound;
   const ok = path.value === "/search" || path.value === "/settings" || can(moduleOf(path.value));
   return <Frame>{staleTaken.value.length > 0 && <div role="alert" class="bg-amb-bg text-amb text-body px-3 py-2 flex items-center gap-3"><span class="min-w-0 flex-1">Someone changed the same record on another device first, so this device took the newer copy ({staleTaken.value.join(", ")}). Your attempted change is kept in the history — check it still says what you meant.</span><button type="button" class="underline cursor-pointer !min-h-0" onClick={() => (staleTaken.value = [])}>Dismiss</button></div>}{rejectedWrites.value.length > 0 && <div role="alert" class="bg-amb-bg text-amb text-body px-3 py-2">The server refused some changes your role is not allowed to make ({rejectedWrites.value.join(", ")}). They exist only on this device — ask the owner.</div>}{(storageFailed.value || mediaUnsaved.value) && <div role="alert" class="bg-red-bg text-red text-body px-3 py-2 flex items-center gap-3"><span class="min-w-0 flex-1">This browser could not save your latest changes (storage full or blocked). Do not close this tab — export a backup, free space, or sign in so the cloud keeps them.</span><button type="button" class="underline cursor-pointer !min-h-0" onClick={() => import("./data/backup").then((b) => b.exportBackup())}>Export backup</button></div>}{ok ? <C key={path.value} /> : <NoAccess />}</Frame>;

@@ -250,7 +250,8 @@ if (!done8) {
 }
 
 /* Fifth pass (v5): two shops with their own products and a past visit, for Shop Retail. */
-import { putProduct, rtShopsSig, saveVisit, newShop } from "./retail";
+import { addRtLog, putProduct, putShop, rtProduct, rtShopsSig, saveVisit, newShop } from "./retail";
+import { localShopLogin } from "./auth";
 let doneRt = true;
 try { doneRt = !!localStorage.getItem("emerald:demoRt"); localStorage.setItem("emerald:demoRt", "1"); } catch {}
 if (!doneRt && !rtShopsSig.value.length) {
@@ -263,12 +264,28 @@ if (!doneRt && !rtShopsSig.value.length) {
   saveVisit(shops[1], b.map((p, i) => ({ p, was: 0, left: 0, dmg: 0, back: 0, add: [8, 12][i] })), d(-20));
 }
 
+/* Sixth pass: the shop portal. Craft Corner has a second visit with sales, a payment, taps of its own, and a login (craftcorner / mango-4821). */
+let doneSp = true;
+try { doneSp = !!localStorage.getItem("emerald:demoSp"); localStorage.setItem("emerald:demoSp", "1"); } catch {}
+const s1 = rtShopsSig.value.find((s) => s.id === "demo-s1" && s.visits.length === 1);
+if (!doneSp && s1) {
+  const HUES = ["#8a6d3b", "#b5651d", "#3b6d8a", "#4f7a4a", "#7a4a6d"];
+  ["demo-rpdemo-s11", "demo-rpdemo-s12", "demo-rpdemo-s13", "demo-rpdemo-s21", "demo-rpdemo-s22"].forEach((id, i) => { const p = rtProduct(id); if (p && !p.photo) putProduct({ ...p, photo: "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" fill="${HUES[i]}"/><path d="${["M34 70h28M48 70V56M30 26h36l6 30H24z", "M48 20a12 12 0 1 1 0 24a12 12 0 0 1 0-24M28 72c0-34 40-34 40 0z", "M36 30a12 12 0 1 1 1 0M44 40l26 26M62 58l-8 8", "M24 34h48v36H24zM40 34v36M56 34v36", "M28 44h40l-6 30H34zM48 44V22M48 30l12-8M48 34l-12-8"][i]}" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`) }); });
+  const r = (i: number, was: number, left: number, add: number, dmg = 0) => ({ p: `demo-rpdemo-s1${i}`, was, left, dmg, back: 0, add });
+  const n = saveVisit(s1, [r(1, 6, 2, 4), r(2, 10, 0, 0), r(3, 25, 12, 10, 1)], d(-9));
+  putShop({ ...n, pays: [{ id: "demo-sp1", d: d(-9), a: 5000, m: "UPI" }] });
+  [1, 1, 3, 3, 3].forEach((i) => addRtLog({ shop: "demo-s1", ev: "sold", visit: n.visits[0].id, p: `demo-rpdemo-s1${i}`, n: 1, by: "craftcorner" }));
+}
+
 /* Artifact opens straight into the app: no owner setup or sign-in page; a sign-out signs straight back in. */
 import { effect } from "@preact/signals";
-import { createOwner, me, sessionSig, usersSig } from "./auth";
+import { createOwner, me, sessionSig, shopDoorSig, usersSig } from "./auth";
+import { path } from "../router";
 effect(() => {
-  if (me.value) return;
+  if (me.value || path.value === "/shop" || shopDoorSig.value) return; // at the shop's own sign-in
   const u = usersSig.value.find((x) => x.active && x.role === "owner");
   if (u) sessionSig.value = { userId: u.id, at: Date.now() };
   else createOwner("Studio owner", "owner@demo.local", "demo-owner", "demo-owner");
 });
+// after the owner exists: creating the owner starts the user list
+if (!doneSp && s1) localShopLogin("demo-s1", "Craft Corner", "craftcorner", "mango-4821");

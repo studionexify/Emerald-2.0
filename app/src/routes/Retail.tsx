@@ -3,15 +3,25 @@ import { SALES_TABS } from "../nav";
    type what is on the shelf, broken, taken back and new. Sold and money are worked out. Built for phone and tablet. */
 import { Fragment, type ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
+import { batch } from "@preact/signals";
 import { bizSig } from "../data/biz";
 import { can, inr, shortDate, shrinkImage, today, uid } from "../data";
 import {
-  gstinOk, newShop, rtLogSig, ourShare, OUR_STATE, priceIn, putProduct, putShop, rtProduct, rtShopsSig, saveVisit, shelfPieces, shelfValue, shopProducts, soldOf, soldValue, addValue, toCollect, totals, editInShop,
-  type RtReg, type RtRow, type RtShop, type RtVisit,
+  disputed, gstinOk, newShop, openShopSig, reportedOf, rtLogSig, stockNow, wantsPassword, ourShare, OUR_STATE, priceIn, putProduct, putShop, rtProduct, rtShopsSig, saveVisit, shelfPieces, shelfValue, shopProducts, soldOf, soldValue, addValue, toCollect, totals, editInShop,
+  type RtPay, type RtReg, type RtRow, type RtShop, type RtVisit, type ShopTab,
 } from "../data/retail";
-import { ask, askText, Button, Empty, Field, inputCls, KV, Page, Section, Sheet } from "../ui";
+import { accountsSig, moneySig } from "../data/ledger";
+import { logout, me } from "../data/auth";
+import { accountMode } from "../data/mode";
+import { giveLogin, oneTimePassword, payToMauny, shopLogin, suggestUsername } from "../data/shop";
+import { lazy, navigate } from "../router";
+import { ask, askText, Button, Empty, Field, Icon, inputCls, KV, Page, Section, Sheet } from "../ui";
 import { Lightbox } from "../ui/media";
+import { toast } from "../ui/toast";
 import { saveBlob } from "./quotation/pdf-lazy";
+
+/** The shop's own page, shown to us as the shop sees it. */
+const ShopLook = lazy<{ look: string; onClose: () => void }>(() => import("./ShopPortal").then((m) => m.default));
 
 const ST = ["Shop to check", "Shop said OK", "Slip signed"];
 const byName = (a: string, b: string) => (rtProduct(a)?.name ?? "").localeCompare(rtProduct(b)?.name ?? "");
@@ -29,7 +39,10 @@ function Thumb({ src, name, size = 40, zoom = true }: { src?: string; name: stri
 }
 
 export default function Retail() {
-  const [id, setId] = useState(""), [q, setQ] = useState("");
+  const [at, setAt] = useState<{ id: string; tab?: ShopTab; visit?: boolean }>({ id: "" }), [q, setQ] = useState("");
+  const id = at.id, setId = (id: string) => setAt({ id });
+  const open = openShopSig.value;
+  useEffect(() => { if (open) { setAt(open); openShopSig.value = null; } }, [open]);
   const [edit, setEdit] = useState<RtShop | null>(null);
   const write = can("retail", "full");
   const s = rtShopsSig.value.find((x) => x.id === id);
@@ -39,9 +52,10 @@ export default function Retail() {
   if (s) return <Page title={s.name} sub={[s.area, `shop keeps ${s.margin}%`, s.phone].filter(Boolean).join(" · ")}
     actions={write && <Button variant="outline" icon="edit" onClick={() => setEdit(s)}>Edit shop</Button>}>
     <button type="button" onClick={back} class="self-start -ml-2 -my-1 flex items-center gap-1 h-10 pl-2 pr-4 rounded-lg text-head font-medium cursor-pointer hover:bg-c1 active:bg-c1"><span aria-hidden="true" class="text-fig leading-none">←</span>All shops</button>
-    <ShopView key={s.id} s={s} write={write} />{sheet}</Page>;
+    <ShopView key={`${s.id}${at.tab ?? ""}${at.visit ? "v" : ""}`} s={s} write={write} tab0={at.tab} visit0={at.visit} />{sheet}</Page>;
   return (
     <Page title="Shop Retail" tabs={SALES_TABS} sub="Tap a shop to update its stock." actions={write && <Button icon="plus" onClick={() => setEdit(newShop())}>Add shop</Button>}>
+      <Refill shops={shops} write={write} go={(id, visit) => setAt({ id, visit })} />
       {rtShopsSig.value.length > 6 && <input type="search" class={inputCls + " !h-12 !text-head"} placeholder="Search shops" value={q} onInput={(e) => setQ(e.currentTarget.value)} />}
       {!rtShopsSig.value.length ? <Empty title="No shops yet" action={write && <Button onClick={() => setEdit(newShop())}>+ Add shop</Button>} />
         : <div class="listbox flex flex-col">{shops.map((x) => { const due = toCollect(x); return (
@@ -57,10 +71,28 @@ export default function Retail() {
   );
 }
 
-function ShopView({ s, write }: { s: RtShop; write: boolean }) {
-  const [tab, setTab] = useState<"stock" | "visits" | "money" | "log">("stock");
+/** Designs that are sold out, running low, or marked sold by the shop since the last visit, worst first. */
+const shelfNews = (s: RtShop) => stockNow(s, rtLogSig.value).filter((r) => !rtProduct(r.p)?.off && (r.state !== "ok" || r.told > 0)).sort((a, b) => a.now - b.now || byName(a.p, b.p));
+function NewsRow({ r }: { r: ReturnType<typeof shelfNews>[number] }) {
+  const p = rtProduct(r.p);
+  return <div class="flex items-center gap-3 px-3 py-1.5 border-t border-line"><Thumb src={p?.photo} name={p?.name ?? "?"} size={36} />
+    <span class="flex-1 min-w-0"><b class="block truncate text-body font-semibold">{p?.name ?? "Removed design"}</b>{r.told > 0 && <span class="t-meta">Shop marked {r.told} sold</span>}</span>
+    <span class={`num text-body font-semibold whitespace-nowrap ${r.state === "out" ? "text-red" : r.state === "low" ? "text-amb" : "text-c3"}`}>{r.state === "out" ? "Sold out" : `${r.now} left`}</span></div>;
+}
+/** Shop list: every shop with something sold out or low, and one tap to start the refill visit. */
+function Refill({ shops, write, go }: { shops: RtShop[]; write: boolean; go: (id: string, visit: boolean) => void }) {
+  const need = shops.map((s) => ({ s, rows: shelfNews(s).filter((r) => r.state !== "ok") })).filter((x) => x.rows.length);
+  if (!need.length) return null;
+  return <Section title="Needs refill" note={String(need.reduce((t, x) => t + x.rows.length, 0))}><div class="grid md:grid-cols-2 gap-3 items-start">{need.map(({ s, rows }) => <div key={s.id} class="listbox">
+    <div class="flex items-center gap-3 px-3 min-h-12"><button type="button" onClick={() => go(s.id, false)} class="flex-1 min-w-0 truncate text-left text-head font-semibold cursor-pointer">{s.name}</button>{write && <Button variant="outline" onClick={() => go(s.id, true)}>Refill</Button>}</div>
+    {rows.slice(0, 4).map((r) => <NewsRow key={r.p} r={r} />)}
+    {rows.length > 4 && <button type="button" onClick={() => go(s.id, false)} class="w-full min-h-11 border-t border-line text-body font-medium text-acc cursor-pointer">{rows.length - 4} more</button>}</div>)}</div></Section>;
+}
+
+function ShopView({ s, write, tab0 = "stock", visit0 = false }: { s: RtShop; write: boolean; tab0?: ShopTab; visit0?: boolean }) {
+  const [tab, setTab] = useState<ShopTab>(tab0), news = shelfNews(s), bad = disputed(s, rtLogSig.value);
   const [fix, setFix] = useState<RtVisit | null>(null), [pay, setPay] = useState(false);
-  const [visit, setVisit] = useState(false), [msg, setMsg] = useState("");
+  const [visit, setVisit] = useState(visit0), [msg, setMsg] = useState("");
   const closeVisit = async () => { if (!dirty.visit || (await ask("Close without saving this visit?", { ok: "Close" }))) { dirty.visit = false; setVisit(false); setFix(null); } };
   const [report, setReport] = useState<{ v: RtVisit; saved?: boolean } | null>(null);
   const saved = (n: RtShop) => { const v = (fix && n.visits.find((x) => x.id === fix.id)) || n.visits[0]; setVisit(false); setFix(null); setTab("visits"); setReport(v ? { v, saved: true } : null); };
@@ -73,11 +105,13 @@ function ShopView({ s, write }: { s: RtShop; write: boolean }) {
       <Tile label="To collect" value={inr(Math.max(0, due))} />
     </div>
     {write && (tab === "stock" || tab === "visits") && <Button class="!h-12 w-full md:w-auto md:self-start md:!px-8 !text-head" onClick={() => setVisit(true)}>+ Make a visit</Button>}
-    <Segmented value={tab} on={setTab} items={[["stock", "Library"], ["visits", "Visits"], ["money", "Money"], ["log", "Activity"]]} />
+    <Segmented value={tab} on={setTab} items={[["stock", "Library"], ["visits", "Visits"], ["money", "Money"], ["log", "Login"]]} />
+    {bad && tab !== "log" && <p class="px-3 py-2 rounded-xl bg-red-bg text-red text-body font-medium">The shop says the count is wrong: {bad.note}. Correct the numbers in Visits, or settle it with them and press “Shop said OK”.</p>}
+    {tab === "stock" && news.length > 0 && <div class="listbox"><div class="px-3 py-2 text-head font-semibold">On the shelf now</div>{news.map((r) => <NewsRow key={r.p} r={r} />)}</div>}
     {tab === "stock" && (write ? <StockLines s={s} /> : <ReadStock s={s} />)}
     {tab === "visits" && (s.visits.length ? s.visits.map((v, i) => <VisitCard key={v.id} s={s} v={v} write={write} latest={i === 0} onEdit={() => setFix(v)} onReport={() => setReport({ v })} />) : <Empty title="No visits yet" />)}
     {tab === "money" && <Money s={s} write={write} onPay={() => setPay(true)} />}
-    {tab === "log" && <ShopLog s={s} />}
+    {tab === "log" && <><LoginCard s={s} /><ShopLog s={s} /></>}
     {(visit || fix) && <Sheet onClose={closeVisit} title={fix ? `Correct visit · ${shortDate(fix.d)}` : `Visit · ${s.name}`}>
       <StockLines s={s} edit={fix ?? undefined} flow done={saved} /></Sheet>}
     {report && <ReportView s={s} v={report.v} saved={report.saved} close={() => setReport(null)} />}
@@ -142,7 +176,7 @@ function ReadStock({ s }: { s: RtShop }) {
 
 /** One product line. `was` = on the shelf after the last visit; `left` = good pieces staying; sold = was − left − broken − taken back. */
 /** `typed`: the shelf count was typed; until then it follows was − broken − taken back (they are removed before counting). */
-type Line = Omit<RtRow, "mrp"> & { mrp: number; name: string; photo?: string; /** library: pieces to give */ plan?: number; fresh?: boolean; typed?: boolean };
+type Line = Omit<RtRow, "mrp"> & { mrp: number; name: string; photo?: string; /** library: pieces to give */ plan?: number; fresh?: boolean; typed?: boolean; /** pieces the shop marked sold since the last visit */ told?: number };
 const lineOf = (s: RtShop, r: Omit<RtRow, "mrp"> & { mrp?: number }): Line => { const p = rtProduct(r.p); return { ...r, mrp: r.mrp ?? priceIn(s, r.p), name: p?.name ?? "", photo: p?.photo, plan: p?.qty }; };
 const counted = (l: Line) => l.left !== l.was || l.dmg > 0 || l.back > 0 || l.add > 0;
 const lineErr = (l: Line) => l.left + l.dmg + l.back > l.was ? `Only ${l.was} were on the shelf` : !l.name.trim() ? "Type the product name" : !(l.mrp > 0) ? "Type the MRP" : "";
@@ -150,8 +184,9 @@ const lineErr = (l: Line) => l.left + l.dmg + l.back > l.was ? `Only ${l.was} we
 /** The single stock screen: every product of this shop as a line; new products are added as lines too.
     With `edit`, corrects that visit (the shop has to check it again). */
 function StockLines({ s, edit, done, flow }: { s: RtShop; edit?: RtVisit; done?: (n: RtShop) => void; /** Step by step, in the order a visit is done. */ flow?: boolean }) {
+  const told = reportedOf(s, rtLogSig.value);
   const init = (x: RtShop): Line[] => edit ? edit.rows.map((r) => ({ ...lineOf(x, r), typed: true })).sort((a, b) => a.name.localeCompare(b.name))
-    : shopProducts(x).filter((p) => !p.off || (flow && x.shelf[p.id])).map((p) => lineOf(x, { p: p.id, was: x.shelf[p.id] ?? 0, left: x.shelf[p.id] ?? 0, dmg: 0, back: 0, add: 0 }))
+    : shopProducts(x).filter((p) => !p.off || (flow && x.shelf[p.id])).map((p) => lineOf(x, { p: p.id, was: x.shelf[p.id] ?? 0, left: x.shelf[p.id] ?? 0, dmg: 0, back: 0, add: 0 })).map((l) => (flow && told[l.p] ? { ...l, told: told[l.p] } : l))
       .sort((a, b) => (b.was ? 1 : 0) - (a.was ? 1 : 0) || a.name.localeCompare(b.name));
   const [lines, setLines] = useState<Line[]>(() => init(s));
   const [q, setQ] = useState(""), [tried, setTried] = useState(false), [msg, setMsg] = useState("");
@@ -283,7 +318,8 @@ function VisitSteps({ lines, shown, live, changed, bad, q, setQ, set, addLine, s
       <NumIn w l={l} k="dmg" label="Broken" set={(x) => set(l.p, x)} /><NumIn w l={l} k="back" label="Taken back" set={(x) => set(l.p, x)} /></Row>)
       : <Empty title="Nothing on the shelf yet" />)}
     {step === 1 && (held.length ? held.map((l) => <Row key={l.p} l={l} set={(x) => set(l.p, x)} err={err(l)}
-      meta={`${l.was} − ${l.dmg + l.back} removed · sold ${Math.max(0, soldOf(l))}`}>
+      meta={`${l.was} − ${l.dmg + l.back} removed · sold ${Math.max(0, soldOf(l))}${l.told ? ` · shop marked ${l.told} sold` : ""}`}>
+      {l.told && !l.typed ? <button type="button" onClick={() => set(l.p, { left: Math.max(0, l.was - l.dmg - l.back - l.told!) })} class="self-end h-10 px-3 rounded-lg bg-c1 text-body font-semibold cursor-pointer whitespace-nowrap">{Math.max(0, l.was - l.dmg - l.back - l.told)} left</button> : null}
       <NumIn w zero l={l} k="left" label="Good on shelf" set={(x) => set(l.p, x)} /></Row>)
       : <Empty title="Nothing on the shelf yet" />)}
     {step === 2 && <>
@@ -328,7 +364,7 @@ function Row({ l, meta, err, set, children }: { l: Line; meta: string; err?: str
         <span class="t-meta num block">{meta}{noPrice && <b class="text-red"> · no price</b>}{!l.photo && " · no photo"}</span>
         <button type="button" aria-expanded={ed} onClick={() => setEd(!ed)} class="!min-h-0 h-8 -my-1 block text-left whitespace-nowrap text-body font-medium text-c3 underline cursor-pointer">{ed ? "Done editing" : "Edit details"}</button>
         {err && <span class="block text-red text-meta">{err}</span>}</span>
-      <div class="flex gap-2 shrink-0">{children}</div>
+      <div class="flex gap-2 shrink-0 max-[420px]:flex-col max-[420px]:items-end">{children}</div>
     </div>
     {ed && <div class="flex items-start gap-3 pt-2 border-t border-line">
       <PhotoSlot src={l.photo} name={l.name} on={(photo) => set({ photo })} />
@@ -373,7 +409,7 @@ function PhotoSlot({ src, name, on }: { src?: string; name: string; on: (data: s
 function VisitCard({ s, v, write, latest, onEdit, onReport }: { s: RtShop; v: RtVisit; write: boolean; latest: boolean; onEdit: () => void; onReport: () => void }) {
   const set = (p: Partial<RtVisit>) => putShop({ ...s, visits: s.visits.map((x) => (x.id === v.id ? { ...x, ...p } : x)) });
   // the shop's own answer from its login; a later OK after a problem counts
-  const said = rtLogSig.value.filter((l) => l.shop === s.id && l.visit === v.id && l.ev !== "opened").sort((a, b) => b.at.localeCompare(a.at))[0];
+  const said = rtLogSig.value.filter((l) => l.shop === s.id && l.visit === v.id && (l.ev === "ok" || l.ev === "problem")).sort((a, b) => b.at.localeCompare(a.at))[0];
   const st = v.st === 0 && said?.ev === "ok" ? 1 : v.st;
   return (
     <details class="listbox p-3" open={latest}>
@@ -386,7 +422,7 @@ function VisitCard({ s, v, write, latest, onEdit, onReport }: { s: RtShop; v: Rt
           </div>))}
         <KV label="Sold value" value={inr(soldValue(v))} /><KV label="New stock value" value={inr(addValue(v))} />
         {v.note && <p class="t-meta">Shop's note: {v.note}</p>}
-        {said && <p class="t-meta">{said.at} · shop login: {said.ev === "ok" ? "count is OK" : `problem — ${said.note ?? ""}`}</p>}
+        {said && <p class="t-meta">{said.at.slice(0, 16)} · shop login: {said.ev === "ok" ? "count is OK" : `problem — ${said.note ?? ""}`}</p>}
         <div class="flex flex-wrap gap-2 mt-2">
           <Button variant="outline" onClick={onReport}>View visit report</Button>
           {addValue(v) > 0 && <Button variant="outline" onClick={() => challan(s, v)}>Delivery slip PDF</Button>}
@@ -401,11 +437,56 @@ function VisitCard({ s, v, write, latest, onEdit, onReport }: { s: RtShop; v: Rt
   );
 }
 
+/** Where a shop signs in: this same Emerald, at #shop. */
+const shopUrl = () => `${location.origin}${location.pathname}#shop`;
+/** The shop's login: made here, sent on WhatsApp, and given a new one-time password when the shop forgets its own. */
+function LoginCard({ s }: { s: RtShop }) {
+  const had = shopLogin(s.id), owner = me.value?.role === "owner", asked = wantsPassword(s.id, rtLogSig.value), demo = import.meta.env.MODE === "artifact";
+  const [u, setU] = useState(had?.email ?? suggestUsername(s.name)), [given, setGiven] = useState<{ u: string; p: string } | null>(null), [err, setErr] = useState(""), [busy, setBusy] = useState(false), [look, setLook] = useState(false);
+  const give = async () => {
+    const name = had?.email ?? u.trim().toLowerCase(), p = oneTimePassword();
+    if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(name)) return setErr("Username: 3 or more small letters or numbers, no spaces");
+    if (had && !asked && !(await ask(`Give ${s.name} a new password? Their old one stops working.`, { ok: "New password" }))) return;
+    setBusy(true); setErr(""); const e = await giveLogin(s, name, p); setBusy(false);
+    if (e) setErr(e); else setGiven({ u: name, p });
+  };
+  const text = given ? `Studio Nexify · ${s.name}\n${shopUrl()}\nUsername: ${given.u}\nPassword: ${given.p}\nYou will make your own password the first time.` : "";
+  const phone = (s.phone ?? "").replace(/\D/g, ""), wa = `https://wa.me/${phone.length === 10 ? "91" + phone : phone}?text=${encodeURIComponent(text)}`;
+  const tryIt = () => batch(() => { navigate("/shop"); logout(); });
+  return <div class="rounded-xl border border-line bg-c0 p-3 flex flex-col gap-3">
+    <div class="flex items-center gap-3"><span class="w-10 h-10 rounded-xl bg-acc-bg text-acc grid place-items-center shrink-0"><Icon name="user" size={19} /></span>
+      <span class="flex-1 min-w-0"><b class="block text-head font-semibold truncate">{had ? had.email : "No login yet"}</b><span class="t-meta">{!had ? "The shop sees its stock, goods received, sales and account." : asked ? "Asked for a new password" : had.must ? "Has not made its own password yet" : had.active ? "Login is on" : "Login is off"}</span></span></div>
+    {!had && owner && <Field label="Username"><input class={inputCls} autocapitalize="none" value={u} onInput={(e) => setU(e.currentTarget.value)} /></Field>}
+    {given && <div class="rounded-xl bg-acc-bg p-3 flex flex-col gap-2"><KV label="Username" value={<b>{given.u}</b>} /><KV label="One-time password" value={<b class="num text-head">{given.p}</b>} />
+      <p class="t-meta">Shown only now. The shop makes its own password the first time.</p>
+      <div class="flex flex-wrap gap-2"><a href={wa} target="_blank" rel="noopener noreferrer" class="h-9 max-md:h-11 px-3 rounded-lg bg-acc text-on-acc text-body font-semibold inline-flex items-center gap-2"><Icon name="share" size={15} />Send on WhatsApp</a>
+        <Button variant="outline" icon="copy" onClick={() => navigator.clipboard.writeText(text).then(() => toast("Copied"), () => setErr("Could not copy. Read it out instead."))}>Copy</Button></div></div>}
+    {err && <p role="alert" class="text-body text-red">{err}</p>}
+    <div class="flex flex-wrap gap-2">{owner && !given && <Button disabled={busy} onClick={give}>{had ? "New password" : "Make login"}</Button>}
+      <Button variant="outline" icon="eye" onClick={() => setLook(true)}>See their page</Button>
+      {demo && had && <Button variant="outline" icon="out" onClick={tryIt}>Try the shop's sign-in</Button>}</div>
+    {!owner && <p class="t-meta">Only the owner can make a login or give a new password.</p>}
+    {look && <ShopLook look={s.id} onClose={() => setLook(false)} />}
+  </div>;
+}
+
 /** What the shop did in its own login. */
 function ShopLog({ s }: { s: RtShop }) {
   const l = rtLogSig.value.filter((x) => x.shop === s.id).sort((a, b) => b.at.localeCompare(a.at));
-  const what = (x: (typeof l)[number]) => x.ev === "opened" ? "Opened their page" : x.ev === "ok" ? "Said the count is OK" : `Flagged a problem: ${x.note ?? ""}`;
-  return l.length ? <div class="listbox p-3">{l.slice(0, 100).map((x) => <KV key={x.id} label={what(x)} value={<span class="t-meta">{x.at}</span>} />)}</div> : <Empty title="The shop has not used its login yet" hint="Create one in Settings → Team & users → Logins, role Shop." />;
+  const what = (x: (typeof l)[number]) => x.ev === "opened" ? "Opened their page" : x.ev === "ok" ? "Said the count is OK" : x.ev === "password" ? "Asked for a new password" : x.ev === "reset" ? "New password given" : x.ev === "sold" ? `${(x.n ?? 1) < 0 ? "Took back a sale" : "Marked 1 sold"}: ${rtProduct(x.p ?? "")?.name ?? "Removed design"}` : `Flagged a problem: ${x.note ?? ""}`;
+  return l.length ? <div class="listbox p-3">{l.slice(0, 100).map((x) => <KV key={x.id} label={what(x)} value={<span class="t-meta whitespace-nowrap">{x.at.slice(0, 16)}</span>} />)}</div> : <Empty title="The shop has not used its login yet" hint="What the shop does in its login shows here." />;
+}
+
+/** Mauny's wallet for how it was paid: cash goes to a cash wallet, the rest to a bank or UPI one. */
+const walletFor = (m: string) => { const a = accountsSig.value, cash = m === "Cash"; return (a.find((x) => (accountMode(x.id) === "beta") === cash) ?? a[0])?.id ?? ""; };
+const walletOf = (p: RtPay) => { const e = moneySig.value.find((m) => m.id === p.moneyId); return e && (accountsSig.value.find((a) => a.id === e.account)?.name ?? "Mauny"); };
+/** Where the payment went. A payment from before this existed is only added when someone says so, as it may be in Mauny already. */
+function PayRow({ s, p }: { s: RtShop; p: RtPay }) {
+  const w = walletOf(p), mauny = can("mauny", "full"), [pick, setPick] = useState(false);
+  return <div class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 border-t border-line first:border-0"><span class="flex-1 min-w-[7rem]"><span class="block text-body">{shortDate(p.d)} · {p.m}</span>
+    {mauny && <span class={`block t-meta ${w ? "" : "!text-amb"}`}>{w ? `In Mauny · ${w}` : "Not in Mauny"}</span>}</span>
+    {mauny && !w && <Button variant="outline" onClick={() => setPick(true)}>Add to Mauny</Button>}<b class="num whitespace-nowrap">{inr(p.a)}</b>
+    {pick && <PaySheet s={s} old={p} close={() => setPick(false)} />}</div>;
 }
 
 function Money({ s, write, onPay }: { s: RtShop; write: boolean; onPay: () => void }) {
@@ -419,20 +500,31 @@ function Money({ s, write, onPay }: { s: RtShop; write: boolean; onPay: () => vo
     </div>
     <div class="flex flex-wrap gap-2">{write && <Button onClick={onPay}>Payment received</Button>}<Button variant="outline" onClick={() => settlePdf(s)}>Account statement PDF</Button></div>
     <Section title="Payments" note={String(s.pays.length)}>
-      {s.pays.length ? <div class="listbox p-3">{s.pays.map((p) => <KV key={p.id} label={`${shortDate(p.d)} · ${p.m}`} value={inr(p.a)} />)}</div> : <p class="t-meta px-1">None yet</p>}
+      {s.pays.length ? <div class="listbox p-3">{s.pays.map((p) => <PayRow key={p.id} s={s} p={p} />)}</div> : <p class="t-meta px-1">None yet</p>}
     </Section>
   </>;
 }
 
-function PaySheet({ s, close }: { s: RtShop; close: () => void }) {
+/** A payment, saved here and in a Mauny wallet in one go. `old`: one that is not in Mauny yet. */
+function PaySheet({ s, old, close }: { s: RtShop; old?: RtPay; close: () => void }) {
   const due = Math.max(0, Math.round(toCollect(s)));
-  const [a, setA] = useState(due ? String(due) : ""), [m, setM] = useState("UPI"), [d, setD] = useState(today());
-  const ok = num(a) > 0;
-  return <Sheet guard onClose={close} title="Payment received" footer={<Button disabled={!ok} onClick={() => { putShop({ ...s, pays: [{ id: uid(), d, a: num(a), m }, ...s.pays] }); close(); }}>Save</Button>}>
+  const [a, setA] = useState(old ? String(old.a) : due ? String(due) : ""), [m, setM] = useState(old?.m ?? "UPI"), [d, setD] = useState(old?.d ?? today());
+  const mauny = can("mauny", "full"), [own, setOwn] = useState(""), wallet = own || walletFor(m);
+  const ok = num(a) > 0 && !!d;
+  const save = () => {
+    const p: RtPay = old ?? { id: uid(), d, a: num(a), m };
+    if (mauny && wallet) payToMauny(s, p, wallet); else putShop({ ...s, pays: [{ ...p, todo: true }, ...s.pays.filter((x) => x.id !== p.id)] });
+    close(); toast(mauny && wallet ? `${inr(p.a)} added to Mauny · ${accountsSig.value.find((x) => x.id === wallet)?.name}` : "Saved. Still to be added in Mauny.");
+  };
+  return <Sheet guard onClose={close} title={old ? "Add to Mauny" : "Payment received"} footer={<Button disabled={!ok || (!!old && !wallet)} onClick={save}>{old ? "Add to Mauny" : "Save"}</Button>}>
     <div class="flex flex-col gap-3">
-      <Field label="Amount (₹)"><input class={inputCls} inputMode="numeric" value={a} onInput={(e) => setA(e.currentTarget.value)} /></Field>
+      {old && <p class="text-body">{inr(old.a)} · {old.m} · {shortDate(old.d)}. First check it was not typed into Mauny by hand, or it counts twice.</p>}
+      {!old && <><Field label="Amount (₹)"><input class={inputCls} inputMode="numeric" value={a} onInput={(e) => setA(e.currentTarget.value)} /></Field>
       <Field label="How"><select class={inputCls} value={m} onChange={(e) => setM(e.currentTarget.value)}>{["UPI", "Cash", "Bank", "Cheque"].map((x) => <option key={x}>{x}</option>)}</select></Field>
-      <Field label="Date"><input type="date" class={inputCls} value={d} onInput={(e) => setD(e.currentTarget.value)} /></Field>
+      <Field label="Date"><input type="date" class={inputCls} value={d} onInput={(e) => setD(e.currentTarget.value)} /></Field></>}
+      {!mauny ? <p class="t-meta">The owner will be asked to add it to Mauny.</p>
+        : accountsSig.value.length ? <Field label="Goes into (Mauny)"><select class={inputCls} value={wallet} onChange={(e) => setOwn(e.currentTarget.value)}>{accountsSig.value.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
+          : <p class="t-meta">There is no wallet in Mauny yet. Add one there, then come back to this payment.</p>}
     </div>
   </Sheet>;
 }

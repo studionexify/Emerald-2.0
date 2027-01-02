@@ -1,7 +1,7 @@
 import { sortAbc } from "../mock/types";
 import { vOrders } from "../data";
 import { useEffect, useState } from "preact/hooks";
-import { rtShopsSig } from "../data/retail";
+import { openShopSig } from "../data/retail";
 import { adminUsers, cloudEnabled, cloudSignOut, deviceSyncPlan, fullSync, cloudUser, syncState, type SyncState } from "../data/sync";
 import { booksModeSig, canSwitchMode, MODE_LABEL, type BooksMode } from "../data/mode";
 import { ask, askText, KV, Pick, Button, Card, Empty, Field, Icon, inputCls, Page, Section, Status, Disclosure, Waterfall } from "../ui";
@@ -130,7 +130,7 @@ function CloudCard() {
 
 /** Owner-only: create logins, edit name / username / email, set or reset any password (including the owner's own), change roles, disable, delete. Runs through the admin-users Edge Function. */
 function Accounts() {
-  const blank = { name: "", username: "", email: "", password: "", role: "operator" as Role, shop_id: "" };
+  const blank = { name: "", username: "", email: "", password: "", role: "operator" as Role };
   const [f, setF] = useState(blank), [editId, setEditId] = useState(""), [msg, setMsg] = useState(""), [busy, setBusy] = useState(false);
   const run = async (body: Record<string, unknown>, ok: string) => { setBusy(true); const e = await adminUsers(body); setBusy(false); setMsg(e ?? ok); return !e; };
   const set = (k: keyof typeof blank) => (e: Event) => setF({ ...f, [k]: (e.target as HTMLInputElement).value });
@@ -147,10 +147,10 @@ function Accounts() {
         <Field label="Username (used to log in)"><input class={inputCls} autocapitalize="none" value={f.username} onInput={set("username")} /></Field>
         <Field label="Email id"><input class={inputCls} type="email" value={f.email} onInput={set("email")} /></Field>
         {!editId && <Field label="Password (8+)"><input class={inputCls} type="password" autocomplete="new-password" value={f.password} onInput={set("password")} /></Field>}
-        {!editId && <Field label="Access role"><select class={inputCls} value={f.role} onChange={set("role")}>{roles}<option value="shop">{ROLE_LABEL.shop}</option></select></Field>}
-        {!editId && f.role === "shop" && <Field label="Which shop"><select class={inputCls} value={f.shop_id} onChange={set("shop_id")}><option value="">Choose…</option>{rtShopsSig.value.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>}
+        {!editId && <Field label="Access role"><select class={inputCls} value={f.role} onChange={set("role")}>{roles}</select></Field>}
         <div class="flex gap-2"><Button disabled={busy} onClick={save}>{editId ? "Save changes" : "Create login"}</Button>{editId && <Button variant="ghost" onClick={() => { setF(blank); setEditId(""); }}>Cancel</Button>}</div>
       </Card>
+      <p class="t-meta px-1">A shop's login is made in Shop Retail: open the shop, then Login.</p>
       {msg && <p class="text-body font-medium px-1" role="status">{msg}</p>}
       <Card class="tbl">
         <Table rows={logins} rowKey={(m) => m.id} cols={[
@@ -160,8 +160,8 @@ function Accounts() {
           { key: "r", label: "Access", render: (m) => m.role === "shop" ? ROLE_LABEL.shop : <select class={inputCls} value={m.role} disabled={busy || m.id === me.value?.id} onChange={(e) => run({ action: "update", user_id: m.id, role: (e.target as HTMLSelectElement).value }, `Role updated for ${m.email}`)}>{roles}</select> },
           { key: "s", label: "Status", render: (m) => <Status tone={m.active ? "done" : "idle"}>{m.active ? "Active" : "Disabled"}</Status> },
           { key: "a", label: "", render: (m) => <div class="flex gap-2 justify-end whitespace-nowrap">
-            <Button variant="ghost" disabled={busy} onClick={() => { setEditId(m.id); setF({ name: m.name, username: m.email, email: m.contact ?? "", password: "", role: m.role, shop_id: "" }); }}>Edit</Button>
-            <Button variant="ghost" disabled={busy} onClick={async () => { const p = await askText(`New password for ${m.email} (8+ characters)`, { secret: true, ok: "Set password" }); if (p) run({ action: "reset_password", user_id: m.id, password: p }, `Password set for ${m.email}`); }}>Reset password</Button>
+            <Button variant="ghost" disabled={busy} onClick={() => { setEditId(m.id); setF({ name: m.name, username: m.email, email: m.contact ?? "", password: "", role: m.role }); }}>Edit</Button>
+            <Button variant="ghost" disabled={busy} onClick={async () => { if (m.role === "shop") { openShopSig.value = { id: m.shop_id ?? "", tab: "log" }; return navigate("/retail"); } const p = await askText(`New password for ${m.email} (8+ characters)`, { secret: true, ok: "Set password" }); if (p) run({ action: "reset_password", user_id: m.id, password: p }, `Password set for ${m.email}`); }}>Reset password</Button>
             {m.id !== me.value?.id && <Button variant="ghost" disabled={busy} onClick={() => run({ action: "update", user_id: m.id, active: !m.active }, `${m.email} ${m.active ? "disabled" : "enabled"}`)}>{m.active ? "Disable" : "Enable"}</Button>}
             {m.id !== me.value?.id && <Button variant="ghost" disabled={busy} onClick={async () => { if (await ask(`Delete the login for ${m.name} (${m.email})? They can no longer sign in. Their past work stays in Emerald.`, { ok: "Delete login", danger: true })) run({ action: "delete", user_id: m.id }, `Deleted ${m.email}`).then((ok) => ok && (usersSig.value = usersSig.value.filter((x) => x.id !== m.id))); }}>Delete</Button>}
           </div> },

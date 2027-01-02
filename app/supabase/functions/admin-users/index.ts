@@ -34,15 +34,19 @@ Deno.serve(async (req) => {
       }
       const { data, error } = await admin.auth.admin.createUser({ email: `${username}@${DOMAIN}`, password: b.password, email_confirm: true });
       if (error) return json({ error: error.message.includes("already") ? "That username is taken" : error.message }, 400);
-      const { error: e2 } = await admin.from("members").insert({ user_id: data.user.id, org: me.org, role: b.role, shop_id, username, name: String(b.name ?? username), email: String(b.email ?? "").trim() || null });
+      const { error: e2 } = await admin.from("members").insert({ user_id: data.user.id, org: me.org, role: b.role, shop_id, must_change: b.role === "shop", username, name: String(b.name ?? username), email: String(b.email ?? "").trim() || null });
       if (e2) { await admin.auth.admin.deleteUser(data.user.id); return json({ error: e2.message }, 400); }
       return json({ ok: true, user_id: data.user.id });
     }
     case "reset_password": {
-      if (!(await target(b.user_id))) return json({ error: "No such account" }, 404);
+      const t = await target(b.user_id);
+      if (!t) return json({ error: "No such account" }, 404);
       if (String(b.password ?? "").length < 8) return json({ error: "Password needs 8+ characters" }, 400);
       const { error } = await admin.auth.admin.updateUserById(b.user_id, { password: b.password });
-      return error ? json({ error: error.message }, 400) : json({ ok: true });
+      if (error) return json({ error: error.message }, 400);
+      // What the owner sets for a shop works once: the shop chooses its own next.
+      if (t.role === "shop") { const { error: e2 } = await admin.from("members").update({ must_change: true }).eq("user_id", b.user_id); if (e2) return json({ error: e2.message }, 400); }
+      return json({ ok: true });
     }
     case "update": {
       const t = await target(b.user_id);
